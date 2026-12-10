@@ -1,0 +1,52 @@
+#!/bin/sh
+# ==========================================================
+# 回滚脚本 —— 装坏了就退回原样
+#   sh /tmp/swdlusb/rollback
+# 做的事：
+#   1 停掉两个自启单元
+#   2 恢复 wlan_startup.sh / btapp_boot.sh 的备份
+#   3 把厂商的 sshd.socket 放开（重启后恢复原厂行为）
+#   4 不动 /data 里的插件（数据保留，以后还能重装）
+# ==========================================================
+R=$(dirname "$0")/回滚结果.txt
+if ! : >"$R" 2>/dev/null; then R=/tmp/回滚结果.txt; : >"$R"; fi
+say() { echo "$*" >>"$R"; }
+
+say "==== 回滚 $(date) uid=$(id -u) ===="
+
+systemctl stop id6x-sshd.service idboos-core.service >/dev/null 2>&1
+systemctl reset-failed id6x-sshd.service idboos-core.service >/dev/null 2>&1
+say "已停两个单元"
+
+# 收掉兜底 shell 和它的防火墙规则
+for p in $(/bin/ps 2>/dev/null | grep '[s]ocat TCP-LISTEN:4445' | awk '{print $1}'); do
+  kill "$p" 2>/dev/null && say "已停兜底 shell pid=$p"
+done
+for s in 192.168.254.0/24 10.173.189.0/24; do
+  while /usr/sbin/iptables -C INPUT -s "$s" -p tcp --dport 4445 -j ACCEPT 2>/dev/null; do
+    /usr/sbin/iptables -D INPUT -s "$s" -p tcp --dport 4445 -j ACCEPT 2>/dev/null || break
+  done
+done
+say "4445 规则已清"
+
+W=/lge/app_rw/wlan/wlan_startup.sh
+if [ -f /data/lge/ssh/wlan.installbak ]; then
+  cp -f /data/lge/ssh/wlan.installbak "$W" && chmod 755 "$W" && say "wlan_startup.sh 已恢复"
+else
+  say "!! 没有 wlan_startup.sh 备份"
+fi
+
+BT=/lge/app_rw/bt/btapp_boot.sh
+if [ -f /data/lge/ssh/btapp.installbak ]; then
+  cp -f /data/lge/ssh/btapp.installbak "$BT" && chmod 755 "$BT" && say "btapp_boot.sh 已恢复"
+fi
+
+systemctl unmask --runtime sshd.socket >/dev/null 2>&1
+systemctl start sshd.socket >/dev/null 2>&1
+say "sshd.socket 已放开: $(systemctl is-active sshd.socket 2>/dev/null)"
+
+say "--- 确认没有残留钩子 ---"
+grep -n 'hook.sh' "$W" 2>/dev/null || say "wlan_startup.sh 干净"
+say "==== 回滚完成，重启后就是原厂状态 ===="
+sync 2>/dev/null
+exit 0

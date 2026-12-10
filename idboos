@@ -1,0 +1,156 @@
+#!/bin/sh
+# ==========================================================
+# idboos —— 插件框架命令行（装完就在车机上，用 SSH 敲）
+#   idboos list            列出所有插件和状态
+#   idboos status          同上，带运行标记
+#   idboos start <id>      单独拉起
+#   idboos stop <id>       停掉并关掉自启
+#   idboos on|off <id>     只开关自启（下次开机生不生效）
+#   idboos logs <id>       看这个插件日志
+#   idboos reload-hmi      模拟 HMI 重启后的重新注入
+# ==========================================================
+
+D=/data/idboos
+P=$D/plugins
+S=$D/state
+L=$D/idboos.log
+
+mget() {
+  /usr/bin/python - "$1" "$2" <<'PYEOF' 2>/dev/null
+from __future__ import print_function
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit(0)
+v = d.get(sys.argv[2], "")
+if isinstance(v, bool):
+    v = "1" if v else "0"
+elif isinstance(v, (dict, list)):
+    v = ""
+print(v)
+PYEOF
+}
+
+mset() { # $1=manifest $2=key $3=value(1/0)
+  /usr/bin/python - "$1" "$2" "$3" <<'PYEOF' 2>/dev/null
+from __future__ import print_function
+import json, sys
+p, k, v = sys.argv[1], sys.argv[2], sys.argv[3]
+d = json.load(open(p))
+d[k] = True if v == "1" else False
+f = open(p, "w")
+json.dump(d, f, ensure_ascii=False, indent=2)
+f.write("\n")
+f.close()
+PYEOF
+}
+
+find_dir() {
+  for m in "$P"/*/manifest.json; do
+    [ -f "$m" ] || continue
+    [ "$(mget "$m" id)" = "$1" ] && { echo "${m%/manifest.json}"; return 0; }
+  done
+  return 1
+}
+
+has_proc() {
+  for p in /proc/[0-9]*; do
+    [ -r "$p/cmdline" ] || continue
+    c=$(tr '\000' ' ' <"$p/cmdline" 2>/dev/null)
+    case "$c" in *"$1"*) return 0;; esac
+  done
+  return 1
+}
+
+kill_pat() {
+  for p in /proc/[0-9]*; do
+    [ -r "$p/cmdline" ] || continue
+    c=$(tr '\000' ' ' <"$p/cmdline" 2>/dev/null)
+    case "$c" in *"$1"*) kill "${p#/proc/}" 2>/dev/null;; esac
+  done
+}
+
+running() { # $1=dir
+  m=$1/manifest.json
+  match=$(mget "$m" match)
+  if [ -n "$match" ]; then has_proc "$match"; return $?; fi
+  pf=$S/$(mget "$m" id).pid
+  [ -f "$pf" ] || return 1
+  [ -d "/proc/$(cat "$pf" 2>/dev/null)" ] && return 0
+  return 1
+}
+
+case "$1" in
+list|status|"")
+  [ -f "$S/status.txt" ] && cat "$S/status.txt" || echo "框架还没跑起来（看 $L）"
+  ;;
+start)
+  dir=$(find_dir "$2") || { echo "没有这个插件: $2"; exit 1; }
+  m=$dir/manifest.json
+  mset "$m" enabled 1
+  run=$(mget "$m" run)
+  if [ -z "$run" ]; then
+    ent=$(mget "$m" entrypoint)
+    if [ -n "$ent" ]; then
+      rm -f "$S/$2.try" 2>/dev/null
+      echo "$2 是 entrypoint 型插件，已启用，框架 20 秒内按官方契约拉起"
+      exit 0
+    fi
+    echo "$2 的 manifest 没有 run 也没有 entrypoint"; exit 1
+  fi
+  envs=$(mget "$m" env)
+  rm -f "$S/$2.try" 2>/dev/null
+  if [ -n "$envs" ]; then ( env $envs sh -c "$run" ) >>"$S/$2.log" 2>&1 &
+  else ( sh -c "$run" ) >>"$S/$2.log" 2>&1 & fi
+  echo "$!" >"$S/$2.pid"
+  echo "已拉起 $2"
+  ;;
+stop)
+  dir=$(find_dir "$2") || { echo "没有这个插件: $2"; exit 1; }
+  m=$dir/manifest.json
+  mset "$m" enabled 0
+  match=$(mget "$m" match)
+  [ -n "$match" ] && kill_pat "$match"
+  pf=$S/$2.pid; [ -f "$pf" ] && kill "$(cat "$pf" 2>/dev/null)" 2>/dev/null
+  ce=$(mget "$m" cleanup_entrypoint)
+  [ -n "$ce" ] && [ -f "$dir/$ce" ] && {
+    PLUGIN_DIR="$dir" PLUGIN_DATA_DIR="$D/data/$2" PLUGIN_TMP_DIR="$D/tmp/$2" \
+      PLUGIN_GENERATION="$(cat "$S/$2.gen" 2>/dev/null || echo 0)" sh "$dir/$ce" >>"$S/$2.log" 2>&1
+  }
+  echo "已停止 $2（自启也关了）"
+  ;;
+on|off)
+  dir=$(find_dir "$2") || { echo "没有这个插件: $2"; exit 1; }
+  m=$dir/manifest.json
+  if [ "$1" = "on" ]; then mset "$m" enabled 1; echo "$2 已启用"; else mset "$m" enabled 0; echo "$2 已禁用"; fi
+  ;;
+restart)
+  "$0" stop "$2" >/dev/null 2>&1
+  MSET_ONLY=1 /usr/bin/python - "$(find_dir "$2")/manifest.json" <<'PYEOF' 2>/dev/null
+from __future__ import print_function
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["enabled"] = True
+f = open(p, "w"); json.dump(d, f, ensure_ascii=False, indent=2); f.write("\n"); f.close()
+PYEOF
+  sleep 2
+  "$0" start "$2"
+  ;;
+logs)
+  [ -f "$S/$2.log" ] && tail -40 "$S/$2.log" || echo "没有 $2 的日志"
+  ;;
+reload-hmi)
+  MATCHES=$(for m in "$P"/*/manifest.json; do [ "$(mget "$m" reload_on_hmi)" = "1" ] && echo "$(mget "$m" match)"; done)
+  for pat in $MATCHES; do [ -n "$pat" ] && kill_pat "$pat"; done
+  echo "已清掉注入型插件，等框架 20 秒内重新注入"
+  ;;
+log)
+  tail -40 "$L"
+  ;;
+*)
+  echo "用法: idboos list|status|start|stop|on|off|restart <id>|logs <id>|reload-hmi|log"
+  ;;
+esac
+exit 0
