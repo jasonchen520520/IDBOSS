@@ -1,0 +1,45 @@
+# 插件总览
+
+每个插件一个目录，各自一份说明。点进去看详细。
+
+| 插件 | 版本 | 作者 | 目录 |
+|---|---|---|---|
+| 黑匣子 blackbox | 1.0.0 | IDBoos | [blackbox](blackbox/README.md) |
+| 控制台 bench-console | 1.0.3 | Kingman | [bench-console](bench-console/README.md) |
+| 日夜自动模式 | 0.2.6 | 官方 | [auto-day-night](auto-day-night/README.md) |
+| SmartLight 灯光精灵 | 0.5.5 | 官方 | [smartlight-agl](smartlight-agl/README.md) |
+| N-SPORT 电子声浪 | 1.0.6 | 兔 | [nsport-studio](nsport-studio/README.md) |
+| CarLife 全屏 | 0.1.2 | 元宝 | [carlife-fullscreen](carlife-fullscreen/README.md) |
+| CarLife 自动连接 | 0.1.1 | jackyyc | [carlife-autoconnect](carlife-autoconnect/README.md) |
+| 方向盘按键增强 | 1.0.0 | svw-skoda | [steering-key-enhance](steering-key-enhance/README.md) |
+| OK 触摸重置里程 | 0.1.0 | jackyyc | [ok-trip-reset](ok-trip-reset/README.md) |
+| 腾讯我的车定位弹窗修复 | 0.1.0 | AlieZ777 | [favw-tencent-mycar-fix](favw-tencent-mycar-fix/README.md) |
+
+只有 `blackbox` 是本项目自研、带源码和安装包。
+其余 9 个的目录里**只有说明，没有安装包**，包请到原作者仓库 [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases) 下载。
+
+## 装插件通用三步
+
+1. 到上面 Releases 找到对应插件的最新包，下到手机或电脑；
+2. 车机商店（`http://<车机IP>:8091`）点「上传并安装」；
+3. 先别开自启，验完再 `idboos on <id>`。
+
+## 插件“装完不见了”怎么查
+
+这类插件大多不是坏了，先按下面查，别重装：
+
+```sh
+idboos list             # 看状态：运行中 / 已启用·停 / 已禁用
+idboos logs <id>        # 看它最后一次日志，报错都在这里
+idboos start <id>       # 手动拉起，看 20 秒内能不能起
+```
+
+三种常见情况：
+
+- **重启后界面变回原厂**：这类插件是运行时注入 HMI，停止插件或重启车机就恢复，属于设计如此，不是丢；重新 `idboos start` 就回来。
+- **装了没任何反应**：大概率缺前置（BetterMEB 本体、热点、蓝牙、QNX 桥接），框架重试 3 次（5/15/30 秒）后放弃，日志里写得很清楚。
+- **开机不自动回来**：官方插件默认关自启，得 `idboos on <id>` 才会开机拉。
+
+## 原则
+
+新插件先关自启，验收过再开。

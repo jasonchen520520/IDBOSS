@@ -1,0 +1,11 @@
+hmi-plugin-catalog-v1
+blackbox	黑匣子	诊断	1.0.1	daemon	每 5 分钟记录车机状态，用于故障取证。	本项目自研。记录 SSH、4445、8090、8091 端口，HMI 进程、socat、插件数、内存、/data 剩余、dmesg 尾部，并汇总「缺项」。支持 2978/2995/3001，纯 shell，无外部依赖。默认开启自启。
+auto-day-night	日夜自动模式	界面增强	0.2.6	theme	自动切换日夜主题，过渡更柔和。	作者见 vw-id-headunit-lab/AGL-Apps-Public。可选日间、夜间或自动。默认 0.5 秒渐变。支持 2995、3001（实验），安装后需启动。
+smartlight-agl	SmartLight	导航联动	0.5.5	theme	导航转弯时 ID.Light 灯带同步提醒。	作者见 vw-id-headunit-lab/AGL-Apps-Public。需开启 ID.Light 导航提示且仪表显示转向箭头。支持 2995、3001。
+nsport-studio	N-SPORT电子声浪	声音效果	1.0.6	trip	五种发动机音色与原生界面。	作者兔。3001 为实验适配。需 BetterMEB 3.1.23。默认关闭自启，实车音频待验证。
+carlife-fullscreen	CarLife 全屏	界面增强	0.1.2	box	CarLife 投屏按实际屏幕全屏显示并隐藏侧栏。	作者元宝。支持 2961/2978/2995/3001 指定 HMI。需 BetterMEB 3.2.6+。
+carlife-autoconnect	CarLife 自动连接	操作增强	0.1.1	box	手机发起无线 CarLife 后车机自动连接。	作者 jackyyc。适配 ID.6 X S2995，需连车机热点与蓝牙。默认关闭自启。
+steering-key-enhance	Steering Key Enhance	操作增强	1.0.0	box	方向盘语音键接听/挂断，OK 键控制 CarLife 播放暂停。	作者 svw-skoda。已验证 ID.3 S2995。已知 OK 键会切仪表行驶数据页。
+ok-trip-reset	OK 触摸重置里程	方向盘工具	0.1.0	trip	轻触方向盘 OK 后抬手清零里程统计。	作者 jackyyc。已验证 ID.6 X 中国版 S2995。依赖已有 QNX 读取桥接，默认关闭自启。
+bench-console	控制台	界面增强	1.0.3	box	在应用网格加入控制台入口，键盘执行命令并查看回显。	作者 Kingman。纯运行时注入，停止后恢复原厂。支持 3001，安装后需启动。
+favw-tencent-mycar-fix	腾讯我的车定位弹窗修复	导航联动	0.1.0	box	修复一汽大众 ID 微信发送地点后车机不弹窗。	作者 AlieZ777。仅适配 3001.01，ID.4 CROZZ 已验证。启停会重启导航，默认关闭自启。
