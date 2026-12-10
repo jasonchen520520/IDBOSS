@@ -1,0 +1,339 @@
+#!/bin/sh
+# ==========================================================
+# 车机插件框架 一键安装（IDBoos）
+#   车机 root 控制台执行：  sh /tmp/swdlusb/install
+#
+# 装完包括：
+#   - SSH 常驻（22 端口，systemd 托管，掉线 5 秒自愈）
+#   - 插件框架 IDBoos（开机等 HMI 稳定后自动拉起所有插件）
+#   - 现有插件全部登记：控制台 / CarLife全屏 / 灯光精灵 / 腾讯MyCar / N-SPORT
+#   - 文件管理网页版（手机浏览器 http://车机IP:8090）
+#   - 上网守护
+#   - 开机钩子写进 wlan_startup.sh（+ btapp_boot.sh 双保险）
+#
+# 一次性，不需要再插 U 盘和键盘
+# ==========================================================
+
+SRC=$(dirname "$0")
+RD=$SRC
+R="$RD/安装结果.txt"
+if ! : >"$R" 2>/dev/null; then R=/tmp/安装结果.txt; : >"$R"; fi
+say() { echo "$*" >>"$R"; }
+
+say "=============================================="
+say "IDBoos 一键安装  $(date)"
+say "uid=$(id -u)  host=$(hostname 2>/dev/null)"
+say "源目录: $SRC"
+say "=============================================="
+
+if [ "$(id -u)" != "0" ]; then
+  say "不是 root，安装中止。请在 root 控制台执行。"
+  exit 1
+fi
+
+say ""
+say "==== [0] 环境体检 ===="
+for f in /usr/bin/python /usr/sbin/sshd /usr/bin/ssh-keygen /usr/sbin/iptables /bin/busybox.suid /bin/systemd-run /usr/bin/socat; do
+  if [ -x "$f" ]; then say "有 $f"; else say "!! 缺 $f"; fi
+done
+grep -q ' /data ' /proc/mounts && say "/data 已挂载" || say "!! /data 没挂载"
+say "wlanmgr 服务: $(systemctl is-active wlanmgr.service 2>/dev/null)"
+
+say ""
+say "==== [1] 建目录、装程序 ===="
+mkdir -p /data/idboos/plugins /data/idboos/state /data/lge/ssh /data/lge/ssh/upl 2>/dev/null
+for n in idboos.sh idboos fileman.py store.py; do
+  if [ -f "$SRC/$n" ]; then
+    cp -f "$SRC/$n" "/data/idboos/$n" && say "装 $n $(wc -c < /data/idboos/$n)字节"
+  else
+    say "!! 源里没有 $n"
+  fi
+done
+chmod 755 /data/idboos/idboos.sh /data/idboos/idboos 2>/dev/null
+
+# ---------- serve.sh（SSH 常驻实例） ----------
+cat > /data/lge/ssh/serve.sh <<'EOF_SERVE'
+#!/bin/sh
+LOG=/data/lge/ssh/serve.log
+[ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 262144 ] && mv -f "$LOG" "$LOG.1"
+exec >>"$LOG" 2>&1
+stage=entry
+trap 'echo "serve exit=$? stage=$stage $(date)"' EXIT
+echo "=== serve start $(date) uid=$(id -u) ==="
+KEY=/data/lge/ssh/ssh_host_ed25519_key
+AK=/data/lge/ssh/authorized_keys
+PUB='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJy7A+kgDsAFLao8MYetyah7DqHf3xbEa8ckW1ml1/ZL agl-persist@ID6X'
+i=0
+while [ $i -lt 180 ]; do grep -q ' /data ' /proc/mounts && break; stage=wait-data; sleep 1; i=$((i+1)); done
+stage=wait-firewall
+i=0
+while [ $i -lt 60 ]; do systemctl is-active --quiet firewall-manager.service && break; sleep 1; i=$((i+1)); done
+stage=host-key
+mkdir -p /var/run/sshd /run/sshd /data/lge/ssh
+if [ ! -s "$KEY" ]; then /usr/bin/ssh-keygen -q -t ed25519 -N '' -C id6x-persist -f "$KEY"; echo "[key] 新建主机密钥"; fi
+chmod 600 "$KEY"
+if [ ! -f "$AK" ]; then printf '%s\n' "$PUB" > "$AK"; echo "[key] 新建授权文件";
+elif ! grep -q 'agl-persist@ID6X' "$AK"; then printf '%s\n' "$PUB" >> "$AK"; echo "[key] 补齐公钥"; fi
+chmod 600 "$AK"
+/usr/sbin/sshd -t -h "$KEY" -p 22 -o AuthorizedKeysFile=/data/lge/ssh/authorized_keys -o PermitRootLogin=yes || echo "[key] sshd -t 报警（继续）"
+stage=free-port
+systemctl mask --runtime --now sshd.socket >/dev/null 2>&1
+systemctl stop sshd.service >/dev/null 2>&1
+sleep 1
+stage=firewall
+/usr/sbin/iptables -C INPUT -p tcp --dport 22 -j ACCEPT 2>/dev/null || /usr/sbin/iptables -I INPUT -p tcp --dport 22 -j ACCEPT 2>/dev/null
+for pt in 8090 8091; do
+  /usr/sbin/iptables -C INPUT -p tcp --dport $pt -j ACCEPT 2>/dev/null || /usr/sbin/iptables -I INPUT -p tcp --dport $pt -j ACCEPT 2>/dev/null
+done
+stage=check-port
+netstat -ltn 2>/dev/null | grep -q ':22 ' && { echo "[port] 22 被占用，等 5 秒"; sleep 5; }
+stage=start-sshd
+echo "[sshd] 启动 $(date)"
+exec /usr/sbin/sshd -D -e -h "$KEY" -p 22 \
+  -o PermitRootLogin=yes -o PubkeyAuthentication=yes \
+  -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
+  -o AuthorizedKeysFile=/data/lge/ssh/authorized_keys \
+  -o StrictModes=no -o UsePAM=no
+EOF_SERVE
+chmod 755 /data/lge/ssh/serve.sh
+sh -n /data/lge/ssh/serve.sh && say "serve.sh 语法OK" || say "!! serve.sh 语法错"
+
+say ""
+say "==== [2] 登记插件（manifest） ===="
+
+mk() { # mk <id> <名字> <run> <match> <autostart 1/0> <reload_on_hmi 1/0> <env> <说明> [start_timeout_sec]
+  d=/data/idboos/plugins/$1
+  mkdir -p "$d"
+  cat > "$d/manifest.json" <<EOF_M
+{
+  "id": "$1",
+  "name": "$2",
+  "enabled": true,
+  "autostart": $([ "$5" = "1" ] && echo true || echo false),
+  "reload_on_hmi": $([ "$6" = "1" ] && echo true || echo false),
+  "run": "$3",
+  "match": "$4",
+  "env": "$7",
+  "start_timeout_sec": ${9:-15},
+  "desc": "${8:-}"
+}
+EOF_M
+  say "登记 $1"
+}
+
+mk netup "上网守护" "/bin/sh /data/lge/ssh/netup.sh" "/data/lge/ssh/netup.sh" 1 0 "" "保持默认路由和 DNS，网络断了自动补"
+if [ -d /data/bench-console ]; then
+  # 控制台自带 run.sh：每 30 秒查 owned&&grid，丢了自己重注入，不用框架再杀一遍重来
+  # 官方 attach 最多重试 60 次 x 5 秒，超时按 330 秒给
+  mk bench-console "控制台" "PLUGIN_DIR=/data/bench-console PLUGIN_TMP_DIR=/tmp/bc-tmp /bin/sh /data/bench-console/run.sh" "bench-console/run.sh" 1 0 "" "屏幕上的控制台图标，靠插件自带 run.sh 每 30 秒自检重注入" 330
+else say "!! 没找到 /data/bench-console"; fi
+if [ -d /data/plugins/carlife-fullscreen ]; then
+  mk carlife-fullscreen "CarLife全屏" "/data/plugins/pluginctl.sh start carlife-fullscreen" "carlife-fullscreen" 1 0 "" "CarLife 全屏显示"
+else say "!! 没找到 carlife-fullscreen"; fi
+if [ -d /data/plugins/smartlight-agl ]; then
+  mk smartlight-agl "灯光精灵" "/data/plugins/pluginctl.sh start smartlight-agl" "smartlight-agl" 1 0 "" "仪表导航转向联动 ID.Light"
+else say "!! 没找到 smartlight-agl"; fi
+if [ -d /data/plugins/favw-tencent-mycar-fix ]; then
+  mk favw-tencent-mycar-fix "腾讯MyCar" "/data/plugins/pluginctl.sh start favw-tencent-mycar-fix" "favw-tencent-mycar-fix" 1 0 "" "腾讯 MyCar 车机投屏"
+else say "!! 没找到 favw-tencent-mycar-fix"; fi
+if [ -d /data/plugins/nsport-studio ]; then
+  mk nsport-studio "N-SPORT声浪" "/data/plugins/pluginctl.sh start nsport-studio" "nsport-studio" 0 0 "" "N-SPORT 电子声浪，未实车验证前不自启"
+  say "  （N-SPORT 先不设自启，实车确认没问题后 idboos on nsport-studio）"
+fi
+if [ -x /usr/bin/python ]; then
+  mk fileman "文件管理网页" "/usr/bin/python /data/idboos/fileman.py" "idboos/fileman.py" 1 0 "" "网页文件管理，8090 端口"
+else say "!! 没有 python，文件管理跳过"; fi
+
+if [ -x /usr/bin/python ] && [ -f /data/idboos/store.py ]; then
+  mk store "插件商店" "/usr/bin/python /data/idboos/store.py" "idboos/store.py" 1 0 "" "网页插件商店，8091 端口，上传即装"
+fi
+
+say ""
+say "==== [3] 开机钩子 hook.sh ===="
+
+# 兜底 shell 的脚本与白名单（学官方做法：一条不依赖 sshd 的独立入口）
+cat > /data/idboos/fb.sh <<'EOF_FB'
+#!/bin/sh
+# IDBoos 兜底 shell：只认白名单网段，其他一律拒
+ALLOW=$(cat /data/idboos/fb_allow 2>/dev/null)
+[ -n "$ALLOW" ] || ALLOW="192.168.254. 10.173.189."
+ip=${SOCAT_PEERADDR:-}
+[ -n "$ip" ] || { echo "no peer address" >&2; exit 1; }
+for p in $ALLOW; do
+  case "$ip" in "$p"*) exec /bin/sh;; esac
+done
+echo "denied: $ip" >&2
+exit 1
+EOF_FB
+printf '192.168.254. 10.173.189.\n' > /data/idboos/fb_allow
+chmod 755 /data/idboos/fb.sh
+sh -n /data/idboos/fb.sh && say "fb.sh 语法OK" || say "!! fb.sh 语法错"
+
+cat > /data/idboos/hook.sh <<'EOF_HOOK'
+#!/bin/sh
+SELF=/data/idboos/hook.sh
+LOG=/data/idboos/hook.log
+say() { echo "[$(date)] $*" >>"$LOG" 2>/dev/null; }
+[ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 131072 ] && mv -f "$LOG" "$LOG.1"
+
+if [ "$(id -u)" != "0" ] && [ "${MEB_ROOT:-0}" != "1" ]; then
+  say "非root进入 uid=$(id -u)，提权"
+  if [ -x /bin/busybox.suid ]; then
+    echo | MEB_ROOT=1 /bin/busybox.suid su root -c "MEB_ROOT=1 /bin/sh $SELF"
+    say "方式A(busybox.suid) 结束 rc=$?"
+  fi
+  if [ "$(id -u)" != "0" ] && [ -x /usr/bin/python ]; then
+    say "方式B(python setuid)"
+    MEB_ROOT=1 /usr/bin/python -c "import os;os.setgid(0);os.setgroups([]);os.setuid(0);os.execv('/bin/sh',['/bin/sh','$SELF'])" 2>>"$LOG"
+    say "B 结束 rc=$?"
+  fi
+  exit 0
+fi
+
+say "hook root uid=$(id -u)"
+
+if systemctl is-active --quiet id6x-sshd.service; then
+  say "sshd 单元已 active"
+else
+  # 瞬时单元失败过一次后同名单元仍然存在，systemd-run 会静默报 already exists，
+  # 不先 reset-failed 就等于永远起不来（这一步是看 carlife-autoconnect 作者
+  # 的 autoconnect-boot.sh 学来的，真机上踩过）
+  systemctl reset-failed id6x-sshd.service 2>/dev/null
+  systemd-run --no-block --unit=id6x-sshd.service \
+    --property=Restart=always --property=RestartSec=5s --property=KillMode=process \
+    /bin/sh /data/lge/ssh/serve.sh
+  say "起 sshd 单元 rc=$?"
+fi
+
+if systemctl is-active --quiet idboos-core.service; then
+  say "IDBoos 单元已 active"
+else
+  systemctl reset-failed idboos-core.service 2>/dev/null
+  systemd-run --no-block --unit=idboos-core.service \
+    --property=Restart=always --property=RestartSec=10s --property=KillMode=process \
+    /bin/sh /data/idboos/idboos.sh
+  say "起 IDBoos 单元 rc=$?"
+fi
+
+# ---- 兜底 shell：socat 独立通道，sshd 起不来也能进（只认白名单网段）----
+FB=/data/idboos/fb.sh
+if [ -x /usr/bin/socat ] && [ -f "$FB" ]; then
+  for s in 192.168.254.0/24 10.173.189.0/24; do
+    /usr/sbin/iptables -C INPUT -s "$s" -p tcp --dport 4445 -j ACCEPT 2>/dev/null || \
+      /usr/sbin/iptables -I INPUT -s "$s" -p tcp --dport 4445 -j ACCEPT 2>/dev/null
+  done
+  if /bin/ps 2>/dev/null | grep -q '[s]ocat TCP-LISTEN:4445'; then
+    say "兜底 shell 已在跑"
+  else
+    nohup /usr/bin/socat TCP-LISTEN:4445,reuseaddr,fork EXEC:/data/idboos/fb.sh,pty,stderr >/dev/null 2>&1 &
+    say "兜底 shell 已起：4445（白名单网段才有 shell）"
+  fi
+else
+  say "没 socat 或没 fb.sh，兜底 shell 跳过"
+fi
+
+# ---- OTA 守卫：系统升级会把开机脚本覆盖回原厂，钩子行一没，下次开机全失效 ----
+# 做法抄自 carlife-autoconnect 的 carlife-ota-guard.sh：每次开机都验一遍。
+# 两个挂钩点互保：wlan 被覆盖时 btapp 还能拉起本脚本，反过来修 wlan。
+guard_one() {
+  [ -f "$1" ] || return 0
+  grep -q 'data/idboos/hook.sh' "$1" 2>/dev/null && return 0
+  say "OTA 守卫：$1 里的钩子被覆盖，重新插回"
+  grep -v 'data/idboos/hook.sh' "$1" 2>/dev/null > /tmp/.g1
+  { head -1 /tmp/.g1; echo '/data/idboos/hook.sh >/dev/null 2>&1 &'; tail -n +2 /tmp/.g1; } > /tmp/.g2
+  if sh -n /tmp/.g2 2>/dev/null; then
+    cp -f /tmp/.g2 "$1" && chmod 755 "$1" && say "已插回 $1"
+  else
+    say "!! 插回后语法不过，保持原样"
+  fi
+}
+guard_one /lge/app_rw/wlan/wlan_startup.sh
+guard_one /lge/app_rw/bt/btapp_boot.sh
+EOF_HOOK
+chmod 755 /data/idboos/hook.sh
+sh -n /data/idboos/hook.sh && say "hook.sh 语法OK" || say "!! hook.sh 语法错"
+sh -n /data/idboos/idboos.sh && say "idboos.sh 语法OK" || say "!! idboos.sh 语法错"
+for f in /data/idboos/fileman.py /data/idboos/store.py; do
+  /usr/bin/python -c "import py_compile,sys; py_compile.compile('$f', cfile='/tmp/.pc', doraise=True)" 2>>"$R" \
+    && say "$(basename $f) 语法OK" || say "!! $(basename $f) 语法错"
+done
+
+say ""
+say "==== [4] 挂到开机脚本 ===="
+W=/lge/app_rw/wlan/wlan_startup.sh
+if [ -f "$W" ]; then
+  cp -f "$W" /data/lge/ssh/wlan.installbak && say "已备份 wlan_startup.sh"
+  grep -v 'data/lge/ssh/hook.sh' "$W" 2>/dev/null | grep -v 'data/idboos/hook.sh' > /tmp/.w1
+  { head -1 /tmp/.w1; echo '/data/idboos/hook.sh >/dev/null 2>&1 &'; tail -n +2 /tmp/.w1; } > /tmp/.w2
+  if bash -n /tmp/.w2 2>/dev/null; then
+    cp -f /tmp/.w2 "$W" && chmod 755 "$W" && say "wlan_startup.sh 已挂钩子 $(wc -c < "$W")字节"
+    say "前3行:"; head -3 "$W" >>"$R"
+  else
+    say "!! 新 wlan_startup.sh 语法不过，保留原样"
+  fi
+else
+  say "!! 没找到 wlan_startup.sh"
+fi
+
+BT=/lge/app_rw/bt/btapp_boot.sh
+if [ -f "$BT" ] && [ -w "$BT" ]; then
+  if grep -q 'data/idboos/hook.sh' "$BT" 2>/dev/null; then
+    say "btapp_boot.sh 已有钩子"
+  else
+    cp -f "$BT" /data/lge/ssh/btapp.installbak 2>/dev/null
+    grep -v 'data/lge/ssh/hook.sh' "$BT" | grep -v 'data/idboos/hook.sh' > /tmp/.b1
+    { head -1 /tmp/.b1; echo '/data/idboos/hook.sh >/dev/null 2>&1 &'; tail -n +2 /tmp/.b1; } > /tmp/.b2
+    if bash -n /tmp/.b2 2>/dev/null; then
+      cp -f /tmp/.b2 "$BT" && chmod 755 "$BT" && say "btapp_boot.sh 也挂了钩子（双保险）"
+    else
+      say "btapp_boot.sh 语法不过，跳过"
+    fi
+  fi
+else
+  say "btapp_boot.sh 不可写，跳过"
+fi
+
+say ""
+say "==== [5] 立即跑起来 ===="
+systemctl stop id6x-sshd.service idboos-core.service >/dev/null 2>&1
+sleep 1
+/bin/sh /data/idboos/hook.sh
+sleep 10
+say "sshd单元:   $(systemctl is-active id6x-sshd.service 2>/dev/null)"
+say "框架单元:   $(systemctl is-active idboos-core.service 2>/dev/null)"
+say "22端口:     $(netstat -ltn 2>/dev/null | grep -c ':22 ')"
+say "8090端口:   $(netstat -ltn 2>/dev/null | grep -c ':8090 ')"
+say "8091端口:   $(netstat -ltn 2>/dev/null | grep -c ':8091 ')"
+
+say ""
+say "==== [6] 关键实测：以服务身份 uid980 调用钩子 ===="
+if id -u sint_sec_wlanmgr >/dev/null 2>&1; then
+  systemctl stop id6x-sshd.service >/dev/null 2>&1
+  sleep 2
+  su -s /bin/sh sint_sec_wlanmgr -c '/bin/sh /data/idboos/hook.sh' >/dev/null 2>&1
+  sleep 10
+  n22=$(netstat -ltn 2>/dev/null | grep -c ':22 ')
+  say "提权后 22 端口数: $n22"
+  say "提权后 sshd 单元: $(systemctl is-active id6x-sshd.service 2>/dev/null)"
+  if [ "$n22" -gt 0 ]; then
+    say ">>> 提权测试通过：断电重启这条链能走通"
+  else
+    say ">>> 提权测试失败：日志见下，需要换方案"
+    tail -12 /data/idboos/hook.log >>"$R" 2>&1
+    tail -12 /data/lge/ssh/serve.log >>"$R" 2>&1
+  fi
+else
+  say "没有 sint_sec_wlanmgr 账号，跳过"
+fi
+
+say ""
+say "==== [7] 收尾状态 ===="
+[ -f /data/idboos/state/status.txt ] && cat /data/idboos/state/status.txt >>"$R" 2>&1
+say "路由: $(ip route 2>/dev/null | head -1)"
+say ""
+say "=============================================="
+say "装完了。把 U 盘拔下来插回电脑，打开【安装结果.txt】发我。"
+say "后面连上 SSH 就能远程管，不用再碰键盘。"
+say "=============================================="
+sync 2>/dev/null
+exit 0
