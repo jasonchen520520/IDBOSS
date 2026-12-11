@@ -1,0 +1,6 @@
+{
+  "apply": false,
+  "fix_dns": false,
+  "interval": 30,
+  "note": "apply=true 才允许校时/放开 GPS 节点权限；fix_dns=true 且原 DNS 为空时才补公共 DNS。默认只诊断，不改系统。"
+}
