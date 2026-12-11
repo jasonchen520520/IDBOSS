@@ -11,7 +11,7 @@
 #
 # 用法：
 #   JDK8=/path/to/jdk8 sh build.sh
-#   （需要 JDK8 的 javac 与 lib/tools.jar；车机是 Java 8，target 必须 8）
+#   （需 JDK8 的 javac 与 lib/tools.jar；车机是 Java 8，target 必须 8）
 # ==========================================================
 set -eu
 
@@ -20,6 +20,7 @@ JDK=${JDK8:-${JAVA_HOME:-}}
 JAVAC="$JDK/bin/javac"
 [ -x "$JAVAC" ] || { echo "找不到 $JAVAC"; exit 1; }
 TOOLS="$JDK/lib/tools.jar"
+[ -f "$TOOLS" ] || { echo "找不到 $TOOLS"; exit 1; }
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -29,17 +30,19 @@ echo "[1/6] 取上游源码"
 curl -sL --max-time 120 -o agl.tar.gz \
   "https://github.com/vw-id-headunit-lab/AGL-Apps-Public/archive/refs/heads/main.tar.gz"
 tar xzf agl.tar.gz
-UP=$(ls -d AGL-Apps-Public-*)
 
-SRC="$UP/plugins/carlife-fullscreen/source"
 mkdir -p src/carlife/plugin/fullscreen/v013 src/carlife/loader
-echo "[2/6] 改包名与类名到 v013"
+
+echo "[2/6] 改包名、类名与轮询节奏"
 python3 - <<'PY'
-import pathlib
-a = pathlib.Path('UP/plugins/carlife-fullscreen/source/agent/carlife/plugin/fullscreen/CarLifeAgent12.java')
 import glob
-a = pathlib.Path(glob.glob('AGL-Apps-Public-*/plugins/carlife-fullscreen/source/agent/carlife/plugin/fullscreen/CarLifeAgent12.java')[0])
-t = a.read_text(encoding='utf-8')
+import pathlib
+
+agent = glob.glob('AGL-Apps-Public-*/plugins/carlife-fullscreen/source/agent/carlife/plugin/fullscreen/CarLifeAgent12.java')
+loader = glob.glob('AGL-Apps-Public-*/plugins/carlife-fullscreen/source/loader/carlife/loader/AttachLoader.java')
+assert agent and loader, '上游源码没找到'
+
+t = pathlib.Path(agent[0]).read_text(encoding='utf-8')
 t = t.replace('package carlife.plugin.fullscreen.v012;', 'package carlife.plugin.fullscreen.v013;')
 t = t.replace('CarLifeAgent12', 'CarLifeAgent13')
 t = t.replace('private static long pendingSince;', 'private static volatile long pendingSince;')
@@ -51,9 +54,8 @@ new = ('                });\n'
 assert old in t, '未找到固定 sleep(300)'
 t = t.replace(old, new, 1)
 pathlib.Path('src/carlife/plugin/fullscreen/v013/CarLifeAgent13.java').write_text(t, encoding='utf-8')
-import glob
-loader = pathlib.Path(glob.glob('AGL-Apps-Public-*/plugins/carlife-fullscreen/source/loader/carlife/loader/AttachLoader.java')[0]).read_text(encoding='utf-8')
-pathlib.Path('src/carlife/loader/AttachLoader.java').write_text(loader, encoding='utf-8')
+pathlib.Path('src/carlife/loader/AttachLoader.java').write_text(
+    pathlib.Path(loader[0]).read_text(encoding='utf-8'), encoding='utf-8')
 print('源码就绪')
 PY
 
@@ -67,15 +69,15 @@ mkdir -p out res/META-INF
 printf 'Manifest-Version: 1.0\nAgent-Class: carlife.plugin.fullscreen.v013.CarLifeAgent13\nCan-Redefine-Classes: false\nCan-Retransform-Classes: false\n\n' > mf-agent
 printf 'Manifest-Version: 1.0\nMain-Class: carlife.loader.AttachLoader\n\n' > mf-loader
 "$JDK/bin/jar" cfm out/carlife-agent.jar mf-agent -C classes carlife/plugin/fullscreen/v013
-curl -sL --max-time 60 -o orig-agent.jar \
+
+curl -sL --max-time 60 -o official.tar.gz \
   "https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases/download/carlife-fullscreen-v0.1.2/carlife-fullscreen-0.1.2.tar.gz"
-tar xzf carlife-fullscreen-0.1.2.tar.gz
+tar xzf official.tar.gz
 unzip -p payload/carlife-agent.jar META-INF/carlife-firmware.properties > res/META-INF/carlife-firmware.properties
 test -s res/META-INF/carlife-firmware.properties || { echo "固件清单取不到"; exit 1; }
 "$JDK/bin/jar" uf out/carlife-agent.jar -C res META-INF/carlife-firmware.properties
-"$JDK/bin/jar" cfm out/attach-loader.jar mf-loader -C classes carlife/loader
 
-echo "[5/6] 核对字节码：必须同时存在 300l 与 1500l"
+echo "[5/6] 校字节码：必须同时存在 300l 与 1500l"
 "$JDK/bin/javap" -p -c -cp out/carlife-agent.jar carlife.plugin.fullscreen.v013.CarLifeAgent13 \
   | grep -q 'long 300l' || { echo "缺 300l"; exit 1; }
 "$JDK/bin/javap" -p -c -cp out/carlife-agent.jar carlife.plugin.fullscreen.v013.CarLifeAgent13 \
@@ -84,10 +86,16 @@ echo "[5/6] 核对字节码：必须同时存在 300l 与 1500l"
 echo "[6/6] 跑作者自带测试"
 mkdir -p test
 python3 - <<'PY'
-import pathlib, glob
-t = pathlib.Path(glob.glob('AGL-Apps-Public-*/plugins/carlife-fullscreen/tests/java/AgentHarness.java')[0]).read_text(encoding='utf-8')
-t = t.replace('carlife.plugin.fullscreen.v012.CarLifeAgent12', 'carlife.plugin.fullscreen.v013.CarLifeAgent13').replace('CarLifeAgent12', 'CarLifeAgent13')
+import glob
+import pathlib
+
+h = glob.glob('AGL-Apps-Public-*/plugins/carlife-fullscreen/tests/java/AgentHarness.java')
+assert h, '测试源码没找到'
+t = pathlib.Path(h[0]).read_text(encoding='utf-8')
+t = t.replace('carlife.plugin.fullscreen.v012.CarLifeAgent12', 'carlife.plugin.fullscreen.v013.CarLifeAgent13')
+t = t.replace('CarLifeAgent12', 'CarLifeAgent13')
 pathlib.Path('test/AgentHarness.java').write_text(t, encoding='utf-8')
+print('测试源码就绪')
 PY
 "$JAVAC" -encoding UTF-8 -cp out/carlife-agent.jar -d test test/AgentHarness.java
 "$JDK/bin/java" -cp out/carlife-agent.jar:test AgentHarness
@@ -96,4 +104,5 @@ echo ""
 echo "完成，产物："
 ls -l out/
 echo "payload/carlife-agent.jar = $(sha256sum out/carlife-agent.jar | cut -d' ' -f1)"
-echo "payload/attach-loader.jar = $(sha256sum out/attach-loader.jar | cut -d' ' -f1)（应与官方 0.1.2 一致，本版不重编译 loader）"
+echo "（预期：b6095af5a82b3aa556980833327cddee2093b7e4f8b78d041904f2a0e319b305）"
+echo "attach-loader 请直接用官方原包，不重编。"
