@@ -283,6 +283,17 @@ if [ -n "$CURL" ]; then
   mark "导航服务里灯相关字段：$NLIGHT 处（0 = 界面拿不到灯数据）"
 fi
 
+# (4) HUD 侧：有没有媒体/文本槽的痕迹（判断歌词能不能上 HUD）
+HUDBIN=0
+for l in /data/*.log /lge/app_rw/*.log /tmp/*.log; do
+  [ -f "$l" ] || continue
+  c=$(grep -aic "hud" "$l" 2>/dev/null); c=${c:-0}
+  HUDBIN=$((HUDBIN+c))
+done
+ln_ "日志里 hud 字样命中 $HUDBIN 处"
+HUDTXT=$(grep -aic "hud.*lyric\|hud.*title\|hud.*artist" /data/*.log /lge/app_rw/*.log 2>/dev/null | awk -F: '{s+=$2} END {print s+0}')
+mark "HUD 日志痕迹 $HUDBIN 处；HUD 歌词/媒体痕迹 ${HUDTXT:-0} 处（0 = HUD 不接媒体文本）"
+
 # ---------------- 11. 十二条结论 ----------------
 sec "11 结论速览"
 echo "$K" >> "$REPORT"
