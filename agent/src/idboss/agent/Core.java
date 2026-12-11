@@ -337,6 +337,91 @@ public final class Core {
         }
     }
 
+    // ---------------------------------------------------- 车况读取与自动触发
+
+    private static volatile String lastCarStatus = "";
+    private static Thread autoThread;
+    private static volatile boolean autoRun = false;
+    private static volatile String autoState = "idle";
+
+    /** 原样吐一份车况，用来认字段名（车速/转角/雷达到底叫什么）。 */
+    public static String carStatus() {
+        String b = http("http://[::1]:80/?name=carstatus");
+        if (b == null) return "ERR no-carstatus";
+        lastCarStatus = b;
+        return b.length() > 3000 ? b.substring(0, 3000) : b;
+    }
+
+    /** 从 JSON 里按关键字找第一个数字；keys 按优先级给。 */
+    private static Double num(String body, String... keys) {
+        for (String k : keys) {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("\"[^\"]*" + k + "[^\"]*\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(body);
+            if (m.find()) {
+                try { return Double.valueOf(m.group(1)); } catch (Throwable ignored) { }
+            }
+        }
+        return null;
+    }
+
+    /** 条件触发 360：车速低于 maxKmh 且转角绝对值超过 minDeg；或雷达报警为 true。dry=1 只观察不动作。 */
+    public static synchronized String auto(final boolean on, final int maxKmh, final int minDeg,
+                                          final String view, final boolean dry, final boolean autoExit) {
+        if (!on) {
+            autoRun = false;
+            autoThread = null;
+            autoState = "stopped";
+            return "OK stopped";
+        }
+        if (autoRun) return "OK already-running " + autoState;
+        autoRun = true;
+        autoState = "starting";
+        autoThread = new Thread(new Runnable() {
+            public void run() {
+                boolean shown = false;
+                log("auto start max=" + maxKmh + "km/h minAngle=" + minDeg + " view=" + view + " dry=" + dry);
+                while (autoRun) {
+                    try {
+                        String body = http("http://[::1]:80/?name=carstatus");
+                        if (body == null) {
+                            autoState = "no-carstatus";
+                            Thread.sleep(1000L);
+                            continue;
+                        }
+                        lastCarStatus = body;
+                        Double sp = num(body, "speed", "velocity", "vkmh");
+                        Double an = num(body, "steeringangle", "steering_angle", "wheelangle", "angle");
+                        boolean radar = body.toLowerCase().contains("\"radar\":true")
+                                || body.toLowerCase().contains("\"pdc\":true")
+                                || body.toLowerCase().contains("\"parkdistancesupported\":true");
+                        boolean hit = (sp != null && sp.doubleValue() < maxKmh && an != null && Math.abs(an.doubleValue()) > minDeg) || radar;
+                        autoState = "speed=" + sp + " angle=" + an + " radar=" + radar + " hit=" + hit + " shown=" + shown;
+                        if (hit && !shown) {
+                            shown = true;
+                            log("auto hit -> " + (dry ? "dry, would show " + view : "show " + view));
+                            if (!dry) set360(view);
+                        } else if (!hit && shown && autoExit) {
+                            shown = false;
+                            log("auto condition gone -> close");
+                            if (!dry) set360("NONE");
+                        }
+                        Thread.sleep(300L);
+                    } catch (InterruptedException e) { return; }
+                      catch (Throwable t) { log("auto: " + t); try { Thread.sleep(1000L); } catch (InterruptedException e) { return; } }
+                }
+                log("auto stop");
+            }
+        }, "IDBOSS-Auto");
+        autoThread.setDaemon(true);
+        autoThread.start();
+        return "OK started max=" + maxKmh + " minAngle=" + minDeg + " dry=" + dry;
+    }
+
+    public static String autoState() {
+        return "autoState=" + autoState + "\ncarstatus_len=" + lastCarStatus.length();
+    }
+
     // ---------------------------------------------------------- 媒体/音量
 
     public static String volume(int delta) {

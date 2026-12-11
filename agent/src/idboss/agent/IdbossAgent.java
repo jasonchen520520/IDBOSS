@@ -86,6 +86,19 @@ public final class IdbossAgent {
                     body = "key " + Core.keyWatch("1".equals(q.get("on")), q.get("action"));
                 } else if ("/keys".equals(path)) {
                     body = Core.keys();
+                } else if ("/carstatus".equals(path)) {
+                    body = Core.carStatus();
+                } else if ("/auto".equals(path)) {
+                    if ("1".equals(q.get("dump"))) {
+                        body = Core.autoState();
+                    } else {
+                        int mx = 15, md = 30;
+                        try { mx = Integer.parseInt(q.get("speed")); } catch (Throwable ignored) { }
+                        try { md = Integer.parseInt(q.get("angle")); } catch (Throwable ignored) { }
+                        body = "auto " + Core.auto("1".equals(q.get("on")), mx, md,
+                                q.get("view") == null ? "REAR" : q.get("view"),
+                                "1".equals(q.get("dry")), !"0".equals(q.get("exit")));
+                    }
                 } else if ("/sunblind".equals(path)) {
                     body = "sunblind " + Core.sunblind("1".equals(q.get("open")));
                 } else if ("/volume".equals(path)) {
