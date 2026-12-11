@@ -216,6 +216,52 @@ g2 "speechgeneral"    "http://[::1]:80/?name=speechgeneral"
 SP2=$(ps -ef 2>/dev/null | grep -iE "speechactivation|semvox|nuance|sds" | grep -v grep | wc -l)
 mark "语音激活进程数：$SP2"
 
+# ---------------- 10.6 红绿灯数据源取证（抓包 + 导航二进制） ----------------
+sec "10.6 红绿灯数据源取证"
+
+# (1) 导航主二进制：先看是不是 UPX 壳，再抠红绿灯相关字符串
+NAVBIN=/data/lge/navi/navicore
+if [ -f "$NAVBIN" ]; then
+  sz=$(wc -c < "$NAVBIN" 2>/dev/null); sz=${sz:-0}
+  head16=$(dd if="$NAVBIN" bs=16 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')
+  ln_ "navicore size=$sz head16=$head16"
+  echo "$head16" | grep -qi '55505821' && ln_ "检测到 UPX 壳（55505821=UPX!）"
+  # 抠字符串（只读，不写回）
+  dd if="$NAVBIN" bs=1M count=40 2>/dev/null | tr -c '[:print:]' '\n' \
+    | grep -iE "trafficlight|traffic_light|redlight|greenlight|countdown|timeToGreen|signalphase|intersection" \
+    | sort -u > "$OUT/files/navi_light_strings.txt" 2>/dev/null
+  NL=$(wc -l < "$OUT/files/navi_light_strings.txt" 2>/dev/null); NL=${NL:-0}
+  ln_ "红绿灯相关字符串 $NL 行（见 files/navi_light_strings.txt）"
+  mark "导航二进制红绿灯字符串：$NL 行"
+  # 顺手看有没有"倒计时数字"风格的短字符串
+  dd if="$NAVBIN" bs=1M count=40 2>/dev/null | tr -c '[:print:]' '\n' \
+    | grep -iE "^(light|ampel|signal)[a-z_]*$" | sort -u | head -20 >> "$REPORT" 2>/dev/null
+else
+  ln_ "[缺] $NAVBIN"
+  mark "导航二进制：没找到 /data/lge/navi/navicore"
+fi
+
+# (2) 车机侧抓包：看导航云端响应里到底有没有红绿灯字段。没有 tcpdump 就跳过
+if command -v tcpdump >/dev/null 2>&1; then
+  ln_ "tcpdump 在位：抓 60 秒非 22 端口流量到 /tmp/navcap.pcap（只抓不传）"
+  timeout 60 tcpdump -i any -s 0 -w /tmp/navcap.pcap 'not port 22 and not port 8097' >/dev/null 2>&1
+  if [ -f /tmp/navcap.pcap ]; then
+    cp -f /tmp/navcap.pcap "$OUT/files/navcap.pcap" 2>/dev/null
+    CS=$(wc -c < /tmp/navcap.pcap 2>/dev/null); CS=${CS:-0}
+    ln_ "抓包大小 $CS 字节"
+    tr -c '[:print:]' '\n' < /tmp/navcap.pcap 2>/dev/null \
+      | grep -iE "trafficlight|redlight|greenlight|countdown|amap|autonavi|mxn" | sort -u | head -30 >> "$REPORT" 2>/dev/null
+    TLS=$(tr -c '[:print:]' '\n' < /tmp/navcap.pcap 2>/dev/null | grep -c "TLS")
+    ln_ "TLS 记录数 $TLS（大于 0 说明流量已加密，字段读不出，只能看域名）"
+    mark "抓包 $CS 字节，TLS 记录 $TLS（>0 则字段不可读）"
+  else
+    ln_ "抓包失败（无权限或无流量）"
+  fi
+else
+  ln_ "车机没有 tcpdump，抓包这条路跳过"
+  mark "抓包：车机无 tcpdump"
+fi
+
 # ---------------- 11. 十二条结论 ----------------
 sec "11 结论速览"
 echo "$K" >> "$REPORT"
