@@ -95,6 +95,15 @@ public final class IdbossAgent {
                     body = Core.probe(q.get("q"), mx, "1".equals(q.get("all")));
                 } else if ("/call".equals(path)) {
                     body = Core.invoke(q.get("cls"), q.get("m"), q.get("arg"));
+                } else if ("/hud".equals(path)) {
+                    if ("1".equals(q.get("list"))) {
+                        body = Core.hudList(q.get("q"));
+                    } else {
+                        int gap = 2500, drill = 0;
+                        try { gap = Integer.parseInt(q.get("gap")); } catch (Throwable ignored) { }
+                        try { drill = Integer.parseInt(q.get("drill")); } catch (Throwable ignored) { }
+                        body = Core.hudTry(q.get("q"), gap, q.get("arg"), drill);
+                    }
                 } else if ("/auto".equals(path)) {
                     if ("1".equals(q.get("dump"))) {
                         body = Core.autoState();

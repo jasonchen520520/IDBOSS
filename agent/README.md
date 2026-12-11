@@ -18,12 +18,13 @@ sh /tmp/swdlusb/idboss/agent/start-agent.sh
 | `/carstatus` | **原样吐车况 JSON**，用来认车速/转角/雷达的真实字段名 |
 | `/auto?on=1&speed=15&angle=30&view=REAR&dry=1` | **条件触发**：车速<15 且转角>30°，或雷达报警 → 弹 360；`dry=1` 只观察不动手；`exit=0` 条件消失也不关 |
 | `/auto?dump=1` | 看当前判定：speed/angle/radar/hit/shown |
-| `/probe?q=hud&all=1` | 列出车机进程里**已加载**的名字含 q 的类 + 全部方法签名（找 HUD 到底有没有可写文本的接口） |
-| `/call?cls=…&m=…&arg=…` | 按类名取 OSGi 服务并调它的方法；`arg` 非空按单个 String 参数调 |
 | `/key?on=1&action=cam360:REAR&filter=voice,speech` | 语音键触发；`filter=*` 认任意键 |
 | `/keys` | 最近按下的键名（核实语音键真名） |
 | `/sunblind?open=1` | 遮阳帘开，0 关 |
 | `/volume?delta=0` | 读音量（写入未验证） |
+| `/hud?list=1&q=hud` | 列候选：类名含 q 的类里“只吃一个 String”的方法，自动跳过 speed/time/id 等危险参数 |
+| `/hud?try=1&q=hud&gap=2500&arg=文字` | 挨个调一遍，每个间隔 gap，输出序号表；抬头看 HUD 第几个出现字 |
+| `/hud?try=1&drill=3&arg=文字` | 只复点第 3 个候选 |
 
 ## 已验证 / 未验证
 已在本机 JDK8 验证：编译通过；控制口能起；`/ping` `/status` `/keys` `/auto?dump=1` 正常；`/cam360` `/sidebar` `/carstatus` 在无车机服务时优雅报错不崩；按键解析、车况字段解析都用样本 JSON 跑通（`{"speed":12.5,"steeringAngle":-45}`、嵌套 `{"vehicle":{"velocity":8}}` 都能取到）。

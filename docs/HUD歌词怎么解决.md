@@ -35,3 +35,26 @@ HUD 这条路关死，别再加代码。改中控自绘：原厂 `TextArea` 在�
 
 ## 现在缺的只有一条
 车机没通电，第 1 步 probe 没跑过。跑完把输出发我，我按真实方法签名把推送代码补成定稿，不再有“大概可能”。
+
+## 一次试完的方案包（不用一个个敲）
+U 盘 `idboss/core/hud_lab.sh`，车上一条命令跑完 6 个实验，全过程只发文本、不改系统：
+
+```
+sh /tmp/swdlusb/idboss/core/hud_lab.sh                 # 全流程
+sh /tmp/swdlusb/idboss/core/hud_lab.sh "想显示的字" 3   # 只复点第 3 个候选
+```
+
+按顺序做的实验：
+
+1. `probe q=hud all=1` —— HUD 相关类的全部方法，先看这台车到底有什么接口
+2. `hud list q=hud` —— 其中“只吃一个 String”的可写文本候选，危险参数（speed/time/id/type/mode…）自动跳过
+3. `hud list q=arhud` —— AR-HUD 服务层候选
+4. `hud list q=kombi` —— 仪表侧候选
+5. `hud list q=sds` —— 语音提示槽候选（SDS 槽本来就会显示一句话）
+6. `hud try q=hud gap=2500` —— 把候选挨个点一遍，每个间隔 2.5 秒，屏幕/抬头逐条看，第几个出现字就记序号
+
+点的时候注意：候选里既有 ASL 服务，也有 HMI 界面类。服务类的调用会自动钻进它的 `Requests` 子接口（原厂 setter 都在那层），界面类不是 OSGi 服务，会明确报 `no-service` 而不是硬崩。
+
+拿到序号后跑 `sh hud_lab.sh "字" <序号>` 复点确认，然后按那条方法做成品推送：手机歌词 → 车机 8099 → 逐行调这个方法（24 字截断、两行滚动、2Hz、电话导航来了让位）。
+
+日志自动落 `/data/idboss/logs/hud_lab_*.log`，整段发回来即可定位。

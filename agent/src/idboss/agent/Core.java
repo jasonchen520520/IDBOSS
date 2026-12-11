@@ -52,9 +52,37 @@ public final class Core {
             Object r = ref.invoke(ctx, className);
             if (r == null) { log("no service ref: " + className); return null; }
             Method get = ctx.getClass().getMethod("getService", Class.forName("org.osgi.framework.ServiceReference"));
-            return get.invoke(ctx, r);
+            Object svc = get.invoke(ctx, r);
+            if (svc != null) return svc;
+            return scanServices(ctx, className);
         } catch (Throwable t) {
             log("service(" + className + ") failed: " + t);
+            return null;
+        }
+    }
+
+    /** 兜底：遍历所有已注册服务，按 objectClass 名字对一遍（有的接口按别名注册）。 */
+    private static Object scanServices(Object ctx, String className) {
+        try {
+            Method all = ctx.getClass().getMethod("getAllServiceReferences", String.class, String.class);
+            Object arr = all.invoke(ctx, null, null);
+            if (!(arr instanceof Object[])) return null;
+            Method getProp = Class.forName("org.osgi.framework.ServiceReference").getMethod("getProperty", String.class);
+            Method getSvc = ctx.getClass().getMethod("getService", Class.forName("org.osgi.framework.ServiceReference"));
+            for (Object ref : (Object[]) arr) {
+                Object oc = getProp.invoke(ref, "objectClass");
+                boolean hit = false;
+                if (oc instanceof String[]) {
+                    for (String s : (String[]) oc) if (s.equals(className)) { hit = true; break; }
+                } else if (oc != null && oc.toString().equals(className)) {
+                    hit = true;
+                }
+                if (hit) return getSvc.invoke(ctx, ref);
+            }
+            log("no service in scan: " + className);
+            return null;
+        } catch (Throwable t) {
+            log("scanServices failed: " + t);
             return null;
         }
     }
@@ -396,17 +424,118 @@ public final class Core {
         if (cls == null || method == null) return "ERR need cls & m";
         Object svc = service(cls);
         if (svc == null) return "ERR no-service " + cls;
+        return invokeOn(svc, method, arg, 0);
+    }
+
+    /** 先在本体找方法；找不到就钻进它的 Requests/子接口（ASL 的 setter 都在那层）再找一次。 */
+    private static String invokeOn(Object target, String method, String arg, int depth) {
         try {
-            for (java.lang.reflect.Method m : svc.getClass().getMethods()) {
+            for (Method m : target.getClass().getMethods()) {
                 if (!m.getName().equals(method)) continue;
                 Class<?>[] p = m.getParameterTypes();
-                if (p.length == 0) return "OK " + m.invoke(svc);
-                if (p.length == 1 && p[0] == String.class && arg != null) return "OK " + m.invoke(svc, arg);
+                if (p.length == 0) return "OK " + m.invoke(target);
+                if (p.length == 1 && p[0] == String.class && arg != null) return "OK " + m.invoke(target, arg);
             }
-            return "ERR no-such-method " + method + " on " + svc.getClass().getName();
+            if (depth >= 2) return "ERR no-such-method " + method + " on " + target.getClass().getName();
+            // 往子接口钻：无参、返回对象、名字带 request/api/service 的方法
+            for (Method m : target.getClass().getMethods()) {
+                if (m.getParameterTypes().length != 0) continue;
+                if (m.getReturnType().isPrimitive() || m.getReturnType() == String.class) continue;
+                String mn = m.getName().toLowerCase();
+                if (mn.indexOf("request") < 0 && mn.indexOf("api") < 0 && mn.indexOf("service") < 0) continue;
+                Object sub = null;
+                try { sub = m.invoke(target); } catch (Throwable ignored) { }
+                if (sub == null) continue;
+                String r = invokeOn(sub, method, arg, depth + 1);
+                if (!r.startsWith("ERR no-such-method") && !r.startsWith("ERR no-service")) return r + " (via " + m.getName() + ")";
+            }
+            return "ERR no-such-method " + method + " on " + target.getClass().getName();
         } catch (Throwable t) {
             return "ERR " + t;
         }
+    }
+
+    /** 单字符串方法的保护名单：这些参数不是"显示文字"，不碰。 */
+    private static final String[] UNSAFE = {
+        "speed", "distance", "time", "date", "unit", "language", "lang", "code",
+        "path", "url", "uri", "vin", "id", "key", "password", "token", "pin",
+        "number", "index", "type", "state", "mode", "xml", "json", "file", "node"
+    };
+
+    private static boolean unsafe(String method) {
+        String m = method.toLowerCase();
+        for (String u : UNSAFE) if (m.indexOf(u) >= 0) return true;
+        return false;
+    }
+
+    /** 把"名字含 q 的类里、只吃一个 String 的方法"收集成候选，cls#method 形式。 */
+    private static java.util.List<String> hudCandidates(String q, int cap) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        if (INST == null) return out;
+        String needle = (q == null || q.length() == 0) ? "hud" : q.toLowerCase();
+        for (Class<?> c : INST.getAllLoadedClasses()) {
+            String cn = c.getName();
+            if (cn.startsWith("idboss.")) continue;
+            if (cn.toLowerCase().indexOf(needle) < 0) continue;
+            try {
+                for (java.lang.reflect.Method m : c.getMethods()) {
+                    Class<?>[] p = m.getParameterTypes();
+                    if (p.length != 1 || p[0] != String.class) continue;
+                    if (unsafe(m.getName())) continue;
+                    String k = cn + "#" + m.getName();
+                    if (!out.contains(k)) out.add(k);
+                    if (out.size() >= cap) return out;
+                }
+            } catch (Throwable ignored) { }
+        }
+        return out;
+    }
+
+    /** 只列候选，不动手。 */
+    public static String hudList(String q) {
+        if (INST == null) return "ERR no-instrumentation";
+        java.util.List<String> cs = hudCandidates(q, 60);
+        if (cs.isEmpty()) return "no-candidate " + q;
+        StringBuilder sb = new StringBuilder();
+        int i = 1;
+        for (String s : cs) sb.append(i++).append(". ").append(s).append("\n");
+        sb.append("-- 共 ").append(cs.size()).append(" 个候选（只吃一个 String 的方法）\n");
+        return sb.toString();
+    }
+
+    /**
+     * 挨个点一遍：每个候选调一次 marker 文本，间隔 gapMs，返回顺序表。
+     * 车上看着 HUD，第几个出现字就是它。drill=序号 时只点那一个。
+     */
+    public static String hudTry(String q, int gapMs, String marker, int drill) {
+        if (INST == null) return "ERR no-instrumentation";
+        if (gapMs <= 0) gapMs = 2500;
+        if (marker == null || marker.length() == 0) marker = "IDBOSS歌词测试";
+        java.util.List<String> cs = hudCandidates(q, 60);
+        if (cs.isEmpty()) return "no-candidate " + q;
+
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (int i = 0; i < cs.size(); i++) {
+            if (drill > 0 && (i + 1) != drill) continue;
+            String k = cs.get(i);
+            int h = k.indexOf('#');
+            String cls = k.substring(0, h), mtd = k.substring(h + 1);
+            String text = marker + " " + (i + 1);
+            String r;
+            try {
+                r = invoke(cls, mtd, text);
+            } catch (Throwable t) {
+                r = "ERR " + t;
+            }
+            n++;
+            sb.append(i + 1).append(". ").append(k).append(" -> ").append(r).append("\n");
+            log("hudTry " + (i + 1) + " " + k + " " + r);
+            if (drill > 0) break;
+            try { Thread.sleep(gapMs); } catch (InterruptedException ignored) { }
+        }
+        sb.append("-- 点了 ").append(n).append(" 个，间隔 ").append(gapMs).append("ms，marker=").append(marker).append("\n");
+        return sb.toString();
     }
 
     // ---------------------------------------------------- 车况读取与自动触发
