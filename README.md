@@ -17,7 +17,8 @@ v1.2 把官方那套契约补齐了：
 3. 插件目录自带的 `config.json` 自动拷到 `PLUGIN_CONFIG`；
 4. 新增 `configd.py`：本地 8080 配置接口（`GET/PUT /api/v1/plugins/<id>/settings`，返回 `values + revision`），N-SPORT 这类要读配置的插件不再 `Connection refused`；
 5. 新增 `compat.sh`：扫 `/data/plugins/*/manifest.json`，自动转成框架能拉起的清单，**不改插件任何文件**；
-6. `install` 自动装上面两个、自动跑 compat，并在结果里自检 8080。
+6. 新增 `addkey.sh`：把你自己的 SSH 公钥装进车机（内置公钥是作者的，你没有对应私钥就登不上去）；
+7. `install` 自动装上面三个、自动跑 compat，并在结果里自检 8080。
 
 升级方法：把新包拷进 U 盘，重跑 `sh /tmp/swdlusb/install` 即可，原有配置不丢。
 
@@ -35,6 +36,7 @@ v1.2 把官方那套契约补齐了：
 
 ```
 install                 一键安装脚本（U 盘里跑这个）
+addkey.sh               装你自己的 SSH 公钥（必跑，不跑登不上）
 rollback                一键回滚，退回原厂状态
 idboss.sh               插件加载器（开机钩子拉起的就是它）
 idboss                  命令行：list / start / stop / on / off / restart / logs / compat
@@ -44,7 +46,7 @@ store.py                插件商店（8091）
 fileman.py              网页文件管理（8090）
 watchdog.sh             看门狗，60 秒自检自愈
 make_release.sh         生成发布包
-docs/车友安装与使用.md   ★ 从进控制台到装插件验收的完整流程
+docs/车友安装与使用.md   ★ 从生成公钥到装插件验收的全套流程
 车友安装说明.txt        打印版安装步骤
 说明.md                  设计与原理说明
 plugins/                插件源码（blackbox 等）
@@ -55,11 +57,12 @@ catalog/plugins.tsv     机器可读插件目录
 
 完整步骤见 **[docs/车友安装与使用.md](docs/车友安装与使用.md)**，最短版：
 
-1. 仓库根目录全部文件拷到 U 盘根目录（FAT32）；
+1. 仓库根目录全部文件拷到 U 盘根目录（FAT32），自己的 `id_ed25519.pub` 也放进去；
 2. 车机通电进主界面，插 U 盘，再插 USB 键盘；
 3. `Ctrl+Alt+F1` 进 root 控制台（用户名 root，密码空）；
 4. 敲 `sh /tmp/swdlusb/install`，等它跑完；
-5. 拔 U 盘键盘，重启，验 SSH / 框架 / 网页。
+5. 敲 `sh /tmp/swdlusb/addkey.sh` 装你自己的公钥；
+6. 拔 U 盘键盘，`reboot`，验 SSH / 框架 / 网页。
 
 出问题：`sh /tmp/swdlusb/rollback`，重启就是原厂状态。
 
@@ -98,13 +101,17 @@ catalog/plugins.tsv     机器可读插件目录
 
 | 项 | 状态 |
 |---|---|
-| `PLUGIN_ID` / `PLUGIN_DIR` / `PLUGIN_CONFIG` / `PLUGIN_DATA_DIR` / `PLUGIN_TMP_DIR` / `PLUGIN_GENERATION` | 已注入 |
-| `$PLUGIN_TMP_DIR/ready` 就绪等待（超时读 `start_timeout_sec`） | 已实现 |
-| `cleanup_entrypoint`（停插件时回调清理，带 `cleanup.status` 回执） | 已实现 |
-| 8080 `GET/PUT /api/v1/plugins/<id>/settings` + `revision` 冲突 409 | 已实现 |
+| `PLUGIN_ID` / `PLUGIN_DIR` / `PLUGIN_CONFIG` / `PLUGIN_DATA_DIR` / `PLUGIN_TMP_DIR` / `PLUGIN_GENERATION` | 已注入，实测验证 |
+| 启动时 cd 到插件真实目录（`dir` 字段） | 已实现，实测相对路径 config.json 可读 |
+| `$PLUGIN_TMP_DIR/ready` 就绪等待（超时读 `start_timeout_sec`） | 已实现，实测 1 秒判定就绪 |
+| `cleanup_entrypoint`（停插件时回调清理，带 `cleanup.status` 回执） | 已实现，实测通过 |
+| 8080 `GET/PUT /api/v1/plugins/<id>/settings` + `revision` 冲突 409 | 已实现，实测 health/GET/PUT/409 全过 |
+| compat.sh 转换官方包（缺 entrypoint 的自动跳过） | 已实现，实测 2 进 1 跳 |
 | `manifest.json` 里 `settings` 默认值下发给插件 | 已实现 |
 | `web_panel` 网页面板转发 | 未实现（插件自带网页的需手动开端口） |
 | 注入型插件的 HMI 重注入 | 已实现（`reload_on_hmi` + `idboss reload-hmi`） |
+
+> 上面写“实测”的项目，是在 Linux 上用模拟插件目录跑完的真实结果，**车机侧尚未上车验证**（车机未联网）。
 
 已知限制（实事求是）：
 
@@ -114,7 +121,7 @@ catalog/plugins.tsv     机器可读插件目录
 
 ## 许可
 
-本项目自研代码（`install`、`rollback`、`idboss.sh`、`idboss`、`compat.sh`、`configd.py`、`store.py`、`fileman.py`、`plugins/blackbox`）以 MIT 释出，**仅限个人学习研究，不得商用**。第三方插件版权归各自作者。详见 [LICENSE-NOTICE.md](LICENSE-NOTICE.md)。
+本项目自研代码（`install`、`rollback`、`idboss.sh`、`idboss`、`compat.sh`、`configd.py`、`addkey.sh`、`store.py`、`fileman.py`、`plugins/blackbox`）以 MIT 释出，**仅限个人学习研究，不得商用**。第三方插件版权归各自作者。详见 [LICENSE-NOTICE.md](LICENSE-NOTICE.md)。
 
 ## 致谢
 
