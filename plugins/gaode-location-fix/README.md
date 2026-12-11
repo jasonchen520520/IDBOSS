@@ -1,0 +1,77 @@
+# 高德联网与定位修复 0.1.0
+
+给 Linux / AGL 车机（ICAS3，固件 2961 / 2978 / 2995 / 3001）用的**后台插件**，先查清高德到底是“没网”“没 GPS”，还是“有 GPS 但它不用”，只对能确定的问题动手。
+
+作者：jasonchen520520（IDBOSS）。上游生态：AGL-Apps-Public 插件契约。
+
+## 它不承诺什么
+
+这插件不会一装上就把高德修好。原因很简单：Linux 车机上高德拿定位的路不止一条——有的读 GPS 串口，有的读系统共享内存，有的根本是投屏过来的。不先看清楚，改什么都是瞎改。
+
+所以它第一件事是**查**，把结论写成一句话给你看。
+
+## 它怎么判
+
+六种结论，对应六种病根：
+
+| 结论码 | 含义 | 插件会做什么 |
+| --- | --- | --- |
+| `E_NO_APP` | 车机上没找到高德进程 | 什么都不做，提示先打开高德 |
+| `A_NO_NET` | 没有默认路由，或域名连不通 | `fix_dns=true` 且原 DNS 为空时补公共 DNS，并留备份 |
+| `B_TIME_BAD` | 网通，但系统时间偏超过 5 分钟，TLS 握手失败 | `apply=true` 时按服务器时间校时 |
+| `C_NO_GPS` | 系统没有任何 GPS 设备节点 | 只报告。硬件没有，软件修不了 |
+| `D_HW_OK_APP_NOT_READ` | 有 GPS 设备，但高德进程没打开它 | `apply=true` 时放开节点读权限（记录原权限，可还原） |
+| `F_OK` | 高德在读 GPS 且网络正常 | 不动 |
+
+判定依据都是硬证据，不靠猜：
+
+- 进程：遍历 `/proc/*/cmdline`，认 autonavi / amap / 高德，并排除 shell 和插件自己；读 `/proc/<pid>/exe`、`/proc/<pid>/maps` 判断 native / jvm / android
+- 高德是否真在读 GPS：看 `/proc/<pid>/fd` 里有没有指向 `/dev/ttyHS*`、`/dev/gps*`、`/dev/gnss*` 的句柄——这是它真在读串口的直接证据
+- 网络：`/proc/net/route` 有无默认路由、`/sys/class/net` 网卡、`/etc/resolv.conf` 里的 DNS、`curl` 探测 amap.com
+- 时间：从 HTTP `Date` 头反算与本机时间的差值——时间偏大是 TLS 失败最常见的坑
+- GPS：`/dev/ttyHS* /dev/ttyUSB* /dev/ttyACM* /dev/ttyGPS* /dev/gps* /dev/gnss*`、`/sys/class/gnss`、常见 NMEA 文件
+
+## 配置
+
+优先级：`/data/idboss/config/gaode-location-fix.json` > 框架下发的 `PLUGIN_CONFIG` > 包内 `config.default.json`。
+
+```json
+{
+  "apply": false,
+  "fix_dns": false,
+  "interval": 30
+}
+```
+
+- `apply`：默认 **false**，只诊断。改 true 才允许校时、放开 GPS 节点权限
+- `fix_dns`：默认 **false**。只在你原 DNS 一个都没有时才补，且写入前备份
+- `interval`：复查间隔秒，最小 5
+
+## 装和用
+
+```sh
+cd /data/plugins/gaode-location-fix
+sh /data/idboss/compat.sh --force
+/data/idboss/idboss start gaode-location-fix
+cat /data/idboss/state/gaode-location-fix.log
+cat /data/idboss/state/gaode-location-fix.report
+```
+
+停止会调用 `cleanup.sh`：恢复 GPS 节点原权限、恢复 DNS 配置、删临时文件。卸载后车机跟没装过一样。
+
+## 日志和报告
+
+- 日志：`/data/idboss/state/gaode-location-fix.log`，每轮一行结论码
+- 报告：`/data/idboss/state/gaode-location-fix.report`，完整诊断明细（网卡、路由、DNS、HTTP 码、时间偏移、GPS 节点、高德进程与它打开的 GPS 句柄）
+
+## 边界
+
+- 只支持 Linux / AGL 车机。安卓车机不适用
+- 不注入、不 Hook、不改原厂文件，也不改高德自己的安装包
+- 如果结论是 `C_NO_GPS`（硬件没节点）或整机 4G 模块被锁，插件帮不上，得从硬件或网络侧解决
+- 若结论是 `D_HW_OK_APP_NOT_READ` 且放开权限后高德仍不读，说明它走的是另一条定位通道，需要往它进程里喂坐标——那是下一步的 Java agent 工作，不在本版范围
+
+## 验证状态（如实说）
+
+- 已做：三个脚本 `sh -n` 语法检查；本地模拟环境跑通全流程——进程识别（含排除 shell 与自身）、GPS 节点识别、结论判定、`apply=true` 权限修复、`cleanup.sh` 权限还原、`CLEAN` 状态写入
+- 未做：实车验证。车机当前不可达，真实的高德进程名、GPS 节点路径、DNS 配置需上车后跑一轮确认
