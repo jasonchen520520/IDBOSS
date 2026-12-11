@@ -1,0 +1,37 @@
+{
+  "id": "gaode-location-fix",
+  "name": "高德联网与定位修复",
+  "version": "0.1.0",
+  "supported_system_versions": [
+    "2961",
+    "2978",
+    "2995",
+    "3001"
+  ],
+  "compatibility": "shell-only",
+  "runtime_deps": [
+    "sh",
+    "curl",
+    "python2.7",
+    "awk",
+    "stat"
+  ],
+  "payload": {},
+  "auto_fix_default": false,
+  "diagnosis_codes": {
+    "E_NO_APP": "车机上没有高德进程，先打开高德再测",
+    "A_NO_NET": "无默认路由，或域名连不通（DNS / 链路问题）",
+    "B_TIME_BAD": "网络通但系统时间偏差超过 5 分钟，TLS 握手失败",
+    "C_NO_GPS": "系统没有任何 GPS 设备节点",
+    "D_HW_OK_APP_NOT_READ": "有 GPS 设备，但高德进程没打开它",
+    "F_OK": "高德在读 GPS 且网络正常"
+  },
+  "sources": {
+    "run.sh": "54e03c193138a31dc5614ec79de32ccad76928e648a94e3d57c6517dceb5d64e",
+    "cleanup.sh": "da0aa2b048709c903a0e02521fb36a911ab914c5eebee23c20bd4ae6d7f1ff6c",
+    "diagnose.sh": "69229ec5e8ae04a3a60555fd926c16576036eba29954299d576dec98bfa627d6",
+    "manifest.json": "05bd60708d7a53c976ca46cf8260d5f5cf15bd9a5939d2137d4cfc28ecef7548",
+    "config.default.json": "f66bdfa5aa06312e685af43cae07ff6f6704e26194d373b44efc2a687a2d4780"
+  },
+  "notes": "纯 shell 实现，不注入 Java 进程、不改原厂文件。默认只诊断，apply=true 才做低风险修复。"
+}
