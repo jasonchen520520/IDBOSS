@@ -1,6 +1,12 @@
 #!/bin/sh
 # ==========================================================
-# IDBOSS v1.1 —— 车机插件框架（自造，等效 BetterMEB 的加载器）
+# IDBOSS v1.2 —— 车机插件框架（自造，等效 BetterMEB 的加载器）
+#
+# v1.2 变更（2026-12-11）：把官方契约补齐，官方插件包不改代码就能跑
+#   1 manifest 新增 dir 字段：cd 到插件真实目录，而不是框架自己的目录
+#   2 补上 PLUGIN_ID / PLUGIN_CONFIG（官方 run.sh 会查这两个变量）
+#   3 插件目录自带的 config.json 会拷到 PLUGIN_CONFIG，没有就用空文件
+#   4 新增 configd（8080 配置接口），让要读配置的插件（N-SPORT）能起来
 #
 # 职责：
 #   1 开机等 HMI 稳定后，按每个插件的 manifest.json 自动拉起
@@ -220,16 +226,24 @@ start_one() { # $1=dir  $2=force(1=手动拉起，忽略自启开关并重置失
   fi
   echo "$rc" >"$S/$id.rc"
 
-  # BetterMEB 兼容模式：manifest 里有 entrypoint 就走官方那套契约
+  # 官方契约模式：manifest 有 entrypoint 就按官方那套拉起
+  # dir 字段指向插件的真实目录（官方包解在 /data/plugins/<id>），
+  # 必须 cd 到那里，插件里面的相对路径（config.json、data/）才找得到。
   if [ -n "$ent" ]; then
+    base=$(mget "$m" dir)
+    [ -n "$base" ] || base=$dir
     pd=$D/data/$id
     pt=$D/tmp/$id
+    cfg=$pd/config.json
     mkdir -p "$pd" "$pt" 2>/dev/null
     chmod 700 "$pd" 2>/dev/null
     rm -f "$pt/ready" 2>/dev/null
-    [ -f "$dir/$ent" ] || { log "插件 $id 缺 $ent"; return 0; }
-    log "启动插件 $id（entrypoint=$ent gen=$gen 第${rc}次）"
-    ( cd "$dir" && PLUGIN_DIR="$dir" PLUGIN_DATA_DIR="$pd" PLUGIN_TMP_DIR="$pt" \
+    [ -f "$base/config.json" ] && cp -f "$base/config.json" "$cfg" 2>/dev/null
+    [ -f "$cfg" ] || : >"$cfg"
+    [ -f "$base/$ent" ] || { log "插件 $id 缺 $base/$ent"; return 0; }
+    log "启动插件 $id（entrypoint=$ent dir=$base gen=$gen 第${rc}次）"
+    ( cd "$base" && PLUGIN_ID="$id" PLUGIN_DIR="$base" PLUGIN_CONFIG="$cfg" \
+      PLUGIN_DATA_DIR="$pd" PLUGIN_TMP_DIR="$pt" \
       PLUGIN_GENERATION="$gen" exec sh "$ent" ) >>"$S/$id.log" 2>&1 &
     p=$!
     echo "$p" >"$S/$id.pid"
@@ -288,7 +302,7 @@ write_status() {
   mv -f "$t" "$S/status.txt" 2>/dev/null
 }
 
-log "===== IDBOSS v1.1 启动 uid=$(id -u) ====="
+log "===== IDBOSS v1.2 启动 uid=$(id -u) ====="
 
 # 等 /data 挂载
 i=0
@@ -296,7 +310,7 @@ while [ $i -lt 180 ]; do
   grep -q ' /data ' /proc/mounts 2>/dev/null && break
   sleep 1
   i=$((i + 1))
-done
+ done
 
 write_status
 
