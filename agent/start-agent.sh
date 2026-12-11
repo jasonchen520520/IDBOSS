@@ -1,6 +1,5 @@
 #!/bin/sh
 # IDBOSS 代理装载：挂进 HMI 进程，开控制口 8097
-# 用法：sh /tmp/swdlusb/idboss/agent/start-agent.sh
 B=/data/idboss/agent
 [ -d /tmp/swdlusb/idboss/agent ] && B=/tmp/swdlusb/idboss/agent
 JAVA=/lge/hmi/jvm/bin/java
@@ -18,9 +17,12 @@ cp -f "$B/idboss-agent.jar" "$B/idboss-loader.jar" /data/idboss/agent/ 2>/dev/nu
 rc=$?
 echo "Launcher 退出码 $rc"
 sleep 2
-if command -v curl >/dev/null 2>&1; then
-  echo "-- ping --"; curl -s --max-time 4 http://127.0.0.1:8097/ping
-  echo ""
-  echo "-- status --"; curl -s --max-time 4 http://127.0.0.1:8097/status
-fi
+
+P() { curl -s --max-time 4 "http://127.0.0.1:8097$1"; echo ""; }
+echo "-- ping  --"; P /ping
+echo "-- status--"; P /status
+echo "-- keys  --"; P /keys
+
+# 想开"语音键弹 360"，取消下一行注释（先跑 /keys 看清键名，再改 filter）
+# P "/key?on=1&action=cam360:REAR&filter=voice,speech"
 exit $rc

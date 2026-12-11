@@ -173,6 +173,49 @@ cap "" /data/bench-console.log
 for l in /tmp/*.log /data/*.log /lge/app_rw/*.log; do [ -f "$l" ] && cap "" "$l"; done
 run dmesg
 
+# ---------------- 10.5 代理上线取证（360 / 语音键 / 左竖栏） ----------------
+sec "10.5 代理上线取证"
+CURL=""
+command -v curl >/dev/null 2>&1 && CURL="curl -s --max-time 5"
+port_l() { grep -q " 0$1 " /proc/net/tcp /proc/net/tcp6 2>/dev/null; }
+g2() {  # g2 标题 地址
+  ln_ "--- $1 ---"
+  if [ -n "$CURL" ]; then $CURL "$2" 2>/dev/null | head -c 2000 >> "$REPORT"
+  else busybox wget -q -O - -T 5 "$2" 2>/dev/null | head -c 2000 >> "$REPORT"; fi
+  echo "" >> "$REPORT"
+}
+
+# 10.5.1 代理控制口
+if [ -n "$CURL" ] && [ -n "$($CURL http://127.0.0.1:8097/ping 2>/dev/null)" ]; then
+  mark "代理 8097：在跑"
+  g2 "ping"   "http://127.0.0.1:8097/ping"
+  g2 "status" "http://127.0.0.1:8097/status"
+  for v in FRONT REAR SIDEBOTH NONE; do
+    g2 "cam360 $v" "http://127.0.0.1:8097/cam360?view=$v"
+    sleep 1
+  done
+  g2 "sidebar恢复" "http://127.0.0.1:8097/sidebar?hide=0"
+  g2 "音量读" "http://127.0.0.1:8097/volume?delta=0"
+else
+  mark "代理 8097：没跑（先执行 sh /tmp/swdlusb/idboss/agent/start-agent.sh）"
+fi
+
+# 10.5.2 语音键真名：全量按键表，不截断
+if [ -n "$CURL" ]; then $CURL "http://[::1]:49611/input/keyStates/" > "$OUT/files/keyStates_full.json" 2>/dev/null; fi
+KSZ=$(wc -c < "$OUT/files/keyStates_full.json" 2>/dev/null); KSZ=${KSZ:-0}
+ln_ "keyStates 全量=$KSZ 字节"
+if [ "$KSZ" -gt 0 ]; then
+  KV=$(grep -oiE "voice|speech|ptt|mic" "$OUT/files/keyStates_full.json" 2>/dev/null | wc -l)
+  mark "keyStates 全量 $KSZ 字节，voice/speech 命中 $KV 处"
+  grep -oiE '"[a-zA-Z]*(voice|speech|ptt|mic)[a-zA-Z]*"' "$OUT/files/keyStates_full.json" 2>/dev/null | sort -u | head -30 >> "$REPORT"
+fi
+
+# 10.5.3 语音激活服务状态
+g2 "speechactivation" "http://[::1]:80/?name=speechactivation"
+g2 "speechgeneral"    "http://[::1]:80/?name=speechgeneral"
+SP2=$(ps -ef 2>/dev/null | grep -iE "speechactivation|semvox|nuance|sds" | grep -v grep | wc -l)
+mark "语音激活进程数：$SP2"
+
 # ---------------- 11. 十二条结论 ----------------
 sec "11 结论速览"
 echo "$K" >> "$REPORT"

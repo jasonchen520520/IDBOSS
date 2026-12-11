@@ -82,7 +82,10 @@ public final class IdbossAgent {
                 } else if ("/sidebar".equals(path)) {
                     body = "sidebar " + Core.sidebar("1".equals(q.get("hide")));
                 } else if ("/key".equals(path)) {
+                    Core.setKeyFilter(q.get("filter"));
                     body = "key " + Core.keyWatch("1".equals(q.get("on")), q.get("action"));
+                } else if ("/keys".equals(path)) {
+                    body = Core.keys();
                 } else if ("/sunblind".equals(path)) {
                     body = "sunblind " + Core.sunblind("1".equals(q.get("open")));
                 } else if ("/volume".equals(path)) {
@@ -91,13 +94,16 @@ public final class IdbossAgent {
                     body = "volume " + Core.volume(d);
                 } else {
                     body = "IDBOSS agent\n"
-                            + "/ping /status /cam360?view= /sidebar?hide=1 /key?on=1&action= /sunblind?open=1 /volume?delta=";
+                            + "/ping /status /cam360?view= /sidebar?hide=1\n"
+                            + "/key?on=1&action=cam360:REAR&filter=voice,speech (* = 任意键)\n"
+                            + "/keys  (最近按下的键，用来核实语音键真名)\n"
+                            + "/sunblind?open=1 /volume?delta=+1";
                 }
             } catch (Throwable t) {
                 body = "ERR " + t;
                 Core.log("handler " + path + " failed: " + t);
             }
-            byte[] out = body.getBytes();
+            byte[] out = body.getBytes(java.nio.charset.Charset.forName("UTF-8"));
             try {
                 ex.getResponseHeaders().add("Content-Type", "text/plain; charset=utf-8");
                 ex.sendResponseHeaders(200, out.length);

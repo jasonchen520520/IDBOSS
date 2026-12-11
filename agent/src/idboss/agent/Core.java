@@ -217,6 +217,14 @@ public final class Core {
     private static Thread keyThread;
     private static volatile boolean keyRun = false;
     private static String lastKeys = "";
+    private static final java.util.Set<String> lastTrue = new java.util.HashSet<String>();
+    private static volatile String lastPressed = "none";
+    private static volatile String keyFilter = "voice,speech,ptt,mic";
+
+    /** 设定认哪些键名（逗号分隔，大小写不敏感；填 * 表示任意键）。 */
+    public static void setKeyFilter(String f) {
+        if (f != null && f.trim().length() > 0) keyFilter = f.trim().toLowerCase();
+    }
 
     public static synchronized String keyWatch(final boolean on, final String action) {
         if (!on) {
@@ -224,7 +232,7 @@ public final class Core {
             keyThread = null;
             return "OK stopped";
         }
-        if (keyRun) return "OK already-running action=" + lastAction;
+        if (keyRun) return "OK already-running action=" + lastAction + " filter=" + keyFilter;
         lastAction = action == null ? "none" : action;
         keyRun = true;
         keyThread = new Thread(new Runnable() {
@@ -251,12 +259,28 @@ public final class Core {
 
     private static volatile String lastAction = "none";
 
-    /** 极简解析：keyStates 里出现 "VOICE":true 之类即认为按下；只认配置的动作。 */
+    /** 边沿检测：只有"本次新按下"的键才算，一直按住不会反复触发。 */
     private static void onKeyBody(String body) {
-        String lower = body.toLowerCase();
-        boolean voice = lower.contains("\"voice\"") && (lower.contains("true"));
-        if (!voice) return;
-        log("voice key edge detected");
+        java.util.Set<String> now = parseTrueKeys(body);
+        java.util.Set<String> fresh = new java.util.HashSet<String>(now);
+        fresh.removeAll(lastTrue);
+        lastTrue.clear();
+        lastTrue.addAll(now);
+        if (fresh.isEmpty()) return;
+        lastPressed = fresh.toString();
+        boolean hit = "*".equals(keyFilter);
+        if (!hit) {
+            String[] fs = keyFilter.split(",");
+            for (String k : fresh) {
+                String lk = k.toLowerCase();
+                for (String f : fs) {
+                    if (f.length() > 0 && lk.contains(f)) { hit = true; break; }
+                }
+                if (hit) break;
+            }
+        }
+        log("key press " + fresh + (hit ? " -> " + lastAction : " (not matched)"));
+        if (!hit) return;
         if (lastAction.startsWith("cam360:")) {
             String v = lastAction.substring(7);
             log("action cam360 " + v);
@@ -271,6 +295,23 @@ public final class Core {
                 } catch (Throwable t) { log("sh failed: " + t); }
             } }).start();
         }
+    }
+
+    /** 抓出 keyStates 里值为 true 的键名；兼容 "a":true 和 "a":{"state":true} 两种写法。 */
+    private static java.util.Set<String> parseTrueKeys(String body) {
+        java.util.Set<String> s = new java.util.HashSet<String>();
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("\"([A-Za-z0-9_\\.\\-]+)\"\\s*:\\s*(?:\\{[^{}]*?)?(true|false)")
+                .matcher(body);
+        while (m.find()) {
+            if ("true".equals(m.group(2))) s.add(m.group(1));
+        }
+        return s;
+    }
+
+    /** 最近按了哪些键、当前按着哪些键，用来核实语音键的真实名字。 */
+    public static String keys() {
+        return "lastPressed=" + lastPressed + "\nfilter=" + keyFilter + "\nheld=" + lastTrue;
     }
 
     public static String http(String url) {

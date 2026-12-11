@@ -59,3 +59,14 @@ U 盘里已经放好了：`G:\idboss\collect\`
 1. 用导航 / QNX / 语音二进制，补上 `2995与3001类级比对报告` 里没比的部分
 2. 用第 9 类的接口回包，定性红绿灯和语音闸门
 3. 用第 4 类的 jar md5，确认车机固件真的是 3001
+
+## 代理上线取证（第 10.5 段）
+
+采集脚本会顺带核查车机代理：
+- 8097 是否在跑，`/ping` `/status` 原样记录
+- 四个视角挨个试 `/cam360?view=FRONT|REAR|SIDEBOTH|NONE`，各等 1 秒，结果全部留证
+- 左竖栏恢复、音量读取
+- `keyStates` **全量**保存为 `files/keyStates_full.json`，并从里面提取含 voice/speech/ptt/mic 的键名（用来确定语音键真名）
+- `speechactivation` / `speechgeneral` 服务状态，语音激活进程数
+
+代理没装也不会报错，只在结论里写"代理 8097：没跑"。
