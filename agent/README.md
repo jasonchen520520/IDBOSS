@@ -18,6 +18,8 @@ sh /tmp/swdlusb/idboss/agent/start-agent.sh
 | `/carstatus` | **原样吐车况 JSON**，用来认车速/转角/雷达的真实字段名 |
 | `/auto?on=1&speed=15&angle=30&view=REAR&dry=1` | **条件触发**：车速<15 且转角>30°，或雷达报警 → 弹 360；`dry=1` 只观察不动手；`exit=0` 条件消失也不关 |
 | `/auto?dump=1` | 看当前判定：speed/angle/radar/hit/shown |
+| `/probe?q=hud&all=1` | 列出车机进程里**已加载**的名字含 q 的类 + 全部方法签名（找 HUD 到底有没有可写文本的接口） |
+| `/call?cls=…&m=…&arg=…` | 按类名取 OSGi 服务并调它的方法；`arg` 非空按单个 String 参数调 |
 | `/key?on=1&action=cam360:REAR&filter=voice,speech` | 语音键触发；`filter=*` 认任意键 |
 | `/keys` | 最近按下的键名（核实语音键真名） |
 | `/sunblind?open=1` | 遮阳帘开，0 关 |

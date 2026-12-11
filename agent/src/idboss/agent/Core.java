@@ -337,6 +337,78 @@ public final class Core {
         }
     }
 
+    // --------------------------------------------------- 已加载类/方法探查
+
+    /** 由 IdbossAgent 在 agentmain 里注入，用来枚举 HMI 进程里已经加载的类。 */
+    public static volatile java.lang.instrument.Instrumentation INST;
+
+    private static final String[] METHOD_KEYS = {
+        "set", "update", "show", "write", "display", "text", "string", "title"
+    };
+
+    /** 列出已加载类里名字含 q 的，并给出可写文本相关的方法签名。all=1 时列出全部方法。 */
+    public static String probe(String q, int max, boolean all) {
+        if (INST == null) return "ERR no-instrumentation";
+        if (q == null || q.length() == 0) q = "hud";
+        String needle = q.toLowerCase();
+        StringBuilder sb = new StringBuilder();
+        int hits = 0;
+        try {
+            for (Class<?> c : INST.getAllLoadedClasses()) {
+                String cn = c.getName();
+                if (cn.toLowerCase().indexOf(needle) < 0) continue;
+                if (hits >= max) break;
+                hits++;
+                sb.append("== ").append(cn).append("\n");
+                try {
+                    for (java.lang.reflect.Method m : c.getMethods()) {
+                        String mn = m.getName().toLowerCase();
+                        if (!all) {
+                            boolean keep = false;
+                            for (String k : METHOD_KEYS) {
+                                if (mn.indexOf(k) >= 0) { keep = true; break; }
+                            }
+                            if (!keep) continue;
+                        }
+                        sb.append("   ").append(m.getName()).append("(");
+                        Class<?>[] ps = m.getParameterTypes();
+                        for (int i = 0; i < ps.length; i++) {
+                            if (i > 0) sb.append(",");
+                            sb.append(ps[i].getSimpleName());
+                        }
+                        sb.append(")\n");
+                    }
+                } catch (Throwable t) {
+                    sb.append("   [方法读取失败] ").append(t).append("\n");
+                }
+            }
+        } catch (Throwable t) {
+            return "ERR " + t;
+        }
+        if (hits == 0) return "no-class-matched " + q;
+        sb.append("-- 命中类数 ").append(hits).append("\n");
+        String s = sb.toString();
+        return s.length() > 6000 ? s.substring(0, 6000) : s;
+    }
+
+    /** 按类名拿 OSGi 服务，调它的某个方法；arg 非空则按单个 String 参数调。 */
+    public static String invoke(String cls, String method, String arg) {
+        if (cls == null || method == null) return "ERR need cls & m";
+        Object svc = service(cls);
+        if (svc == null) return "ERR no-service " + cls;
+        try {
+            for (java.lang.reflect.Method m : svc.getClass().getMethods()) {
+                if (!m.getName().equals(method)) continue;
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length == 0) return "OK " + m.invoke(svc);
+                if (p.length == 1 && p[0] == String.class && arg != null) return "OK " + m.invoke(svc, arg);
+            }
+            return "ERR no-such-method " + method + " on " + svc.getClass().getName();
+        } catch (Throwable t) {
+            return "ERR " + t;
+        }
+    }
+
     // ---------------------------------------------------- 车况读取与自动触发
 
     private static volatile String lastCarStatus = "";

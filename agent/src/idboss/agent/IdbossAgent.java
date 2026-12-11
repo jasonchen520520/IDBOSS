@@ -31,6 +31,7 @@ public final class IdbossAgent {
     private static com.sun.net.httpserver.HttpServer server;
 
     public static void agentmain(String args, Instrumentation inst) {
+        Core.INST = inst;
         int port = 8097;
         if (args != null) {
             for (String kv : args.split("[;,]")) {
@@ -88,6 +89,12 @@ public final class IdbossAgent {
                     body = Core.keys();
                 } else if ("/carstatus".equals(path)) {
                     body = Core.carStatus();
+                } else if ("/probe".equals(path)) {
+                    int mx = 20;
+                    try { mx = Integer.parseInt(q.get("max")); } catch (Throwable ignored) { }
+                    body = Core.probe(q.get("q"), mx, "1".equals(q.get("all")));
+                } else if ("/call".equals(path)) {
+                    body = Core.invoke(q.get("cls"), q.get("m"), q.get("arg"));
                 } else if ("/auto".equals(path)) {
                     if ("1".equals(q.get("dump"))) {
                         body = Core.autoState();

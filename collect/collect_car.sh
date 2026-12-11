@@ -196,6 +196,8 @@ if [ -n "$CURL" ] && [ -n "$($CURL http://127.0.0.1:8097/ping 2>/dev/null)" ]; t
   done
   g2 "sidebar恢复" "http://127.0.0.1:8097/sidebar?hide=0"
   g2 "音量读" "http://127.0.0.1:8097/volume?delta=0"
+  g2 "HUD类与方法(全量)" "http://127.0.0.1:8097/probe?q=hud&all=1&max=40"
+  g2 "HUD可写文本方法"   "http://127.0.0.1:8097/probe?q=hud&max=40"
 else
   mark "代理 8097：没跑（先执行 sh /tmp/swdlusb/idboss/agent/start-agent.sh）"
 fi
