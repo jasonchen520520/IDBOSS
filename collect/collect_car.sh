@@ -262,6 +262,27 @@ else
   mark "抓包：车机无 tcpdump"
 fi
 
+# (3) 原厂导航有没有把红绿灯喂给界面：看日志痕迹 + 导航服务输出
+LOGHIT=0
+for l in /data/*.log /lge/app_rw/*.log /tmp/*.log /data/idboss/agent.log; do
+  [ -f "$l" ] || continue
+  c=$(grep -aic "trafficlight\|traffic light" "$l" 2>/dev/null); c=${c:-0}
+  [ "$c" -gt 0 ] && {
+    ln_ "日志命中 $l = $c 处"
+    LOGHIT=$((LOGHIT+c))
+    grep -ai "trafficlight" "$l" 2>/dev/null | tail -5 >> "$REPORT"
+  }
+done
+mark "日志里红绿灯痕迹：$LOGHIT 处"
+
+if [ -n "$CURL" ]; then
+  $CURL "http://[::1]:80/?name=simplenavigation" > "$OUT/files/navi_service.json" 2>/dev/null
+  NSZ=$(wc -c < "$OUT/files/navi_service.json" 2>/dev/null); NSZ=${NSZ:-0}
+  NLIGHT=$(grep -oiE "light|signal|countdown" "$OUT/files/navi_service.json" 2>/dev/null | wc -l)
+  ln_ "导航服务输出 $NSZ 字节，light/signal/countdown 命中 $NLIGHT 处"
+  mark "导航服务里灯相关字段：$NLIGHT 处（0 = 界面拿不到灯数据）"
+fi
+
 # ---------------- 11. 十二条结论 ----------------
 sec "11 结论速览"
 echo "$K" >> "$REPORT"
