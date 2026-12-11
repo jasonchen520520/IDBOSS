@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "id": "gaode-location-fix",
+  "name": "高德联网与定位修复",
+  "version": "0.1.0",
+  "supported_system_versions": [
+    "2961",
+    "2978",
+    "2995",
+    "3001"
+  ],
+  "type": "daemon",
+  "enabled": true,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "ready": {
+    "type": "file",
+    "stable_sec": 2
+  },
+  "restart": {
+    "policy": "never",
+    "max_retries": 0,
+    "backoff_sec": []
+  },
+  "start_timeout_sec": 60,
+  "stop_timeout_sec": 30,
+  "priority": 40,
+  "min_bettermeb_version": "3.2.6"
+}
