@@ -1,13 +1,13 @@
 # 黑匣子 blackbox
 
-IDBoos 自研插件。给车机装一个「飞行记录仪」。
+IDBOSS 自研插件。给车机装一个「飞行记录仪」。
 
 ## 它干什么
 
-每 5 分钟往 `/data/idboos/logs/blackbox.log` 写一段车机状态：
+每 5 分钟往 `/data/idboss/logs/blackbox.log` 写一段车机状态：
 
 ```
-2026-12-10 19:41:41 黑匣子启动 gen=3 pid=5554 plugin_dir=/data/idboos/plugins/blackbox
+2026-12-10 19:41:41 黑匣子启动 gen=3 pid=5554 plugin_dir=/data/idboss/plugins/blackbox
 2026-12-10 19:41:41 --- 快照 ---
 2026-12-10 19:41:41 sshd=active core=active
 2026-12-10 19:41:41 p22=1 p4445=1 p8090=1 p8091=1
@@ -32,21 +32,21 @@ IDBoos 自研插件。给车机装一个「飞行记录仪」。
 ## 装
 
 - 商店（8091）上传 `blackbox-1.0.zip`；
-- 或手动：解开到 `/data/idboos/plugins/blackbox/`，然后 `idboos start blackbox`。
+- 或手动：解开到 `/data/idboss/plugins/blackbox/`，然后 `idboss start blackbox`。
 
 ## 卸
 
 商店里点「卸载」，或：
 
 ```sh
-idboos stop blackbox
-mv /data/idboos/plugins/blackbox /data/idboos/trash/
+idboss stop blackbox
+mv /data/idboss/plugins/blackbox /data/idboss/trash/
 ```
 
 ## 会不会消失
 
 不会自己消失。它是常驻进程，挂了框架按 5/15/30 秒重试拉起，最多 3 次；
-真起不来就看 `idboos logs blackbox`，或者直接读日志文件。
+真起不来就看 `idboss logs blackbox`，或者直接读日志文件。
 
 ## 注意
 

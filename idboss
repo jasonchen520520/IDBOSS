@@ -1,19 +1,19 @@
 #!/bin/sh
 # ==========================================================
-# idboos —— 插件框架命令行（装完就在车机上，用 SSH 敲）
-#   idboos list            列出所有插件和状态
-#   idboos status          同上，带运行标记
-#   idboos start <id>      单独拉起
-#   idboos stop <id>       停掉并关掉自启
-#   idboos on|off <id>     只开关自启（下次开机生不生效）
-#   idboos logs <id>       看这个插件日志
-#   idboos reload-hmi      模拟 HMI 重启后的重新注入
+# idboss —— 插件框架命令行（装完就在车机上，用 SSH 敲）
+#   idboss list            列出所有插件和状态
+#   idboss status          同上，带运行标记
+#   idboss start <id>      单独拉起
+#   idboss stop <id>       停掉并关掉自启
+#   idboss on|off <id>     只开关自启（下次开机生不生效）
+#   idboss logs <id>       看这个插件日志
+#   idboss reload-hmi      模拟 HMI 重启后的重新注入
 # ==========================================================
 
-D=/data/idboos
+D=/data/idboss
 P=$D/plugins
 S=$D/state
-L=$D/idboos.log
+L=$D/idboss.log
 
 mget() {
   /usr/bin/python - "$1" "$2" <<'PYEOF' 2>/dev/null
@@ -150,7 +150,7 @@ log)
   tail -40 "$L"
   ;;
 *)
-  echo "用法: idboos list|status|start|stop|on|off|restart <id>|logs <id>|reload-hmi|log"
+  echo "用法: idboss list|status|start|stop|on|off|restart <id>|logs <id>|reload-hmi|log"
   ;;
 esac
 exit 0

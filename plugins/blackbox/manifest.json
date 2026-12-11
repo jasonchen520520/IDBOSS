@@ -3,9 +3,9 @@
   "id": "blackbox",
   "name": "黑匣子",
   "author": {
-    "name": "IDBoos"
+    "name": "IDBOSS"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "supported_system_versions": [
     "2978",
     "2995",

@@ -33,7 +33,7 @@ try:
 except ImportError:
     from urllib import unquote as _unquote
 
-D = "/data/idboos"
+D = "/data/idboss"
 P = D + "/plugins"
 S = D + "/state"
 K = D + "/pkgs"
@@ -312,7 +312,7 @@ def install_pkg(path):
 
 
 class H(BaseHTTPRequestHandler):
-    server_version = "IDBoosStore"
+    server_version = "IDBOSSStore"
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
@@ -411,7 +411,7 @@ input[type=file]{font-size:13px}
 button{background:#185a9d;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:14px}
 .ft{padding:0 16px 20px;color:#999;font-size:12px;line-height:1.7}
 </style></head><body>
-<div class="hd"><b>车机插件商店</b><div>IDBoos 框架 · 已装 %d 个插件</div></div>
+<div class="hd"><b>车机插件商店</b><div>IDBOSS 框架 · 已装 %d 个插件</div></div>
 %s
 <div class="wrap"><div class="card">%s</div></div>
 %s
@@ -425,8 +425,8 @@ button{background:#185a9d;color:#fff;border:0;border-radius:8px;padding:10px 18p
 </div>
 <div class="ft">
 文件管理：<a href="http://%s:8090/">http://%s:8090</a><br>
-插件放这里：/data/idboos/plugins　包放这里：/data/idboos/pkgs<br>
-命令行：idboos list / start / stop / on / off / logs
+插件放这里：/data/idboss/plugins　包放这里：/data/idboss/pkgs<br>
+命令行：idboss list / start / stop / on / off / logs
 </div>
 </body></html>""" % (len(pl), ('<div class="msg">%s</div>' % esc(msg)) if msg else "",
                      "".join(rows) or "<div class='row'>还没有插件</div>",

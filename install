@@ -1,11 +1,11 @@
 #!/bin/sh
 # ==========================================================
-# 车机插件框架 一键安装（IDBoos）
+# 车机插件框架 一键安装（IDBOSS）
 #   车机 root 控制台执行：  sh /tmp/swdlusb/install
 #
 # 装完包括：
 #   - SSH 常驻（22 端口，systemd 托管，掉线 5 秒自愈）
-#   - 插件框架 IDBoos（开机等 HMI 稳定后自动拉起所有插件）
+#   - 插件框架 IDBOSS（开机等 HMI 稳定后自动拉起所有插件）
 #   - 现有插件全部登记：控制台 / CarLife全屏 / 灯光精灵 / 腾讯MyCar / N-SPORT
 #   - 文件管理网页版（手机浏览器 http://车机IP:8090）
 #   - 上网守护
@@ -16,12 +16,16 @@
 
 SRC=$(dirname "$0")
 RD=$SRC
+# 兼容 U 盘布局：核心文件若在 idboss/core/ 下，自动切过去（结果文件仍写回根目录）
+if [ ! -f "$SRC/idboss.sh" ] && [ -f "$SRC/idboss/core/idboss.sh" ]; then
+  SRC="$SRC/idboss/core"
+fi
 R="$RD/安装结果.txt"
 if ! : >"$R" 2>/dev/null; then R=/tmp/安装结果.txt; : >"$R"; fi
 say() { echo "$*" >>"$R"; }
 
 say "=============================================="
-say "IDBoos 一键安装  $(date)"
+say "IDBOSS 一键安装  $(date)"
 say "uid=$(id -u)  host=$(hostname 2>/dev/null)"
 say "源目录: $SRC"
 say "=============================================="
@@ -41,15 +45,15 @@ say "wlanmgr 服务: $(systemctl is-active wlanmgr.service 2>/dev/null)"
 
 say ""
 say "==== [1] 建目录、装程序 ===="
-mkdir -p /data/idboos/plugins /data/idboos/state /data/lge/ssh /data/lge/ssh/upl 2>/dev/null
-for n in idboos.sh idboos fileman.py store.py; do
+mkdir -p /data/idboss/plugins /data/idboss/state /data/lge/ssh /data/lge/ssh/upl 2>/dev/null
+for n in idboss.sh idboss fileman.py store.py watchdog.sh; do
   if [ -f "$SRC/$n" ]; then
-    cp -f "$SRC/$n" "/data/idboos/$n" && say "装 $n $(wc -c < /data/idboos/$n)字节"
+    cp -f "$SRC/$n" "/data/idboss/$n" && say "装 $n $(wc -c < /data/idboss/$n)字节"
   else
     say "!! 源里没有 $n"
   fi
 done
-chmod 755 /data/idboos/idboos.sh /data/idboos/idboos 2>/dev/null
+chmod 755 /data/idboss/idboss.sh /data/idboss/idboss /data/idboss/watchdog.sh 2>/dev/null
 
 # ---------- serve.sh（SSH 常驻实例） ----------
 cat > /data/lge/ssh/serve.sh <<'EOF_SERVE'
@@ -102,7 +106,7 @@ say ""
 say "==== [2] 登记插件（manifest） ===="
 
 mk() { # mk <id> <名字> <run> <match> <autostart 1/0> <reload_on_hmi 1/0> <env> <说明> [start_timeout_sec]
-  d=/data/idboos/plugins/$1
+  d=/data/idboss/plugins/$1
   mkdir -p "$d"
   cat > "$d/manifest.json" <<EOF_M
 {
@@ -138,24 +142,24 @@ if [ -d /data/plugins/favw-tencent-mycar-fix ]; then
 else say "!! 没找到 favw-tencent-mycar-fix"; fi
 if [ -d /data/plugins/nsport-studio ]; then
   mk nsport-studio "N-SPORT声浪" "/data/plugins/pluginctl.sh start nsport-studio" "nsport-studio" 0 0 "" "N-SPORT 电子声浪，未实车验证前不自启"
-  say "  （N-SPORT 先不设自启，实车确认没问题后 idboos on nsport-studio）"
+  say "  （N-SPORT 先不设自启，实车确认没问题后 idboss on nsport-studio）"
 fi
 if [ -x /usr/bin/python ]; then
-  mk fileman "文件管理网页" "/usr/bin/python /data/idboos/fileman.py" "idboos/fileman.py" 1 0 "" "网页文件管理，8090 端口"
+  mk fileman "文件管理网页" "/usr/bin/python /data/idboss/fileman.py" "idboss/fileman.py" 1 0 "" "网页文件管理，8090 端口"
 else say "!! 没有 python，文件管理跳过"; fi
 
-if [ -x /usr/bin/python ] && [ -f /data/idboos/store.py ]; then
-  mk store "插件商店" "/usr/bin/python /data/idboos/store.py" "idboos/store.py" 1 0 "" "网页插件商店，8091 端口，上传即装"
+if [ -x /usr/bin/python ] && [ -f /data/idboss/store.py ]; then
+  mk store "插件商店" "/usr/bin/python /data/idboss/store.py" "idboss/store.py" 1 0 "" "网页插件商店，8091 端口，上传即装"
 fi
 
 say ""
 say "==== [3] 开机钩子 hook.sh ===="
 
 # 兜底 shell 的脚本与白名单（学官方做法：一条不依赖 sshd 的独立入口）
-cat > /data/idboos/fb.sh <<'EOF_FB'
+cat > /data/idboss/fb.sh <<'EOF_FB'
 #!/bin/sh
-# IDBoos 兜底 shell：只认白名单网段，其他一律拒
-ALLOW=$(cat /data/idboos/fb_allow 2>/dev/null)
+# IDBOSS 兜底 shell：只认白名单网段，其他一律拒
+ALLOW=$(cat /data/idboss/fb_allow 2>/dev/null)
 [ -n "$ALLOW" ] || ALLOW="192.168.254. 10.173.189."
 ip=${SOCAT_PEERADDR:-}
 [ -n "$ip" ] || { echo "no peer address" >&2; exit 1; }
@@ -165,14 +169,14 @@ done
 echo "denied: $ip" >&2
 exit 1
 EOF_FB
-printf '192.168.254. 10.173.189.\n' > /data/idboos/fb_allow
-chmod 755 /data/idboos/fb.sh
-sh -n /data/idboos/fb.sh && say "fb.sh 语法OK" || say "!! fb.sh 语法错"
+printf '192.168.254. 10.173.189.\n' > /data/idboss/fb_allow
+chmod 755 /data/idboss/fb.sh
+sh -n /data/idboss/fb.sh && say "fb.sh 语法OK" || say "!! fb.sh 语法错"
 
-cat > /data/idboos/hook.sh <<'EOF_HOOK'
+cat > /data/idboss/hook.sh <<'EOF_HOOK'
 #!/bin/sh
-SELF=/data/idboos/hook.sh
-LOG=/data/idboos/hook.log
+SELF=/data/idboss/hook.sh
+LOG=/data/idboss/hook.log
 say() { echo "[$(date)] $*" >>"$LOG" 2>/dev/null; }
 [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 131072 ] && mv -f "$LOG" "$LOG.1"
 
@@ -205,18 +209,18 @@ else
   say "起 sshd 单元 rc=$?"
 fi
 
-if systemctl is-active --quiet idboos-core.service; then
-  say "IDBoos 单元已 active"
+if systemctl is-active --quiet idboss-core.service; then
+  say "IDBOSS 单元已 active"
 else
-  systemctl reset-failed idboos-core.service 2>/dev/null
-  systemd-run --no-block --unit=idboos-core.service \
+  systemctl reset-failed idboss-core.service 2>/dev/null
+  systemd-run --no-block --unit=idboss-core.service \
     --property=Restart=always --property=RestartSec=10s --property=KillMode=process \
-    /bin/sh /data/idboos/idboos.sh
-  say "起 IDBoos 单元 rc=$?"
+    /bin/sh /data/idboss/idboss.sh
+  say "起 IDBOSS 单元 rc=$?"
 fi
 
 # ---- 兜底 shell：socat 独立通道，sshd 起不来也能进（只认白名单网段）----
-FB=/data/idboos/fb.sh
+FB=/data/idboss/fb.sh
 if [ -x /usr/bin/socat ] && [ -f "$FB" ]; then
   for s in 192.168.254.0/24 10.173.189.0/24; do
     /usr/sbin/iptables -C INPUT -s "$s" -p tcp --dport 4445 -j ACCEPT 2>/dev/null || \
@@ -225,11 +229,25 @@ if [ -x /usr/bin/socat ] && [ -f "$FB" ]; then
   if /bin/ps 2>/dev/null | grep -q '[s]ocat TCP-LISTEN:4445'; then
     say "兜底 shell 已在跑"
   else
-    nohup /usr/bin/socat TCP-LISTEN:4445,reuseaddr,fork EXEC:/data/idboos/fb.sh,pty,stderr >/dev/null 2>&1 &
+    nohup /usr/bin/socat TCP-LISTEN:4445,reuseaddr,fork EXEC:/data/idboss/fb.sh,pty,stderr >/dev/null 2>&1 &
     say "兜底 shell 已起：4445（白名单网段才有 shell）"
   fi
 else
   say "没 socat 或没 fb.sh，兜底 shell 跳过"
+fi
+
+# ---- 看门狗：常驻自检，每 60 秒把掉的东西补回来 ----
+# 这一层管的是 systemd 管不到的事：单元被 stop、systemd 自己没起来、
+# 锁车醒来后进程没跟着回来。看门狗自己被杀，下次钩子执行会再拉一份。
+if [ -f /data/idboss/watchdog.sh ]; then
+  if /bin/ps 2>/dev/null | grep -q '[w]atchdog.sh'; then
+    say "看门狗已在跑"
+  else
+    nohup /bin/sh /data/idboss/watchdog.sh >/dev/null 2>&1 &
+    say "看门狗已起 pid=$!"
+  fi
+else
+  say "!! 没 watchdog.sh，看门狗跳过"
 fi
 
 # ---- OTA 守卫：系统升级会把开机脚本覆盖回原厂，钩子行一没，下次开机全失效 ----
@@ -237,10 +255,10 @@ fi
 # 两个挂钩点互保：wlan 被覆盖时 btapp 还能拉起本脚本，反过来修 wlan。
 guard_one() {
   [ -f "$1" ] || return 0
-  grep -q 'data/idboos/hook.sh' "$1" 2>/dev/null && return 0
+  grep -q 'data/idboss/hook.sh' "$1" 2>/dev/null && return 0
   say "OTA 守卫：$1 里的钩子被覆盖，重新插回"
-  grep -v 'data/idboos/hook.sh' "$1" 2>/dev/null > /tmp/.g1
-  { head -1 /tmp/.g1; echo '/data/idboos/hook.sh >/dev/null 2>&1 &'; tail -n +2 /tmp/.g1; } > /tmp/.g2
+  grep -v 'data/idboss/hook.sh' "$1" 2>/dev/null > /tmp/.g1
+  { head -1 /tmp/.g1; echo '/data/idboss/hook.sh >/dev/null 2>&1 &'; tail -n +2 /tmp/.g1; } > /tmp/.g2
   if sh -n /tmp/.g2 2>/dev/null; then
     cp -f /tmp/.g2 "$1" && chmod 755 "$1" && say "已插回 $1"
   else
@@ -250,10 +268,11 @@ guard_one() {
 guard_one /lge/app_rw/wlan/wlan_startup.sh
 guard_one /lge/app_rw/bt/btapp_boot.sh
 EOF_HOOK
-chmod 755 /data/idboos/hook.sh
-sh -n /data/idboos/hook.sh && say "hook.sh 语法OK" || say "!! hook.sh 语法错"
-sh -n /data/idboos/idboos.sh && say "idboos.sh 语法OK" || say "!! idboos.sh 语法错"
-for f in /data/idboos/fileman.py /data/idboos/store.py; do
+chmod 755 /data/idboss/hook.sh
+sh -n /data/idboss/hook.sh && say "hook.sh 语法OK" || say "!! hook.sh 语法错"
+sh -n /data/idboss/idboss.sh && say "idboss.sh 语法OK" || say "!! idboss.sh 语法错"
+sh -n /data/idboss/watchdog.sh && say "watchdog.sh 语法OK" || say "!! watchdog.sh 语法错"
+for f in /data/idboss/fileman.py /data/idboss/store.py; do
   /usr/bin/python -c "import py_compile,sys; py_compile.compile('$f', cfile='/tmp/.pc', doraise=True)" 2>>"$R" \
     && say "$(basename $f) 语法OK" || say "!! $(basename $f) 语法错"
 done
@@ -263,8 +282,8 @@ say "==== [4] 挂到开机脚本 ===="
 W=/lge/app_rw/wlan/wlan_startup.sh
 if [ -f "$W" ]; then
   cp -f "$W" /data/lge/ssh/wlan.installbak && say "已备份 wlan_startup.sh"
-  grep -v 'data/lge/ssh/hook.sh' "$W" 2>/dev/null | grep -v 'data/idboos/hook.sh' > /tmp/.w1
-  { head -1 /tmp/.w1; echo '/data/idboos/hook.sh >/dev/null 2>&1 &'; tail -n +2 /tmp/.w1; } > /tmp/.w2
+  grep -v 'data/lge/ssh/hook.sh' "$W" 2>/dev/null | grep -v 'data/idboss/hook.sh' > /tmp/.w1
+  { head -1 /tmp/.w1; echo '/data/idboss/hook.sh >/dev/null 2>&1 &'; tail -n +2 /tmp/.w1; } > /tmp/.w2
   if bash -n /tmp/.w2 2>/dev/null; then
     cp -f /tmp/.w2 "$W" && chmod 755 "$W" && say "wlan_startup.sh 已挂钩子 $(wc -c < "$W")字节"
     say "前3行:"; head -3 "$W" >>"$R"
@@ -277,12 +296,12 @@ fi
 
 BT=/lge/app_rw/bt/btapp_boot.sh
 if [ -f "$BT" ] && [ -w "$BT" ]; then
-  if grep -q 'data/idboos/hook.sh' "$BT" 2>/dev/null; then
+  if grep -q 'data/idboss/hook.sh' "$BT" 2>/dev/null; then
     say "btapp_boot.sh 已有钩子"
   else
     cp -f "$BT" /data/lge/ssh/btapp.installbak 2>/dev/null
-    grep -v 'data/lge/ssh/hook.sh' "$BT" | grep -v 'data/idboos/hook.sh' > /tmp/.b1
-    { head -1 /tmp/.b1; echo '/data/idboos/hook.sh >/dev/null 2>&1 &'; tail -n +2 /tmp/.b1; } > /tmp/.b2
+    grep -v 'data/lge/ssh/hook.sh' "$BT" | grep -v 'data/idboss/hook.sh' > /tmp/.b1
+    { head -1 /tmp/.b1; echo '/data/idboss/hook.sh >/dev/null 2>&1 &'; tail -n +2 /tmp/.b1; } > /tmp/.b2
     if bash -n /tmp/.b2 2>/dev/null; then
       cp -f /tmp/.b2 "$BT" && chmod 755 "$BT" && say "btapp_boot.sh 也挂了钩子（双保险）"
     else
@@ -295,12 +314,12 @@ fi
 
 say ""
 say "==== [5] 立即跑起来 ===="
-systemctl stop id6x-sshd.service idboos-core.service >/dev/null 2>&1
+systemctl stop id6x-sshd.service idboss-core.service >/dev/null 2>&1
 sleep 1
-/bin/sh /data/idboos/hook.sh
+/bin/sh /data/idboss/hook.sh
 sleep 10
 say "sshd单元:   $(systemctl is-active id6x-sshd.service 2>/dev/null)"
-say "框架单元:   $(systemctl is-active idboos-core.service 2>/dev/null)"
+say "框架单元:   $(systemctl is-active idboss-core.service 2>/dev/null)"
 say "22端口:     $(netstat -ltn 2>/dev/null | grep -c ':22 ')"
 say "8090端口:   $(netstat -ltn 2>/dev/null | grep -c ':8090 ')"
 say "8091端口:   $(netstat -ltn 2>/dev/null | grep -c ':8091 ')"
@@ -310,7 +329,7 @@ say "==== [6] 关键实测：以服务身份 uid980 调用钩子 ===="
 if id -u sint_sec_wlanmgr >/dev/null 2>&1; then
   systemctl stop id6x-sshd.service >/dev/null 2>&1
   sleep 2
-  su -s /bin/sh sint_sec_wlanmgr -c '/bin/sh /data/idboos/hook.sh' >/dev/null 2>&1
+  su -s /bin/sh sint_sec_wlanmgr -c '/bin/sh /data/idboss/hook.sh' >/dev/null 2>&1
   sleep 10
   n22=$(netstat -ltn 2>/dev/null | grep -c ':22 ')
   say "提权后 22 端口数: $n22"
@@ -319,7 +338,7 @@ if id -u sint_sec_wlanmgr >/dev/null 2>&1; then
     say ">>> 提权测试通过：断电重启这条链能走通"
   else
     say ">>> 提权测试失败：日志见下，需要换方案"
-    tail -12 /data/idboos/hook.log >>"$R" 2>&1
+    tail -12 /data/idboss/hook.log >>"$R" 2>&1
     tail -12 /data/lge/ssh/serve.log >>"$R" 2>&1
   fi
 else
@@ -328,7 +347,7 @@ fi
 
 say ""
 say "==== [7] 收尾状态 ===="
-[ -f /data/idboos/state/status.txt ] && cat /data/idboos/state/status.txt >>"$R" 2>&1
+[ -f /data/idboss/state/status.txt ] && cat /data/idboss/state/status.txt >>"$R" 2>&1
 say "路由: $(ip route 2>/dev/null | head -1)"
 say ""
 say "=============================================="

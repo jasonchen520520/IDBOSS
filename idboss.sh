@@ -1,6 +1,6 @@
 #!/bin/sh
 # ==========================================================
-# IDBoos v1.1 —— 车机插件框架（自造，等效 BetterMEB 的加载器）
+# IDBOSS v1.1 —— 车机插件框架（自造，等效 BetterMEB 的加载器）
 #
 # 职责：
 #   1 开机等 HMI 稳定后，按每个插件的 manifest.json 自动拉起
@@ -8,14 +8,14 @@
 #   3 断电重启不丢：pid 带进程启动时刻校验，避免“旧 pid 被复用”导致永不拉起
 #   4 HMI 认不出来也不死等：30 秒等不到 HMI 也照常拉起
 #   5 默认强制自启：manifest 写 autostart:false 也拉
-#      想回到官方那套保守策略，touch /data/idboos/no_force_autostart
+#      想回到官方那套保守策略，touch /data/idboss/no_force_autostart
 #   6 插件就绪等待改成后台，不阻塞其它插件启动
 # ==========================================================
 
-D=/data/idboos
+D=/data/idboss
 P=$D/plugins
 S=$D/state
-L=$D/idboos.log
+L=$D/idboss.log
 MAXLOG=262144
 
 mkdir -p "$S" 2>/dev/null
@@ -195,7 +195,7 @@ start_one() { # $1=dir  $2=force(1=手动拉起，忽略自启开关并重置失
     return 0
   fi
   if [ "$rc" -ge "$max" ] && [ "$max" -gt 0 ] && [ "$force" != "1" ] && ! grace_on; then
-    log "插件 $id 连续 ${rc} 次没起来，暂停拉起（看 $S/$id.log；手动 idboos start $id 可重试）"
+    log "插件 $id 连续 ${rc} 次没起来，暂停拉起（看 $S/$id.log；手动 idboss start $id 可重试）"
     : >"$S/$id.failed"
     return 0
   fi
@@ -273,7 +273,7 @@ reload_on_hmi() {
 write_status() {
   t=$S/status.tmp
   : >"$t"
-  printf '# IDBoos 状态 %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" >>"$t"
+  printf '# IDBOSS 状态 %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" >>"$t"
   for m in "$P"/*/manifest.json; do
     [ -f "$m" ] || continue
     dir=${m%/manifest.json}
@@ -288,7 +288,7 @@ write_status() {
   mv -f "$t" "$S/status.txt" 2>/dev/null
 }
 
-log "===== IDBoos v1.1 启动 uid=$(id -u) ====="
+log "===== IDBOSS v1.1 启动 uid=$(id -u) ====="
 
 # 等 /data 挂载
 i=0

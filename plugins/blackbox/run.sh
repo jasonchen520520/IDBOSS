@@ -1,9 +1,9 @@
 #!/bin/sh
-# 黑匣子（IDBoos 插件）
-# 作用：定时把车机状态写进 /data/idboos/logs/blackbox.log
+# 黑匣子（IDBOSS 插件）
+# 作用：定时把车机状态写进 /data/idboss/logs/blackbox.log
 #       车机哪天"又没了"，从这里能看出是哪个入口先掉的、几点掉的
 # 契约：BetterMEB 官方 entrypoint 模式；写 $PLUGIN_TMP_DIR/ready 表示就绪
-# 作者：IDBoos 项目（entrypoint 契约写法参考官方 bench-console）
+# 作者：IDBOSS 项目（entrypoint 契约写法参考官方 bench-console）
 #
 # v1.1 改了三处：
 #   1 进程计数不再用 ps（busybox 的 ps 默认只显示进程名，匹配全路径会误报 0），
@@ -16,9 +16,9 @@ set -u
 : "${PLUGIN_DIR:?}"
 : "${PLUGIN_TMP_DIR:?}"
 
-D=/data/idboos/logs
+D=/data/idboss/logs
 L="$D/blackbox.log"
-ST=/data/idboos/state/status.txt
+ST=/data/idboss/state/status.txt
 mkdir -p "$D" "$PLUGIN_TMP_DIR" 2>/dev/null || true
 : >>"$L" 2>/dev/null || true
 
@@ -64,13 +64,13 @@ snap() {
     say "mem=$(grep -E 'MemTotal|MemAvailable' /proc/meminfo 2>/dev/null | tr '\n' ' ')"
 
     sshd=$(systemctl is-active id6x-sshd.service 2>/dev/null || echo x)
-    core=$(systemctl is-active idboos-core.service 2>/dev/null || echo x)
+    core=$(systemctl is-active idboss-core.service 2>/dev/null || echo x)
     hmi=$(cnt_pat 'MIBMain')
     socat=$(cnt_pat 'TCP-LISTEN:4445')
     say "sshd=$sshd core=$core hmi=$hmi socat=$socat"
     say "p22=$(port_open 0016) p4445=$(port_open 115D) p8090=$(port_open 1F9A) p8091=$(port_open 1F9B)"
 
-    pn=$(ls -1 /data/idboos/plugins 2>/dev/null | wc -l | tr -d ' ')
+    pn=$(ls -1 /data/idboss/plugins 2>/dev/null | wc -l | tr -d ' ')
     case "$pn" in ''|*[!0-9]*) pn=0 ;; esac
     # 加载器状态里标了「已放弃」的插件数量
     fn=$(grep -c '已放弃' "$ST" 2>/dev/null || echo 0)

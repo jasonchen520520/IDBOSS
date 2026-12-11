@@ -14,8 +14,8 @@ say() { echo "$*" >>"$R"; }
 
 say "==== 回滚 $(date) uid=$(id -u) ===="
 
-systemctl stop id6x-sshd.service idboos-core.service >/dev/null 2>&1
-systemctl reset-failed id6x-sshd.service idboos-core.service >/dev/null 2>&1
+systemctl stop id6x-sshd.service idboss-core.service >/dev/null 2>&1
+systemctl reset-failed id6x-sshd.service idboss-core.service >/dev/null 2>&1
 say "已停两个单元"
 
 # 收掉兜底 shell 和它的防火墙规则

@@ -2,13 +2,13 @@
 
 ## 本项目自研代码
 
-以下文件由 IDBoos 项目编写，以 **MIT License** 释出，**附加非商业限制**：
+以下文件由 IDBOSS 项目编写，以 **MIT License** 释出，**附加非商业限制**：
 
 ```
 install
 rollback
-idboos.sh
-idboos
+idboss.sh
+idboss
 store.py
 fileman.py
 make_release.sh

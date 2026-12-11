@@ -6,11 +6,11 @@ cd "$(dirname "$0")"
 VER=${1:-1.0}
 OUT=发布
 mkdir -p "$OUT"
-LIST="install rollback idboos.sh idboos fileman.py store.py 车友安装说明.txt 说明.md"
+LIST="install rollback idboss.sh idboss fileman.py store.py 车友安装说明.txt 说明.md"
 for f in $LIST; do
   [ -f "$f" ] || { echo "缺文件: $f"; exit 1; }
 done
-ZIP=$OUT/IDBoos-$VER.zip
+ZIP=$OUT/IDBOSS-$VER.zip
 rm -f "$ZIP"
 zip -q -X "$ZIP" $LIST
 echo "已生成 $ZIP"
