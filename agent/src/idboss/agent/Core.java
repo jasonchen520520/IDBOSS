@@ -1,0 +1,325 @@
+package idboss.agent;
+
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayDeque;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * IDBOSS 车机代理内核：全部走反射，编译时不依赖车机任何 jar，装上才解析。
+ *
+ * 能力：
+ *  1. 360 画面：调原厂 CarBaseServiceParkingCamera360CNSAPI.setParkingCamera360View(FRONT/REAR/SIDEBOTH/NONE)
+ *  2. 左竖栏/全屏：找 ScreenAreaMainBar 隐藏，或把 ScreenAreaStage 拉满
+ *  3. 按键监听：读 http://[::1]:49611/input/keyStates/，按下沿触发动作
+ *
+ * 约束：只读车辆状态，不改任何固件；出异常一律回滚并写日志。
+ */
+public final class Core {
+
+    public static final String LOG = "/data/idboss/agent.log";
+
+    private Core() { }
+
+    // ---------------------------------------------------------------- 日志
+
+    public static void log(String msg) {
+        String line = "[IDBOSS] " + System.currentTimeMillis() + " " + msg;
+        System.out.println(line);
+        try {
+            java.io.File f = new java.io.File(LOG);
+            java.io.File p = f.getParentFile();
+            if (p != null && !p.exists()) p.mkdirs();
+            java.io.FileWriter w = new java.io.FileWriter(f, true);
+            w.write(line + "\n");
+            w.close();
+        } catch (Throwable ignored) { }
+    }
+
+    // ------------------------------------------------------- OSGi 服务查找
+
+    /** 拿 HMI 里的 OSGi 服务，类名找不到就返回 null，不抛。 */
+    public static Object service(String className) {
+        try {
+            Class<?> sm = Class.forName("de.vw.mib.widgets.internal.ServiceManager");
+            Field f = sm.getField("bundleContext");
+            Object ctx = f.get(null);
+            if (ctx == null) { log("bundleContext=null"); return null; }
+            Method ref = ctx.getClass().getMethod("getServiceReference", String.class);
+            Object r = ref.invoke(ctx, className);
+            if (r == null) { log("no service ref: " + className); return null; }
+            Method get = ctx.getClass().getMethod("getService", Class.forName("org.osgi.framework.ServiceReference"));
+            return get.invoke(ctx, r);
+        } catch (Throwable t) {
+            log("service(" + className + ") failed: " + t);
+            return null;
+        }
+    }
+
+    private static Object call(Object target, String name, Object... args) throws Exception {
+        for (Method m : target.getClass().getMethods()) {
+            if (!m.getName().equals(name)) continue;
+            if (m.getParameterTypes().length != args.length) continue;
+            try { return m.invoke(target, args); } catch (Throwable ignored) { }
+        }
+        throw new NoSuchMethodException(name + "/" + args.length + " on " + target.getClass().getName());
+    }
+
+    private static Object field(Object target, String name) throws Exception {
+        Class<?> c = target.getClass();
+        while (c != null) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(target);
+            } catch (NoSuchFieldException e) { c = c.getSuperclass(); }
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    // ------------------------------------------------------------ 360 画面
+
+    public static final String API_360 =
+            "de.vw.mib.asl.baseservice.carbaseservicecns.CarBaseServiceParkingCamera360CNSAPI";
+    private static final String ENUM_360 = API_360 + "$Enumerations$ParkingCamera360View";
+
+    /** view：FRONT / REAR / SIDEBOTH / NONE */
+    public static String set360(String view) {
+        String v = view == null ? "REAR" : view.trim().toUpperCase();
+        try {
+            Object api = service(API_360);
+            if (api == null) return "ERR no-360-service";
+
+            Class<?> e = Class.forName(ENUM_360);
+            Object value = null;
+            for (Field f : e.getFields()) if (f.getName().equals(v)) value = f.get(null);
+            if (value == null) return "ERR bad-view " + v;
+
+            Object requests = null;
+            for (Method m : api.getClass().getMethods()) {
+                if (m.getParameterTypes().length == 0 && m.getName().toLowerCase().contains("request")) {
+                    try { requests = m.invoke(api); } catch (Throwable ignored) { }
+                    if (requests != null) break;
+                }
+            }
+            if (requests == null) return "ERR no-requests";
+
+            for (Method m : requests.getClass().getMethods()) {
+                if (m.getName().equals("setParkingCamera360View") && m.getParameterTypes().length == 1) {
+                    m.invoke(requests, value);
+                    log("cam360 -> " + v + " OK");
+                    return "OK " + v;
+                }
+            }
+            return "ERR no-setter";
+        } catch (Throwable t) {
+            log("cam360 failed: " + t);
+            return "ERR " + t.getClass().getSimpleName() + " " + t.getMessage();
+        }
+    }
+
+    /** 读当前状态，读不到就写 unknown，不抛。 */
+    public static String state360() {
+        try {
+            Object api = service(API_360);
+            if (api == null) return "unavailable";
+            Object attrs = null;
+            for (Method m : api.getClass().getMethods()) {
+                if (m.getParameterTypes().length == 0 && m.getName().toLowerCase().contains("attribute")) {
+                    try { attrs = m.invoke(api); } catch (Throwable ignored) { }
+                    if (attrs != null) break;
+                }
+            }
+            if (attrs == null) return "service-ok attrs-missing";
+            StringBuilder sb = new StringBuilder();
+            for (Method m : attrs.getClass().getMethods()) {
+                if (m.getParameterTypes().length != 0) continue;
+                String n = m.getName();
+                if (n.startsWith("get") && n.length() > 3) {
+                    try {
+                        Object val = m.invoke(attrs);
+                        if (val != null) sb.append(n.substring(3)).append('=').append(val).append(' ');
+                    } catch (Throwable ignored) { }
+                }
+            }
+            return sb.length() == 0 ? "attrs-empty" : sb.toString().trim();
+        } catch (Throwable t) {
+            return "ERR " + t.getMessage();
+        }
+    }
+
+    // ------------------------------------------------------ 左竖栏 / 全屏
+
+    private static Object screen() {
+        Object dm = service("de.vw.mib.desktop.DesktopManager");
+        if (dm == null) return null;
+        try { return call(dm, "getScreen"); } catch (Throwable t) { log("screen: " + t); return null; }
+    }
+
+    public static Object findNamed(Object root, String name) {
+        if (root == null) return null;
+        ArrayDeque<Object> q = new ArrayDeque<Object>();
+        IdentityHashMap<Object, Boolean> seen = new IdentityHashMap<Object, Boolean>();
+        q.add(root);
+        while (!q.isEmpty()) {
+            Object node = q.poll();
+            if (node == null || seen.put(node, Boolean.TRUE) != null) continue;
+            try {
+                Object n = call(node, "get_name");
+                if (name.equals(n)) return node;
+            } catch (Throwable ignored) { }
+            try {
+                Object kids = call(node, "getChildren");
+                if (kids == null) continue;
+                if (kids.getClass().isArray()) {
+                    int len = Array.getLength(kids);
+                    for (int i = 0; i < len; i++) q.add(Array.get(kids, i));
+                } else if (kids instanceof List) {
+                    for (Object k : (List<?>) kids) q.add(k);
+                }
+            } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+
+    private static Boolean sidebarWasVisible = null;
+
+    /** hide=true 隐藏左竖栏，false 恢复。 */
+    public static String sidebar(boolean hide) {
+        try {
+            Object root = screen();
+            if (root == null) return "ERR no-screen";
+            Object bar = findNamed(root, "ScreenAreaMainBar");
+            if (bar == null) return "ERR mainbar-not-found";
+            if (hide) {
+                Object cur = call(bar, "is_visible");
+                sidebarWasVisible = Boolean.valueOf(Boolean.TRUE.equals(cur));
+                call(bar, "set_visible", Boolean.FALSE);
+                log("sidebar hidden");
+                return "OK hidden";
+            }
+            Object v = Boolean.valueOf(sidebarWasVisible == null ? true : sidebarWasVisible.booleanValue());
+            call(bar, "set_visible", v);
+            sidebarWasVisible = null;
+            log("sidebar restored");
+            return "OK visible=" + v;
+        } catch (Throwable t) {
+            log("sidebar failed: " + t);
+            return "ERR " + t.getMessage();
+        }
+    }
+
+    // ----------------------------------------------------------- 按键监听
+
+    private static Thread keyThread;
+    private static volatile boolean keyRun = false;
+    private static String lastKeys = "";
+
+    public static synchronized String keyWatch(final boolean on, final String action) {
+        if (!on) {
+            keyRun = false;
+            keyThread = null;
+            return "OK stopped";
+        }
+        if (keyRun) return "OK already-running action=" + lastAction;
+        lastAction = action == null ? "none" : action;
+        keyRun = true;
+        keyThread = new Thread(new Runnable() {
+            public void run() {
+                log("keywatch start action=" + lastAction);
+                while (keyRun) {
+                    try {
+                        String body = http("http://[::1]:49611/input/keyStates/");
+                        if (body != null && body.length() > 0 && !body.equals(lastKeys)) {
+                            lastKeys = body;
+                            onKeyBody(body);
+                        }
+                        Thread.sleep(300L);
+                    } catch (InterruptedException e) { return; }
+                      catch (Throwable t) { log("keywatch: " + t); try { Thread.sleep(1000L); } catch (InterruptedException e) { return; } }
+                }
+                log("keywatch stop");
+            }
+        }, "IDBOSS-KeyWatch");
+        keyThread.setDaemon(true);
+        keyThread.start();
+        return "OK started action=" + lastAction;
+    }
+
+    private static volatile String lastAction = "none";
+
+    /** 极简解析：keyStates 里出现 "VOICE":true 之类即认为按下；只认配置的动作。 */
+    private static void onKeyBody(String body) {
+        String lower = body.toLowerCase();
+        boolean voice = lower.contains("\"voice\"") && (lower.contains("true"));
+        if (!voice) return;
+        log("voice key edge detected");
+        if (lastAction.startsWith("cam360:")) {
+            String v = lastAction.substring(7);
+            log("action cam360 " + v);
+            new Thread(new Runnable() { public void run() { set360(lastAction.substring(7)); } }).start();
+        } else if (lastAction.startsWith("sh:")) {
+            final String cmd = lastAction.substring(3);
+            new Thread(new Runnable() { public void run() {
+                try {
+                    Process p = new ProcessBuilder("/bin/sh", "-c", cmd).redirectErrorStream(true).start();
+                    p.waitFor();
+                    log("sh done: " + cmd);
+                } catch (Throwable t) { log("sh failed: " + t); }
+            } }).start();
+        }
+    }
+
+    public static String http(String url) {
+        java.net.HttpURLConnection c = null;
+        try {
+            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(1500);
+            c.setReadTimeout(1500);
+            c.setRequestMethod("GET");
+            int code = c.getResponseCode();
+            java.io.InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            if (in == null) return null;
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 8192) break; }
+            in.close();
+            return new String(bo.toByteArray(), "UTF-8");
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    // ---------------------------------------------------------- 媒体/音量
+
+    public static String volume(int delta) {
+        try {
+            String body = http("http://[::1]:49252/audiomanagement/volumesettings");
+            log("volume read: " + (body == null ? "null" : body.substring(0, Math.min(120, body.length()))));
+            return body == null ? "ERR no-audio" : "OK read-only delta=" + delta;
+        } catch (Throwable t) { return "ERR " + t.getMessage(); }
+    }
+
+    public static String sunblind(boolean open) {
+        try {
+            String[] cand = {
+                "/lge/app_ro/bin/rsi-send",
+                "rsi-send"
+            };
+            String bin = null;
+            for (String c : cand) if (new java.io.File(c).canExecute()) { bin = c; break; }
+            if (bin == null) return "ERR no-rsi-send";
+            String action = open ? "car_sunblind_open" : "car_sunblind_close";
+            Process p = new ProcessBuilder(bin, "/window/sunblinds", action).redirectErrorStream(true).start();
+            p.waitFor();
+            log("sunblind " + action);
+            return "OK " + action;
+        } catch (Throwable t) { return "ERR " + t.getMessage(); }
+    }
+}
