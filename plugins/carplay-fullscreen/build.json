@@ -1,0 +1,44 @@
+{
+  "id": "carplay-fullscreen",
+  "version": "0.1.0",
+  "supported_system_versions": [
+    "3001"
+  ],
+  "java_class_major": 52,
+  "firmware_profiles": {
+    "3001": {
+      "hmi_version": "HCN1.1.153",
+      "files": {
+        "hmi_jar": {
+          "path": "MIBHMI-STD-HCN1.1.153-bin.jar",
+          "sha256": "9af3c4a335693cc7baf081dda5b938e6e5fb1dc463bb3dd1799cf2e62740819d"
+        }
+      }
+    }
+  },
+  "compatibility": "pinned-runtime-reflection",
+  "based_on": "carlife-fullscreen 0.1.2 的注入与几何结构（作者 元宝 / YuanBao-806）",
+  "changed_by": "jasonchen520520 (IDBOSS)",
+  "change": "目标控件名由 CARLIFE_MAIN 改为 CARPLAY_MAIN；侧栏 ScreenAreaMainBar 隐藏、几何铺满、退出还原逻辑完全沿用；固件清单资源改名 carplay-firmware.properties",
+  "evidence": "3001 原厂 HMI 包 MIBHMI-STD-HCN1.1.153-bin.jar 中，CARPLAY_MAIN 与 CARLIFE_MAIN 同时定义于 generated/de/vw/mib/appui/smartphoneintegration/internal/SmartPhoneIntegrationAppUIData",
+  "agent_class": "carplay.plugin.fullscreen.v014.CarPlayAgent14",
+  "payload": {
+    "attach-loader.jar": "f7faac16fd4556be4588e2eb7a7cb45c573ce82c91125cd6b3b8348e0c89f23a",
+    "carplay-agent.jar": "00bc48d8644a108f1eb2625187286e78989885fb57d69897839a560875553b69"
+  },
+  "sources": {
+    "run.sh": "808c056605379dca421445a2bc63d301fe253cf87f29e3a0b84f8dd385b1cebd",
+    "lifecycle.sh": "b26880029707bc3f7571ea56542f7debea09fcfa1f1ea74b51d47ee4029116d9",
+    "cleanup.sh": "99a6807ffd2212d419b1a8c49d0c2e00c18e151db5147dd208e72090a9129a51"
+  },
+  "verified": [
+    "javac -source 8 -target 8 编译，class major 52",
+    "作者自带 AgentHarness 全过：几何/回滚/生命周期/固件钉住",
+    "字节码核对：判据字符串 CARPLAY_MAIN 位于 CarPlayAgent14$5，巡检常量 300/1500 均在",
+    "3001 HMI 包内 CARPLAY_MAIN 与 CARLIFE_MAIN 并存，控件名非猜测"
+  ],
+  "unverified": [
+    "实车未验证：需在车机上连接 CarPlay 后确认铺满与还原",
+    "2961 / 2978 / 2995 固件未验，故未列入 supported_system_versions"
+  ]
+}
