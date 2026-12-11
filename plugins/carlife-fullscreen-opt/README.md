@@ -62,7 +62,7 @@ Thread.sleep(pause);
 JDK8=/path/to/jdk8 sh build.sh
 ```
 
-脚本会从上游取 0.1.2 源码、改包名为 v013、换成自适应节奏、用 JDK8 编译（class major 52，与车机一致）、从官方包取固件清单资源、校字节码常量、再跑作者测试。
+脚本会自己取上游 0.1.2 源码、改包名为 v013、换成自适应节奏、用 JDK8 编译（class major 52，与车机一致）、从官方包取固件清单资源、校字节码常量、再跑作者测试。全程无需手动准备素材。
 
 ## 怎么装
 
@@ -74,23 +74,28 @@ sh /data/idboss/compat.sh --force
 /data/idboss/idboss restart carlife-fullscreen
 ```
 
-**必须重启 HMI 或整机**：旧 agent 已在 HMI 的 JVM 里加载，不重启 JVM 就还在跑旧类。
+**必须重启 HMI 或整机**：旧 agent 已在 HMI 的 JVM 里加载过，不重启 JVM 就还在跑旧类。
 
-回滚：把 `.bak-0.1.2` 拷回去，重启 HMI。
+回滚：把 `.bak-0.1.2` 拷回去，重启 HMI 即回到官方 0.1.2。
+
+## 校验和与核对方法
+
+```
+attach-loader.jar  f7faac16fd4556be4588e2eb7a7cb45c573ce82c91125cd6b3b8348e0c89f23a
+carlife-agent.jar  b6095af5a82b3aa556980833327cddee2093b7e4f8b78d041904f2a0e319b305
+carlife-fullscreen-0.1.3-opt.tar.gz  fb80f50ca36d1900c335f9004f7e7ce7c1341d8aa309d468677237b2f0e2f8f2
+```
+
+前两项是随附成品包里的 jar。自己跑 build.sh 重建时 **jar 的 SHA 会不同**（jar 里 zip 记录带打包时间戳），但类内容一致。核对以两项为准：
+
+1. `javap -p -c` 看 `monitorLoop` 里同时存在 `long 300l` 与 `long 1500l`
+2. 作者自带 `AgentHarness` 测试输出 `Agent geometry, rollback, lifecycle and pinned firmware checks OK`
 
 ## 验证状态（如实说）
 
-- 已做：JDK8 编译、字节码核对、作者自带测试全过、巡检频率量化对比
+- 已做：JDK8 编译、字节码核对、作者自带测试全过、巡检频率量化对比、build.sh 端到端跑通
 - **未做：实车验证**。本版没动注入、几何计算和还原逻辑，但“开全屏不卡”的最终结论要在车上跑一遍才算数
 
 ## 固件范围
 
 沿用 0.1.2：2961 / 2978 / 2995 / 3001 的指定 HMI 版本，按原厂 HMI 包 SHA-256 核验，不匹配直接拒绝注入。
-
-## 校验和
-
-```
-attach-loader.jar  f7faac16fd4556be4588e2eb7a7cb45c573ce82c91125cd6b3b8348e0c89f23a   （与官方 0.1.2 一致）
-carlife-agent.jar  b6095af5a82b3aa556980833327cddee2093b7e4f8b78d041904f2a0e319b305
-carlife-fullscreen-0.1.3-opt.tar.gz   fb80f50ca36d1900c335f9004f7e7ce7c1341d8aa309d468677237b2f0e2f8f2
-```
