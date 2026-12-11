@@ -1,13 +1,15 @@
 #!/bin/sh
 # ==========================================================
-# 车机插件框架 一键安装（IDBOSS）
+# 车机插件框架 一键安装（IDBOSS v1.2）
 #   车机 root 控制台执行：  sh /tmp/swdlusb/install
 #
 # 装完包括：
 #   - SSH 常驻（22 端口，systemd 托管，掉线 5 秒自愈）
 #   - 插件框架 IDBOSS（开机等 HMI 稳定后自动拉起所有插件）
-#   - 现有插件全部登记：控制台 / CarLife全屏 / 灯光精灵 / 腾讯MyCar / N-SPORT
+#   - 配置服务 configd（8080，兼容 BetterMEB 插件配置接口）
+#   - 官方契约插件自动登记（compat.sh 扫描 /data/plugins）
 #   - 文件管理网页版（手机浏览器 http://车机IP:8090）
+#   - 插件商店（http://车机IP:8091）
 #   - 上网守护
 #   - 开机钩子写进 wlan_startup.sh（+ btapp_boot.sh 双保险）
 #
@@ -45,15 +47,15 @@ say "wlanmgr 服务: $(systemctl is-active wlanmgr.service 2>/dev/null)"
 
 say ""
 say "==== [1] 建目录、装程序 ===="
-mkdir -p /data/idboss/plugins /data/idboss/state /data/lge/ssh /data/lge/ssh/upl 2>/dev/null
-for n in idboss.sh idboss fileman.py store.py watchdog.sh; do
+mkdir -p /data/idboss/plugins /data/idboss/state /data/idboss/config /data/idboss/data /data/idboss/tmp /data/lge/ssh /data/lge/ssh/upl 2>/dev/null
+for n in idboss.sh idboss fileman.py store.py watchdog.sh configd.py compat.sh; do
   if [ -f "$SRC/$n" ]; then
     cp -f "$SRC/$n" "/data/idboss/$n" && say "装 $n $(wc -c < /data/idboss/$n)字节"
   else
     say "!! 源里没有 $n"
   fi
 done
-chmod 755 /data/idboss/idboss.sh /data/idboss/idboss /data/idboss/watchdog.sh 2>/dev/null
+chmod 755 /data/idboss/idboss.sh /data/idboss/idboss /data/idboss/watchdog.sh /data/idboss/compat.sh 2>/dev/null
 
 # ---------- serve.sh（SSH 常驻实例） ----------
 cat > /data/lge/ssh/serve.sh <<'EOF_SERVE'
@@ -126,6 +128,7 @@ EOF_M
 }
 
 mk netup "上网守护" "/bin/sh /data/lge/ssh/netup.sh" "/data/lge/ssh/netup.sh" 1 0 "" "保持默认路由和 DNS，网络断了自动补"
+mk configd "配置服务" "/usr/bin/python /data/idboss/configd.py" "idboss/configd.py" 1 0 "" "本地 8080 配置接口，兼容 BetterMEB 插件配置"
 if [ -d /data/bench-console ]; then
   # 控制台自带 run.sh：每 30 秒查 owned&&grid，丢了自己重注入，不用框架再杀一遍重来
   # 官方 attach 最多重试 60 次 x 5 秒，超时按 330 秒给
@@ -150,6 +153,16 @@ else say "!! 没有 python，文件管理跳过"; fi
 
 if [ -x /usr/bin/python ] && [ -f /data/idboss/store.py ]; then
   mk store "插件商店" "/usr/bin/python /data/idboss/store.py" "idboss/store.py" 1 0 "" "网页插件商店，8091 端口，上传即装"
+fi
+
+# 官方契约插件：扫 /data/plugins/*/manifest.json，自动改成 entrypoint 型
+if [ -f /data/idboss/compat.sh ]; then
+  say ""
+  say "==== [2b] 识别官方契约插件 ===="
+  sh /data/idboss/compat.sh --force >>"$R" 2>&1
+  say "识别完（详细行在上方）"
+else
+  say "!! 没有 compat.sh，官方包只能手动登记"
 fi
 
 say ""
@@ -272,7 +285,8 @@ chmod 755 /data/idboss/hook.sh
 sh -n /data/idboss/hook.sh && say "hook.sh 语法OK" || say "!! hook.sh 语法错"
 sh -n /data/idboss/idboss.sh && say "idboss.sh 语法OK" || say "!! idboss.sh 语法错"
 sh -n /data/idboss/watchdog.sh && say "watchdog.sh 语法OK" || say "!! watchdog.sh 语法错"
-for f in /data/idboss/fileman.py /data/idboss/store.py; do
+sh -n /data/idboss/compat.sh && say "compat.sh 语法OK" || say "!! compat.sh 语法错"
+for f in /data/idboss/fileman.py /data/idboss/store.py /data/idboss/configd.py; do
   /usr/bin/python -c "import py_compile,sys; py_compile.compile('$f', cfile='/tmp/.pc', doraise=True)" 2>>"$R" \
     && say "$(basename $f) 语法OK" || say "!! $(basename $f) 语法错"
 done
@@ -323,6 +337,7 @@ say "框架单元:   $(systemctl is-active idboss-core.service 2>/dev/null)"
 say "22端口:     $(netstat -ltn 2>/dev/null | grep -c ':22 ')"
 say "8090端口:   $(netstat -ltn 2>/dev/null | grep -c ':8090 ')"
 say "8091端口:   $(netstat -ltn 2>/dev/null | grep -c ':8091 ')"
+say "8080端口:   $(netstat -ltn 2>/dev/null | grep -c ':8080 ')"
 
 say ""
 say "==== [6] 关键实测：以服务身份 uid980 调用钩子 ===="
@@ -349,6 +364,10 @@ say ""
 say "==== [7] 收尾状态 ===="
 [ -f /data/idboss/state/status.txt ] && cat /data/idboss/state/status.txt >>"$R" 2>&1
 say "路由: $(ip route 2>/dev/null | head -1)"
+# 8080 配置服务自检：GET /health 必须是 ok，插件才有配置读
+if [ -x /usr/bin/curl ]; then
+  say "configd: $(curl -s --max-time 3 http://127.0.0.1:8080/health)"
+fi
 say ""
 say "=============================================="
 say "装完了。把 U 盘拔下来插回电脑，打开【安装结果.txt】发我。"
