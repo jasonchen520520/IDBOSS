@@ -1,11 +1,11 @@
 #!/bin/sh
 # ==========================================================
-# idboss-compat.sh —— 把官方契约插件自动登记给 IDBOSS
+# compat.sh —— 把官方契约插件自动登记给 IDBOSS
 #
 # 背景：官方插件包（AGL-Apps-Public）自带 manifest.json + run.sh，
 #       它的 run.sh 里写的是 PLUGIN_DIR / PLUGIN_TMP_DIR 这类变量，
 #       靠 cd 到插件目录跑自己的相对路径（config.json、data/）。
-#       只要按官方契约拉起，它就能祜活，不需要改它的代码。
+#       只要按官方契约拉起，它就能跑，不需要改它的代码。
 #
 # 本脚本扫描 /data/plugins/*/manifest.json，为每个插件生成
 #   /data/idboss/plugins/<id>/manifest.json
@@ -31,9 +31,6 @@ import os
 import sys
 
 P, SRC, FORCE = sys.argv[1], sys.argv[2], (sys.argv[3] == "1")
-IDS = ["smartlight-agl", "auto-day-night", "nsport-studio", "steering-key-enhance",
-       "carlife-fullscreen", "carlife-autoconnect", "ok-trip-reset",
-       "favw-tencent-mycar-fix", "bench-console"]
 
 
 def load(p):
@@ -42,6 +39,7 @@ def load(p):
             return json.load(f)
     except Exception:
         return None
+
 
 made = skipped = 0
 for name in sorted(os.listdir(SRC)):
@@ -77,7 +75,6 @@ for name in sorted(os.listdir(SRC)):
         sto = int(sto)
     except Exception:
         sto = 60
-    assert pid in IDS or True
     out = {
         "id": pid,
         "name": man.get("name") or pid,
