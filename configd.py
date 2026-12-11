@@ -16,6 +16,7 @@
 初始值：取 /data/idboss/plugins/<id>/manifest.json 里 settings 的 default
 
 兼容车机自带的 python2.7；也能在 python3 下跑。
+写盘统一用 ASCII 转义（ensure_ascii=True），避开 py2 下 unicode 写文件的坑。
 """
 
 import json
@@ -52,7 +53,7 @@ def write_json(path, obj):
         os.makedirs(d)
     fd, tmp = tempfile.mkstemp(dir=d or ".")
     with os.fdopen(fd, "w") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2, sort_keys=True)
+        json.dump(obj, f, ensure_ascii=True, indent=2, sort_keys=True)
         f.write("\n")
     os.rename(tmp, path)
 
@@ -112,7 +113,7 @@ def merge_values(base, patch):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "IDBOSS-configd/1.0"
+    server_version = "IDBOSS-configd/1.1"
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *args):
@@ -183,13 +184,19 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     if not os.path.isdir(CFGDIR):
         os.makedirs(CFGDIR)
-    httpd = HTTPServer((BIND, PORT), Handler)
+    try:
+        httpd = HTTPServer((BIND, PORT), Handler)
+    except Exception as e:
+        sys.stderr.write("configd 绑定 %s:%d 失败: %s\n" % (BIND, PORT, e))
+        sys.stderr.write("多半是端口被原厂进程占了，用 netstat -lnt 查 8080\n")
+        return 1
     sys.stderr.write("configd listen %s:%d\n" % (BIND, PORT))
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
