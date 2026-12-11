@@ -7,6 +7,7 @@
 #   idboss stop <id>       停掉并关掉自启
 #   idboss on|off <id>     只开关自启（下次开机生不生效）
 #   idboss logs <id>       看这个插件日志
+#   idboss compat          重新识别官方契约插件（升级包后跑一下）
 #   idboss reload-hmi      模拟 HMI 重启后的重新注入
 # ==========================================================
 
@@ -93,7 +94,7 @@ start)
   if [ -z "$run" ]; then
     ent=$(mget "$m" entrypoint)
     if [ -n "$ent" ]; then
-      rm -f "$S/$2.try" 2>/dev/null
+      rm -f "$S/$2.try" "$S/$2.failed" "$S/$2.rc" 2>/dev/null
       echo "$2 是 entrypoint 型插件，已启用，框架 20 秒内按官方契约拉起"
       exit 0
     fi
@@ -113,11 +114,14 @@ stop)
   match=$(mget "$m" match)
   [ -n "$match" ] && kill_pat "$match"
   pf=$S/$2.pid; [ -f "$pf" ] && kill "$(cat "$pf" 2>/dev/null)" 2>/dev/null
+  # cleanup 必须在插件的真实目录里跑（dir 字段），否则它找不到自己的文件
   ce=$(mget "$m" cleanup_entrypoint)
-  [ -n "$ce" ] && [ -f "$dir/$ce" ] && {
-    PLUGIN_DIR="$dir" PLUGIN_DATA_DIR="$D/data/$2" PLUGIN_TMP_DIR="$D/tmp/$2" \
-      PLUGIN_GENERATION="$(cat "$S/$2.gen" 2>/dev/null || echo 0)" sh "$dir/$ce" >>"$S/$2.log" 2>&1
-  }
+  base=$(mget "$m" dir); [ -n "$base" ] || base=$dir
+  if [ -n "$ce" ] && [ -f "$base/$ce" ]; then
+    ( cd "$base" && PLUGIN_ID="$2" PLUGIN_DIR="$base" PLUGIN_CONFIG="$D/data/$2/config.json" \
+      PLUGIN_DATA_DIR="$D/data/$2" PLUGIN_TMP_DIR="$D/tmp/$2" \
+      PLUGIN_GENERATION="$(cat "$S/$2.gen" 2>/dev/null || echo 0)" sh "$ce" ) >>"$S/$2.log" 2>&1
+  fi
   echo "已停止 $2（自启也关了）"
   ;;
 on|off)
@@ -127,7 +131,7 @@ on|off)
   ;;
 restart)
   "$0" stop "$2" >/dev/null 2>&1
-  MSET_ONLY=1 /usr/bin/python - "$(find_dir "$2")/manifest.json" <<'PYEOF' 2>/dev/null
+  /usr/bin/python - "$(find_dir "$2")/manifest.json" <<'PYEOF' 2>/dev/null
 from __future__ import print_function
 import json, sys
 p = sys.argv[1]
@@ -141,6 +145,9 @@ PYEOF
 logs)
   [ -f "$S/$2.log" ] && tail -40 "$S/$2.log" || echo "没有 $2 的日志"
   ;;
+compat)
+  sh "$D/compat.sh" --force
+  ;;
 reload-hmi)
   MATCHES=$(for m in "$P"/*/manifest.json; do [ "$(mget "$m" reload_on_hmi)" = "1" ] && echo "$(mget "$m" match)"; done)
   for pat in $MATCHES; do [ -n "$pat" ] && kill_pat "$pat"; done
@@ -150,7 +157,7 @@ log)
   tail -40 "$L"
   ;;
 *)
-  echo "用法: idboss list|status|start|stop|on|off|restart <id>|logs <id>|reload-hmi|log"
+  echo "用法: idboss list|status|start|stop|on|off|restart <id>|logs <id>|compat|reload-hmi|log"
   ;;
 esac
 exit 0
