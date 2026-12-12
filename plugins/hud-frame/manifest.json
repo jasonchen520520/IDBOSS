@@ -1,0 +1,12 @@
+{
+  "id": "hud-frame",
+  "name": "HUD 抬头显示",
+  "version": "0.2.0",
+  "enabled": false,
+  "run": "/usr/bin/python /data/idboss/plugins/hud-frame/hud_car.py run",
+  "match": "hud_car.py",
+  "desc": "车速、导航箭头、歌词、盲区影像投到 AR-HUD。注入库方式，整块覆盖原厂图层，停用即恢复原厂画面。",
+  "interval": 0,
+  "cat": "界面增强",
+  "risk": "需先在车上装 hud_inject.so 注入库；仅个人学习用"
+}
