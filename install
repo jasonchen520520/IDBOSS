@@ -65,6 +65,10 @@ fi
 if [ -f "$SRC/catalog/plugins.tsv" ]; then
   cp -f "$SRC/catalog/plugins.tsv" /data/idboss/catalog/plugins.tsv && say "装 catalog/plugins.tsv $(wc -l < /data/idboss/catalog/plugins.tsv)行"
 fi
+if [ -d "$SRC/plugins/hud-lyric" ]; then
+  mkdir -p /data/idboss/plugins/hud-lyric
+  cp -f "$SRC/plugins/hud-lyric/"* /data/idboss/plugins/hud-lyric/ 2>/dev/null && say "装 hud-lyric 插件 $(ls /data/idboss/plugins/hud-lyric | wc -l)个文件"
+fi
 if [ -d "$SRC/plugins/hud-frame" ]; then
   mkdir -p /data/idboss/plugins/hud-frame
   cp -f "$SRC/plugins/hud-frame/"* /data/idboss/plugins/hud-frame/ 2>/dev/null && say "装 hud-frame 插件 $(ls /data/idboss/plugins/hud-frame | wc -l)个文件"

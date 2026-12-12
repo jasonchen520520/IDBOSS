@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "id": "hud-lyric",
+  "name": "HUD 歌词条",
+  "version": "0.1.0",
+  "enabled": false,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "type": "daemon",
+  "supported_system_versions": ["2978", "2995", "3001"],
+  "ready": { "type": "port", "value": 8099, "stable_sec": 2 },
+  "restart": { "policy": "on-failure", "max_retries": 5 },
+  "cat": "界面增强",
+  "desc": "手机推送正在播放的歌词，车机画一行到 AR-HUD 底部条带，半透明叠加不挡车道线。",
+  "risk": "需已装 HUD 注入库（读 /dev/shm/hud_rect.bin 重涂）；停用后删帧即恢复原厂画面。"
+}
