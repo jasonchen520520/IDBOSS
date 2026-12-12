@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>IDBOSS · 车机插件中心</title>
+<style>
+:root{
+  --bg:#080b10; --bg2:#0d1218; --card:rgba(255,255,255,.045);
+  --line:rgba(255,255,255,.08); --txt:#e9eef5; --sub:#8b98a8;
+  --acc:#37e0b0; --acc2:#4aa8ff; --warn:#ffb648; --bad:#ff6b6b;
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.55;overflow-x:hidden;
+}
+body:before{
+  content:"";position:fixed;inset:-40% -20% auto -20%;height:70vh;z-index:-1;
+  background:radial-gradient(60% 60% at 30% 20%,rgba(55,224,176,.18),transparent 70%),
+             radial-gradient(50% 50% at 80% 10%,rgba(74,168,255,.16),transparent 70%);
+  filter:blur(20px);
+}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 40px}
+/* 顶栏 */
+.hd{display:flex;align-items:center;gap:12px;padding:18px 0 10px}
+.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04110d;font-weight:800;font-size:17px;
+  box-shadow:0 6px 18px rgba(55,224,176,.25)}
+.brand b{font-size:17px;letter-spacing:.3px;display:block}
+.brand span{font-size:11.5px;color:var(--sub)}
+.hd .right{margin-left:auto;text-align:right;font-size:11.5px;color:var(--sub)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);
+  box-shadow:0 0 0 0 rgba(55,224,176,.6);animation:pulse 2s infinite;margin-right:5px;vertical-align:1px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(55,224,176,.5)}70%{box-shadow:0 0 0 9px rgba(55,224,176,0)}100%{box-shadow:0 0 0 0 rgba(55,224,176,0)}}
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 0 14px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:8px 15px;border-radius:11px;background:rgba(255,255,255,.05);
+  color:var(--sub);border:1px solid transparent;cursor:pointer;font-size:13px;transition:.18s}
+.tab.on{background:linear-gradient(135deg,rgba(55,224,176,.18),rgba(74,168,255,.16));
+  color:#fff;border-color:rgba(55,224,176,.35)}
+/* 搜索 + 分类 */
+.tools{display:flex;gap:8px;margin-bottom:12px}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:10px 13px}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--txt);font-size:14px}
+.search svg{width:16px;height:16px;opacity:.5}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+  color:var(--sub);cursor:pointer;background:rgba(255,255,255,.03)}
+.chip.on{border-color:rgba(74,168,255,.5);color:#cfe8ff;background:rgba(74,168,255,.12)}
+/* 卡片 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+  border:1px solid var(--line);border-radius:var(--r);padding:16px;overflow:hidden;
+  transition:transform .18s,border-color .18s}
+.card:active{transform:scale(.99)}
+.card .top{display:flex;align-items:center;gap:10px}
+.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:700;
+  background:rgba(55,224,176,.12);color:#7cf0cd;font-size:16px;border:1px solid rgba(55,224,176,.18)}
+.card h3{margin:0;font-size:15.5px;font-weight:600;letter-spacing:.2px}
+.cat{font-size:11px;color:#9fd8ff;background:rgba(74,168,255,.13);border:1px solid rgba(74,168,255,.22);
+  padding:2px 8px;border-radius:999px;margin-left:auto;white-space:nowrap}
+.ver{font-size:11px;color:var(--sub);margin-top:2px}
+.st{margin-top:10px;font-size:12px;display:flex;align-items:center;gap:6px}
+.st .p{width:7px;height:7px;border-radius:50%}
+.st.run .p{background:var(--acc);animation:pulse 2s infinite}
+.st.run{color:#7cf0cd}
+.st.idle .p{background:var(--warn)}
+.st.idle{color:#ffcf7a}
+.st.off .p{background:#5b6675}
+.st.off{color:var(--sub)}
+.desc{margin-top:10px;font-size:12.5px;color:#a4b0bf;min-height:36px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note{margin-top:6px;font-size:11px;color:#6d7887;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.badge{position:absolute;top:0;right:0;font-size:10.5px;padding:4px 10px;border-bottom-left-radius:10px;
+  background:linear-gradient(135deg,#ffb648,#ff8a3d);color:#241300;font-weight:700}
+.acts{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;text-align:center;padding:9px 10px;border-radius:11px;font-size:12.5px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);transition:.15s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(135deg,rgba(55,224,176,.26),rgba(55,224,176,.12));
+  border-color:rgba(55,224,176,.4);color:#b9ffe9}
+.btn.off{border-color:rgba(255,107,107,.25);color:#ffb3b3;background:rgba(255,107,107,.07)}
+.btn.ghost{flex:0 0 42px;padding:9px 0;color:var(--sub)}
+/* 系统 */
+.metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.metric .k{font-size:11px;color:var(--sub)}
+.metric .v{font-size:17px;font-weight:600;margin-top:6px;letter-spacing:.3px}
+.metric .v.small{font-size:13px;font-weight:500;color:#bcd0e5}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:12px}
+.panel h4{margin:0 0 10px;font-size:13px;color:#cdd8e5;font-weight:600}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12.5px}
+.kv:last-child{border:0}
+.kv span{color:var(--sub)}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line)}
+.pill.ok{color:#7cf0cd;border-color:rgba(55,224,176,.3);background:rgba(55,224,176,.1)}
+.pill.no{color:#ffb3b3;border-color:rgba(255,107,107,.3);background:rgba(255,107,107,.08)}
+/* 日志 */
+.logbox{background:#05080c;border:1px solid var(--line);border-radius:14px;padding:14px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#9fe6cf;
+  height:52vh;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.selectrow{display:flex;gap:8px;margin-bottom:10px}
+select{flex:1;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:12px;
+  padding:10px;font-size:13px;outline:0}
+/* 助手 */
+.ask{display:flex;gap:8px}
+.ask input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:13px;color:var(--txt);outline:0;font-size:14px}
+.ask .go{padding:0 18px;border-radius:14px;border:0;cursor:pointer;font-size:13.5px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04110d;font-weight:700}
+.ans{margin-top:14px;background:rgba(55,224,176,.06);border:1px solid rgba(55,224,176,.2);
+  border-radius:16px;padding:16px;display:none}
+.ans h4{margin:0 0 10px;font-size:14px;color:#b9ffe9}
+.ans ol{margin:0;padding-left:18px;color:#c6d3e0;font-size:13px;line-height:1.9}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.quick .q{font-size:12px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);
+  color:var(--sub);cursor:pointer}
+/* 上传 */
+.up{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.file{position:relative;overflow:hidden;display:inline-block}
+.file input{position:absolute;inset:0;opacity:0;font-size:100px;cursor:pointer}
+.file span{display:inline-block;padding:10px 16px;border-radius:12px;border:1px dashed rgba(74,168,255,.45);
+  color:#9fd8ff;font-size:13px}
+/* 登录 */
+.gate{position:fixed;inset:0;background:rgba(5,8,12,.85);backdrop-filter:blur(14px);z-index:99;
+  display:none;align-items:center;justify-content:center;padding:24px}
+.gate .box{width:100%;max-width:340px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));
+  border:1px solid var(--line);border-radius:22px;padding:24px;text-align:center}
+.gate h3{margin:0 0 6px;font-size:16px}
+.gate p{color:var(--sub);font-size:12.5px;margin:0 0 18px}
+.gate input{width:100%;padding:13px;border-radius:13px;border:1px solid var(--line);background:rgba(0,0,0,.3);
+  color:#fff;outline:0;text-align:center;letter-spacing:4px;font-size:18px;margin-bottom:12px}
+.gate button{width:100%;padding:13px;border:0;border-radius:13px;font-size:14px;font-weight:700;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04110d;cursor:pointer}
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+  background:rgba(20,26,34,.95);border:1px solid var(--line);color:#dce9f7;padding:11px 18px;
+  border-radius:13px;font-size:13px;opacity:0;transition:.25s;z-index:120;max-width:86vw}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.ft{margin-top:22px;text-align:center;font-size:11px;color:#5d6774;line-height:1.9}
+.hide{display:none!important}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.wrap{padding:0 13px 34px}.metric .v{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <div class="logo">ID</div>
+    <div class="brand"><b>IDBOSS 车机插件中心</b><span id="subline">正在读取车机…</span></div>
+    <div class="right"><span class="dot"></span><span id="onlinetxt">在线</span><br><span id="clock"></span></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-t="all">全部</div>
+    <div class="tab" data-t="installed">已安装</div>
+    <div class="tab" data-t="repo">仓库</div>
+    <div class="tab" data-t="sys">系统</div>
+    <div class="tab" data-t="log">日志</div>
+    <div class="tab" data-t="ask">诊断助手</div>
+    <div class="tab" data-t="about">关于</div>
+  </div>
+
+  <!-- 插件 -->
+  <div id="page-all">
+    <div class="tools">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" placeholder="搜插件名、分类、说明…">
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- 仓库 -->
+  <div id="page-repo" class="hide">
+    <div class="panel">
+      <h4>插件目录</h4>
+      <div class="kv"><span>目录版本</span><b id="catver">—</b></div>
+      <div class="kv"><span>上次同步</span><b id="synctime">—</b></div>
+      <div class="kv"><span>可更新</span><b id="upcount">—</b></div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <div class="btn pri" onclick="syncCatalog()">同步目录</div>
+      <div class="btn" onclick="document.getElementById('upfile').click()">上传插件包</div>
+      </div>
+      <div class="up" style="margin-top:12px">
+        <div class="file"><span>选择 zip / tar.gz</span>
+          <input type="file" id="upfile" accept=".zip,.gz,.tgz" onchange="upload(this)"></div>
+        <small style="color:#6d7887">包里要有 manifest.json</small>
+      </div>
+    </div>
+    <div class="grid" id="grid-repo" style="margin-top:12px"></div>
+  </div>
+
+  <!-- 系统 -->
+  <div id="page-sys" class="hide">
+    <div class="metrics" id="metrics"></div>
+    <div class="panel"><h4>服务端口</h4><div id="ports"></div></div>
+    <div class="panel"><h4>车机信息</h4><div id="hostinfo"></div></div>
+  </div>
+
+  <!-- 日志 -->
+  <div id="page-log" class="hide">
+    <div class="selectrow">
+      <select id="logsel"></select>
+      <div class="btn ghost" style="flex:0 0 70px" onclick="loadLog()">刷新</div>
+    </div>
+    <div class="logbox" id="logbox">选择后加载…</div>
+  </div>
+
+  <!-- 助手 -->
+  <div id="page-ask" class="hide">
+    <div class="panel">
+      <h4>说现象，给步骤（本地知识库，不联网）</h4>
+      <div class="ask">
+        <input id="askq" placeholder="例：HUD 不出画面 / CarLife 连不上 / 插件不启动">
+        <button class="go" onclick="askIt()">查</button>
+      </div>
+      <div class="quick" id="quick"></div>
+      <div class="ans" id="ans"><h4></h4><ol></ol></div>
+    </div>
+  </div>
+
+  <!-- 关于 -->
+  <div id="page-about" class="hide">
+    <div class="panel">
+      <h4>IDBOSS Console <span id="ver" style="color:#6d7887;font-weight:400"></span></h4>
+      <p style="color:#a4b0bf;font-size:13px;margin:0">
+        车机插件管理中心。运行时注入，不写原厂固件；停用即恢复原厂画面。
+        插件是独立进程，崩了不影响车机本身。
+      </p>
+      <div class="kv" style="margin-top:12px"><span>插件目录</span><b>/data/idboss/plugins</b></div>
+      <div class="kv"><span>状态与日志</span><b>/data/idboss/state</b></div>
+      <div class="kv"><span>命令行</span><b>idboss list / start / stop</b></div>
+      <div class="kv"><span>文件管理</span><b>8090</b></div>
+    </div>
+    <div class="panel">
+      <h4>风险提示</h4>
+      <p style="color:#ffb3b3;font-size:12.5px;margin:0;line-height:1.9">
+        刷机与改车机有风险，操作前确认 SSH 或键盘能进车。
+        三个文件别动：wlan_startup.sh、serve.sh、hook.sh。
+        最坏情况长按中控电源 10 秒硬重启，回原厂状态。
+      </p>
+    </div>
+  </div>
+
+  <div class="ft">IDBOSS · 本地局域网服务 · 数据不上云</div>
+</div>
+
+<div class="gate" id="gate">
+  <div class="box">
+    <h3 id="gatetitle">需要 PIN</h3>
+    <p id="gatesub">输入车机 PIN 解锁管理页</p>
+    <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••">
+    <button onclick="doLogin()">进入</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var ST={plugins:[],sys:{},ports:{},catver:"",sync:"",cats:[],filter:"",tab:"all",q:""};
+var PIN=localStorage.getItem("idboss_pin")||"";
+
+function $(id){return document.getElementById(id)}
+function toast(t){var e=$("toast");e.textContent=t;e.className="toast on";setTimeout(function(){e.className="toast"},2200)}
+function api(path,opt){
+  opt=opt||{};
+  opt.headers=opt.headers||{};
+  if(PIN)opt.headers["X-PIN"]=PIN;
+  return fetch(path,opt).then(function(r){
+    if(r.status===401){$("gate").style.display="flex";throw new Error("pin")}
+    return r.json()
+  })
+}
+function doLogin(){
+  var v=$("pin").value.trim();
+  api("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:v})})
+  .then(function(d){
+    if(d.ok){PIN=v;localStorage.setItem("idboss_pin",v);$("gate").style.display="none";refresh();toast("已解锁")}
+    else toast(d.msg||"PIN 不对")
+  }).catch(function(){toast("PIN 不对")})
+}
+
+function load(){
+  api("/api/state").then(function(d){
+    if(!d.ok)return;
+    ST.plugins=d.plugins||[];ST.sys=d.system||{};ST.ports=d.ports||{};
+    ST.catver=d.catalog_version||"";ST.sync=d.sync_time||"";
+    $("subline").textContent=(ST.sys.host||"车机")+" · 固件 "+(ST.sys.fw||"未知")+" · "+ST.plugins.length+" 个插件";
+    $("onlinetxt").textContent="在线";
+    $("ver").textContent="v"+(d.version||"");
+    $("catver").textContent=ST.catver||"—";
+    $("synctime").textContent=ST.sync||"未同步";
+    var up=ST.plugins.filter(function(p){return p.updatable}).length;
+    $("upcount").textContent=up?up+" 个":"全部最新";
+    buildChips();renderPlugins();renderRepo();renderSys();buildLogSel();
+    var t=new Date();$("clock").textContent=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);
+  }).catch(function(e){if(e.message!=="pin")$("onlinetxt").textContent="连接中断"})
+}
+
+function cats(){var c={};ST.plugins.forEach(function(p){if(p.cat)c[p.cat]=1});return Object.keys(c)}
+function buildChips(){
+  var e=$("chips"),h='<div class="chip'+(ST.filter?"":" on")+'" data-c="">全部</div>';
+  cats().forEach(function(c){h+='<div class="chip'+(ST.filter===c?" on":"")+'" data-c="'+c+'">'+c+'</div>'});
+  e.innerHTML=h;
+  Array.prototype.forEach.call(e.children,function(n){
+    n.onclick=function(){ST.filter=n.getAttribute("data-c");buildChips();renderPlugins()}
+  })
+}
+
+function card(p){
+  var ic=p.name.replace(/\s/g,"").slice(0,1).toUpperCase();
+  var st=p.run?'<div class="st run"><span class="p"></span>运行中 · PID '+p.pid+'</div>'
+        :(p.enabled?'<div class="st idle"><span class="p"></span>已启用 · 未运行</div>'
+        :'<div class="st off"><span class="p"></span>已停用</div>');
+  var badge=p.updatable?'<div class="badge">可更新 v'+p.newver+'</div>':'';
+  var acts='';
+  if(p.enabled)acts+='<div class="btn off" onclick="act(\''+p.dir+'\',\'stop\')">停用</div>';
+  else acts+='<div class="btn pri" onclick="act(\''+p.dir+'\',\'start\')">启用</div>';
+  acts+='<div class="btn" onclick="showLog(\''+p.id+'\')">日志</div>';
+  acts+='<div class="btn ghost" onclick="act(\''+p.dir+'\',\'uninstall\')">✕</div>';
+  return '<div class="card">'+badge+
+    '<div class="top"><div class="ico">'+ic+'</div><div><h3>'+p.name+'</h3>'+
+    '<div class="ver">v'+p.ver+(p.type?' · '+p.type:'')+'</div></div>'+
+    '<div class="cat">'+(p.cat||'其他')+'</div></div>'+
+    st+'<div class="desc">'+(p.desc||'')+'</div>'+
+    (p.note?'<div class="note">'+p.note+'</div>':'')+
+    '<div class="acts">'+acts+'</div></div>';
+}
+
+function renderPlugins(){
+  var q=(ST.q||"").toLowerCase(),f=ST.filter;
+  var list=ST.plugins.filter(function(p){
+    if(f&&p.cat!==f)return false;
+    if(q){return (p.name+p.id+p.desc+p.cat).toLowerCase().indexOf(q)>=0}
+    return true;
+  });
+  $("grid").innerHTML=list.length?list.map(card).join(""):'<div class="panel" style="grid-column:1/-1;color:#6d7887">没有匹配的插件</div>';
+}
+
+function renderRepo(){
+  var list=ST.plugins.filter(function(p){return p.updatable});
+  $("grid-repo").innerHTML=list.length?list.map(function(p){
+    return '<div class="card"><div class="top"><div class="ico">↑</div><div><h3>'+p.name+'</h3>'+
+      '<div class="ver">已装 v'+p.ver+' → 目录 v'+p.newver+'</div></div><div class="cat">'+(p.cat||'')+'</div></div>'+
+      '<div class="desc">'+(p.desc||'')+'</div>'+
+      '<div class="acts"><div class="btn pri" onclick="toast(\'覆盖安装：上传新包即可\')">获取新包</div>'+
+      '<div class="btn" onclick="showLog(\''+p.id+'\')">日志</div></div></div>'
+  }).join(""):'<div class="panel" style="grid-column:1/-1;color:#6d7887">所有插件都是最新版本</div>';
+}
+
+function renderSys(){
+  var s=ST.sys;
+  $("metrics").innerHTML=[
+    ["内存占用",s.mem||"—"],["存储占用",s.disk||"—"],["系统负载",s.load||"—"],
+    ["温度",s.temp||"—"],["运行时长",s.uptime||"—"],["连接 IP",s.ip||"—"]
+  ].map(function(x){return '<div class="metric"><div class="k">'+x[0]+'</div><div class="v small">'+x[1]+'</div></div>'}).join("");
+  $("ports").innerHTML=Object.keys(ST.ports).map(function(k){
+    var on=ST.ports[k];
+    return '<div class="kv"><span>'+(k==="22"?"SSH":k==="4445"?"兜底 Shell":k==="8090"?"文件管理":"插件中心")+' · '+k+'</span>'+
+      '<b class="pill '+(on?"ok":"no")+'">'+(on?"监听":"未开")+'</b></div>'
+  }).join("");
+  $("hostinfo").innerHTML='<div class="kv"><span>主机名</span><b>'+(s.host||"—")+'</b></div>'+
+    '<div class="kv"><span>固件</span><b>'+(s.fw||"未知")+'</b></div>'+
+    '<div class="kv"><span>地址</span><b>'+(s.ip||"—")+'</b></div>';
+}
+
+function buildLogSel(){
+  var e=$("logsel"),h='<option value="store">框架日志 store.log</option>';
+  ST.plugins.forEach(function(p){h+='<option value="'+p.id+'">'+p.name+'</option>'});
+  e.innerHTML=h;
+}
+function loadLog(){
+  var id=$("logsel").value;
+  api("/api/log?id="+encodeURIComponent(id)).then(function(d){
+    var b=$("logbox");b.textContent=d.text||"（空）";b.scrollTop=b.scrollHeight;
+  })
+}
+function showLog(id){go("log");$("logsel").value=id;loadLog()}
+
+function act(dir,how){
+  if(how==="uninstall"&&!confirm("卸载 "+dir+"？目录会进 trash，能捞回"))return;
+  api("/api/act",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({act:how,id:dir})}).then(function(d){
+    toast(d.msg||"完成");setTimeout(load,1200)
+  })
+}
+function syncCatalog(){
+  api("/api/sync",{method:"POST"}).then(function(d){toast(d.msg||"已刷新");load()})
+}
+function upload(el){
+  var f=el.files[0];if(!f)return;
+  var fd=new FormData();fd.append("f",f);
+  toast("上传中…");
+  api("/api/install",{method:"POST",body:fd}).then(function(d){toast(d.msg||"完成");setTimeout(load,1500)})
+}
+
+function askIt(){
+  var q=$("askq").value.trim();if(!q)return;
+  api("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({q:q})}).then(function(d){
+      var a=d.answer;$("ans").style.display="block";
+      $("ans").querySelector("h4").textContent=a.title;
+      $("ans").querySelector("ol").innerHTML=a.steps.map(function(x){return "<li>"+x+"</li>"}).join("");
+    })
+}
+["HUD 不出画面","CarLife 连不上","插件不启动","360 不弹","歌词不显示","断电后丢了"].forEach(function(t){
+  var n=document.createElement("div");n.className="q";n.textContent=t;
+  n.onclick=function(){$("askq").value=t;askIt()};$("quick").appendChild(n);
+});
+
+function go(t){
+  ST.tab=t;
+  Array.prototype.forEach.call($("tabs").children,function(n){
+    n.className="tab"+(n.getAttribute("data-t")===t?" on":"")});
+  ["all","repo","sys","log","ask","about"].forEach(function(k){
+    $("page-"+k).className=(k===t?"":"hide")});
+  if(t==="log")loadLog();
+}
+Array.prototype.forEach.call($("tabs").children,function(n){
+  n.onclick=function(){go(n.getAttribute("data-t"))}
+});
+$("q").oninput=function(){ST.q=this.value;renderPlugins()};
+
+load();setInterval(load,5000);
+</script>
+</body>
+</html>

@@ -9,3 +9,4 @@ steering-key-enhance	Steering Key Enhance	操作增强	1.0.0	box	方向盘语音
 ok-trip-reset	OK 触摸重置里程	方向盘工具	0.1.0	trip	轻触方向盘 OK 后抬手清零里程统计。	作者 jackyyc。已验证 ID.6 X 中国版 S2995。依赖已有 QNX 读取桥接，默认关闭自启。
 bench-console	控制台	界面增强	1.0.3	box	在应用网格加入控制台入口，键盘执行命令并查看回显。	作者 Kingman。纯运行时注入，停止后恢复原厂。支持 3001，安装后需启动。
 favw-tencent-mycar-fix	腾讯我的车定位弹窗修复	导航联动	0.1.0	box	修复一汽大众 ID 微信发送地点后车机不弹窗。	作者 AlieZ777。仅适配 3001.01，ID.4 CROZZ 已验证。启停会重启导航，默认关闭自启。
+hud-frame	HUD 抬头显示	界面增强	0.2.0	box	车速、导航箭头、歌词、盲区影像投到 AR-HUD。	3001 实验适配，需注入库 hud_inject.so；整块覆盖原厂图层，停用即恢复。

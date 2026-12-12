@@ -57,6 +57,19 @@ for n in idboss.sh idboss fileman.py store.py watchdog.sh configd.py compat.sh; 
 done
 chmod 755 /data/idboss/idboss.sh /data/idboss/idboss /data/idboss/watchdog.sh /data/idboss/compat.sh 2>/dev/null
 
+# ---------- 控制台 2.0 前端 + 插件目录 ----------
+mkdir -p /data/idboss/web /data/idboss/catalog 2>/dev/null
+if [ -f "$SRC/web/index.html" ]; then
+  cp -f "$SRC/web/index.html" /data/idboss/web/index.html && say "装 web/index.html $(wc -c < /data/idboss/web/index.html)字节"
+fi
+if [ -f "$SRC/catalog/plugins.tsv" ]; then
+  cp -f "$SRC/catalog/plugins.tsv" /data/idboss/catalog/plugins.tsv && say "装 catalog/plugins.tsv $(wc -l < /data/idboss/catalog/plugins.tsv)行"
+fi
+if [ -d "$SRC/plugins/hud-frame" ]; then
+  mkdir -p /data/idboss/plugins/hud-frame
+  cp -f "$SRC/plugins/hud-frame/"* /data/idboss/plugins/hud-frame/ 2>/dev/null && say "装 hud-frame 插件 $(ls /data/idboss/plugins/hud-frame | wc -l)个文件"
+fi
+
 # ---------- serve.sh（SSH 常驻实例） ----------
 cat > /data/lge/ssh/serve.sh <<'EOF_SERVE'
 #!/bin/sh
