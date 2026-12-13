@@ -1,32 +1,11 @@
-# CarLife 全屏 carlife-fullscreen
+# CarLife 全屏 — 已被 v6 接替
 
-## 状态：❌ 未实车验证
+本条目（只有说明，无安装包）已由
+**[`plugins/carplay-carlife-fullscreen-v6`](../carplay-carlife-fullscreen-v6/README.md)** 接替。
 
-下面只是设计思路和代码，**没有在车上跑通过**。照做可能没效果，也可能出问题。
-不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
+v6 是实车版：底层来自车友 **Cc** 的 `vw-id3-2995-carplay-fullscreen-v2.1`，
+已适配 ID.4 CROZZ / 3001 / HCN1.1.153，修了投屏中持续卡顿、退出后 2–3 秒不跟手、
+App-Connect 选择页左边被侧栏压 55 px、周期性强制重排四处问题。
+完整安装与回退步骤见 v6 目录 `README.md`，逐处代码改动见 `PATCHES.md`。
 
-
-> 本目录只有说明，没有安装包。包去 [Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases) 下载。
-
-## 是什么
-
-CarLife 投屏时不再留侧栏，直接铺满整屏。
-
-## 作者与出处
-
-作者「元宝」，版本 0.1.2。
-
-## 支持固件
-
-2961 / 2978 / 2995 / 3001，但**要对应 HMI 版本**，HMI 不对就别装。
-
-## 怎么用
-
-1. 必须装 BetterMEB 3.2.6 以上；
-2. 装完重启一次 HMI 才生效；
-3. 然后正常连 CarLife 就行。
-
-## 已知问题
-
-- 更新插件后一定要重启 HMI，不重启就还是老样子；
-- **触摸映射没验证**：全屏后点屏幕对不对得上位置，没人实测过，可能会出现点了不在那个地方。这是需要你自己上车试的。
+旧说明不再维护，需要时从提交历史取回。
