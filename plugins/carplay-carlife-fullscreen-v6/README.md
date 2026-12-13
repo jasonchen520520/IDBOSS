@@ -1,17 +1,36 @@
-# CarPlay / CarLife 全屏 v6（ID.4 CROZZ · 3001 · HCN1.1.153）
+# CarPlay / CarLife 全屏 V2.2（ID.4 CROZZ · 3001 · HCN1.1.153）
 
-## 状态：✅ 已装车运行，修复项待本次重启后复验
+## 状态：✅ 实车验证通过 · CarLife 投屏流畅、无拉伸变形 · 更新完毕
 
 车机：ID.4 CROZZ，MEB Gen1 / ICAS3，固件 3001，HMI skin `HCN1.1.153`，屏 1560×700。
 CarLife 与 CarPlay（原厂无入口）共用这一套 App-Connect 全屏注入。
 
-## 出处与致谢
+**V2.2 为本车实车定稿：CarLife 投屏铺满、排版不再拉伸错位，拖动/切页流畅，退出正常还原。**
+
+## 出处与致谢（共同优化）
 
 - 结构、Java Agent、外部巡检、factory 还原全部来自车友 **Cc** 的
   `vw-id3-2995-carplay-fullscreen-v2.1`（ID.3 / 2995 / HCN1.1.134）。
-- 感谢 Cc 无私放出整套实现，本版只是把它适配到 ID.4 / 3001 并修掉实车暴露的卡顿与遮挡，
-  核心思路与代码版权仍归 Cc。
-- 本插件改动人：jasonchen520520（IDBOSS）。禁止商用，刷机风险自负（见根目录 `DISCLAIMER.md`）。
+- **感谢 Cc 无私放出整套实现，这是整套方案的底子。** 本版是在 Cc 原包基础上
+  适配 ID.4 / 3001、修掉实车暴露的卡顿、遮挡与 CarLife 变形，属双方共同优化；
+  核心思路与原始代码版权仍归 Cc。
+- 本插件适配与改动人：jasonchen520520（IDBOSS）。禁止商用，刷机风险自负（见根目录 `DISCLAIMER.md`）。
+
+## V2.2 本次在 v6 基础上的实车微调
+
+v6 已修掉卡顿与选择页遮挡；V2.2 把 CarLife 投屏的**变形/抖动**最后收尾：
+
+1. **几何自适应，不再写死 1560**：`full()` 按 `ScreenAreaStage` 实测宽度取目标宽
+   （本车 HMI 收敛在 1558，差 2 px），宽度随实测走，不再跟 HMI 争这 2 px——
+   之前硬比 1560，每 0.4 s 判定「没修好」整屏重排，就是抖动和拉扯的来源。
+2. **顶部让出手势条**：高度取 `700 - 2×gap`、Stage 高 `700 - gap`，给 HMI 下拉
+   手势条留 1–2 px，不再顶满 700 打架。
+3. **自愈判据加 ±4 px 容差**：`healOnce()` 按容差比对宽度，1558 不再误判为未修好；
+   黑屏/无视频态（`NoVideo_Container` 可见）直接跳过，不做无效重排。
+4. 父容器 `ScreenArea_AppConnectDesktopMain` 宽度只记日志、不参与修好判定
+   （本车被 HMI 固定在 140/1225，不参与判定才不会反复触发）。
+
+逐行改动见同目录 `PATCHES.md`（v2.1→v6 七处），V2.2 微调条目附在末尾。
 
 ## 与本仓库旧条目的关系
 
@@ -28,7 +47,7 @@ CarLife 与 CarPlay（原厂无入口）共用这一套 App-Connect 全屏注入
 
 照抄上述任何一条都会「装了但没反应」或「越修越歪」，所以 watch.sh 的 `SURFACES` 必须带 `19,17`。
 
-## 本版修复的 4 个实测问题
+## v6 已修的 4 个实测问题（V2.2 沿用）
 
 1. **投屏中持续卡顿**：`healOnce()` 原先要求 `ScreenArea_AppConnectDesktopMain` 也是 0/1560，
    本车被 HMI 固定回 140/1225 → 判定永远「没修好」，每 0.4 s 整屏重排一次。
@@ -40,14 +59,12 @@ CarLife 与 CarPlay（原厂无入口）共用这一套 App-Connect 全屏注入
    现兼容 `_INIT`，并把内容左缘对齐到侧栏右缘（`dock(195) - area.x(140) = 55`）。
 4. **投屏中每 56 s 强制重排一次**：`ENFORCE_EVERY` 560 → 1500（约 150 s），减少周期性闪一下。
 
-精确改动见同目录 `PATCHES.md`（可直接对 Cc 原包复现）。
-
 ## 文件构成（装到车机 `/vw/carplay-fs/`）
 
 | 文件 | 说明 |
 | --- | --- |
 | `attach-loader.jar` | 官方原包，负责 attach 进 HMI JVM |
-| `snap-layout-v6.jar` | 本版 agent（sha256 `ba44621e311db159def65306f8d1ab8102e0f31ac6d930b4e64a86ff37466b39`） |
+| `snap-layout-agent.jar` | V2.2 agent（本仓库不发布二进制，以实车 `/vw/carplay-fs/` 实装为准，编译见 PATCHES） |
 | `watch.sh` | 外部巡检（`SURFACES=19,17,…`、`HUBFIX_BURST=1`、`ENFORCE_EVERY=1500`） |
 | `install_hook.sh` | 往 `hmiroot.sh` 插开机钩子，幂等 |
 | `rollback.sh` | 一键回退 |
@@ -56,7 +73,7 @@ CarLife 与 CarPlay（原厂无入口）共用这一套 App-Connect 全屏注入
 ## 安装
 
 ```sh
-# 1) 六个文件放进 /vw/carplay-fs/ 并 chmod +x *.sh
+# 1) 文件放进 /vw/carplay-fs/ 并 chmod +x *.sh
 # 2) 插钩子（幂等）
 sh /vw/carplay-fs/install_hook.sh
 # 3) 启动巡检（重启 HMI 时钩子会自动拉起）
