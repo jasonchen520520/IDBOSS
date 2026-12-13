@@ -8,14 +8,18 @@
 | 控制台 bench-console | 1.0.3 | Kingman | [bench-console](bench-console/README.md) |
 | 日夜自动模式 | 0.2.6 | 官方 | [auto-day-night](auto-day-night/README.md) |
 | SmartLight 灯光精灵 | 0.5.5 | 官方 | [smartlight-agl](smartlight-agl/README.md) |
-| CarLife 全屏 | 0.1.2 | 元宝 | [carlife-fullscreen](carlife-fullscreen/README.md) |
+| **CarPlay / CarLife 全屏 v6** | **v6** | **Cc + IDBOSS** | **[carplay-carlife-fullscreen-v6](carplay-carlife-fullscreen-v6/README.md)** |
+| CarLife 全屏（旧，已接替） | 0.1.2 | 元宝 | [carlife-fullscreen](carlife-fullscreen/README.md) |
 | CarLife 自动连接 | 0.1.1 | jackyyc | [carlife-autoconnect](carlife-autoconnect/README.md) |
 | 方向盘按键增强 | 1.0.0 | svw-skoda | [steering-key-enhance](steering-key-enhance/README.md) |
 | OK 触摸重置里程 | 0.1.0 | jackyyc | [ok-trip-reset](ok-trip-reset/README.md) |
 | 腾讯我的车定位弹窗修复 | 0.1.0 | AlieZ777 | [favw-tencent-mycar-fix](favw-tencent-mycar-fix/README.md) |
 
-只有 `blackbox` 是本项目自研、带源码和安装包。
-其余 9 个的目录里**只有说明，没有安装包**，包请到原作者仓库 [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases) 下载。
+只有 `blackbox` 与 `carplay-carlife-fullscreen-v6` 是本项目实车跑过、带完整安装说明的。
+v6 基础代码来自车友 **Cc**（`vw-id3-2995-carplay-fullscreen-v2.1`），已适配 ID.4 / 3001，
+逐处改动见其 `PATCHES.md`。
+
+其余目录里**只有说明，没有安装包**，包请到原作者仓库 [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases) 下载。
 
 ## 装插件通用三步
 
@@ -37,7 +41,7 @@ idboss start <id>       # 手动拉起，看 20 秒内能不能起
 
 - **重启后界面变回原厂**：这类插件是运行时注入 HMI，停止插件或重启车机就恢复，属于设计如此，不是丢；重新 `idboss start` 就回来。
 - **装了没任何反应**：大概率缺前置（BetterMEB 本体、热点、蓝牙、QNX 桥接），框架重试 3 次（5/15/30 秒）后放弃，日志里写得很清楚。
-- **开机不自动回来**：官方插件默认关自启，得 `idboss on <id>` 才会开机拉。
+- **开机不自动回来**：官方插件默认关自启，得 `idboss on <id>` 才会拉。
 
 ## 原则
 
