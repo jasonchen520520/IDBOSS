@@ -175,6 +175,35 @@ scp -i $env:USERPROFILE\.ssh\id4_ed25519 -r .\某个目录 root@10.173.189.1:/da
 
 ---
 
+## 8.5 开机自启钩子 `hook.sh`（改前必备份）
+
+车机开机被拉起的自启脚本在 **`/data/lge/wlan/hook.sh`**。它负责：后台 SSH（`--serve`）、Android ADB 通道（`--adb`）、SmartLight / CFS 灯效与手势兜底。仓库里存了一份我们车上的基线副本：[`../scripts/hook.sh`](../scripts/hook.sh)。里面的网段 `10.173.189.0/24`、`ANDROID_IP=192.168.0.99`、ADB 端口按自己车改，别照抄。
+
+**改任何自启项之前，先备份：**
+
+```sh
+cp /data/lge/wlan/hook.sh /data/lge/wlan/hook.sh.bak
+```
+
+装带守护的插件前，先清掉旧的手动自启，否则新旧两个进程对同一次动作各发一次指令（例：来电接通后立刻被挂断）：
+
+```sh
+# 方向盘增强（steering-key-enhance）：删旧守护
+systemctl disable --now ptt-phone-daemon.service ok-media-daemon.service 2>/dev/null
+rm -f /etc/systemd/system/ptt-phone-daemon.service /etc/systemd/system/ok-media-daemon.service
+systemctl daemon-reload
+# 并从 hook.sh 里删掉启动这两个守护的两行
+```
+
+```sh
+# CarLife 自动连接（carlife-autoconnect）从 hook 切到 BetterMEB 托管：
+# 备份后，从 hook.sh 里删掉调用 carlife-boot.sh 的四行，并停旧 service
+```
+
+**铁律：hook.sh 里每一行调用都要后台执行（`&`），绝不能阻塞或改变脚本退出码。** 它上游的 `wlanmgr.service` 失败就 `FailureAction=reboot-immediate`，写错直接进重启循环，只能 USB 键盘进控制台救。改完先 `sh -n /data/lge/wlan/hook.sh` 查语法，再 `reboot` 验证入口能回来。
+
+---
+
 ## 9. 坑表（我们实际踩到的）
 
 | 现象 | 原因 | 怎么处理 |

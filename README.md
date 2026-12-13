@@ -2,7 +2,7 @@
 
 面向 **ID.3 / ID.4 X / ID.4 CROZZ**（2021–2023，ICAS3 车机，SW 2978 / 2995 / 3001）的插件、脚本与实跑记录。
 
-本仓库只放**脚本、配置和文档**，不含固件、厂商二进制、车辆数据，也不含任何第三方安装包。
+本仓库放**脚本、配置、文档**，以及第三方插件安装包的**离线镜像**（`packages/`，版权归原作者）；不含固件、厂商二进制、车辆数据。
 
 > **刷机有风险，出问题自负。** 改的是原厂车机，装坏了可能变砖、可能被拒保。详见 [DISCLAIMER.md](DISCLAIMER.md)。仅供个人学习交流，禁止商业用途。
 
@@ -107,10 +107,11 @@
 | [favw-tencent-mycar-fix](plugins/favw-tencent-mycar-fix/README.md) | ❌ 未验证 | 第三方 AlieZ777 | 修微信发地点后车机不弹窗 |
 | [gaode-location-fix](plugins/gaode-location-fix/README.md) | ❌ 未验证 | 自研 | 高德定位漂移修正（思路版） |
 | [bench-console](plugins/bench-console/README.md) | ❌ 未验证 | 第三方 Kingman | 应用网格里加终端入口 |
+| [nsport-studio](plugins/nsport-studio/README.md) | ❌ 未验证 | 第三方 兔 | N-SPORT 电子声浪（3001 音频未验） |
 | [recon](plugins/recon/README.md) | ❌ 未验证 | 自研 | 一次抓全车机环境 |
 | [blackbox](plugins/blackbox/README.md) | ❌ 未验证 | 自研 | 每 5 分钟写状态日志 |
 
-第三方插件的安装包**不在本仓库**，去原作者仓库 Releases 下载。这里只有说明与索引。
+第三方插件安装包在 [`packages/`](packages/README.md) 做离线镜像留存（附 SHA-256 校验，版权归原作者）；能上网时建议优先去原作者仓库 Releases 取最新版。各插件说明、前置、避坑、回退见对应目录 README。
 
 ---
 

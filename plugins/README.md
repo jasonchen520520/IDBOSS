@@ -10,20 +10,21 @@
 | SmartLight 灯光精灵 | 0.5.5 | 官方 | [smartlight-agl](smartlight-agl/README.md) |
 | **CarPlay / CarLife 全屏 v6** | **v6** | **Cc + IDBOSS** | **[carplay-carlife-fullscreen-v6](carplay-carlife-fullscreen-v6/README.md)** |
 | CarLife 全屏（旧，已接替） | 0.1.2 | 元宝 | [carlife-fullscreen](carlife-fullscreen/README.md) |
-| CarLife 自动连接 | 0.1.1 | jackyyc | [carlife-autoconnect](carlife-autoconnect/README.md) |
-| 方向盘按键增强 | 1.0.0 | svw-skoda | [steering-key-enhance](steering-key-enhance/README.md) |
+| CarLife 自动连接 | 0.1.2 | jackyyc | [carlife-autoconnect](carlife-autoconnect/README.md) |
+| 方向盘按键增强 | 1.0.1 | svw-skoda | [steering-key-enhance](steering-key-enhance/README.md) |
 | OK 触摸重置里程 | 0.1.0 | jackyyc | [ok-trip-reset](ok-trip-reset/README.md) |
+| N-SPORT 电子声浪 | 1.0.6 | 兔 | [nsport-studio](nsport-studio/README.md) |
 | 腾讯我的车定位弹窗修复 | 0.1.0 | AlieZ777 | [favw-tencent-mycar-fix](favw-tencent-mycar-fix/README.md) |
 
 只有 `blackbox` 与 `carplay-carlife-fullscreen-v6` 是本项目实车跑过、带完整安装说明的。
 v6 基础代码来自车友 **Cc**（`vw-id3-2995-carplay-fullscreen-v2.1`），已适配 ID.4 / 3001，
 逐处改动见其 `PATCHES.md`。
 
-其余目录里**只有说明，没有安装包**，包请到原作者仓库 [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases) 下载。
+第三方安装包在根目录 [`../packages/`](../packages/README.md) 离线镜像留存（附校验值，版权归原作者）；也可去原作者仓库 [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases) 取最新版。
 
 ## 装插件通用三步
 
-1. 到上面 Releases 找到对应插件的最新包，下到手机或电脑；
+1. 到 [`../packages/`](../packages/README.md) 或原作者 Releases 找到对应插件的包，下到手机或电脑；
 2. 车机商店（`http://<车机IP>:8091`）点「上传并安装」；
 3. 先别开自启，验完再 `idboss on <id>`。
 
