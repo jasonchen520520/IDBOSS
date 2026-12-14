@@ -3,7 +3,7 @@
 > 车友收紧出来的「网关补丁 + 应用联网白名单管理」单文件夹精简版，本仓只做镜像与说明。
 > **没有在我们这台车上完整验证过，风险自担。** 它直接改联网栈，改错会把自己锁在外面。
 
-下载：[`../../packages/vw-http-3001-net-suite.tar.gz`](../../packages/vw-http-3001-net-suite.tar.gz)（2.7 MB，sha256 `aa48ad41e6ac217c85816993b757624d36b8342345c1781e1c07e9fe94392a8c`）
+下载：[`../../packages/vw-http-3001-net-suite.tar.gz`](../../packages/vw-http-3001-net-suite.tar.gz)（2.7 MB，sha256 `bf626cd97b3d742714afa9beeed23aa3b0195aa4c91a62777f9124acbbd0a789`）
 
 ## 这东西解决什么
 
@@ -26,6 +26,34 @@
 | `targets.tsv` | 3001 原厂基线（锁 input_sha）与差量映射 |
 | `resolv.conf` | 网关专用 DNS 配置 |
 | `payload/` | 57 字节级差量碎片 |
+| `boot-hook/hook.sh` | **前置：开机自启钩子**（SSH + ADB 持久化），联网补丁靠它挂自启 |
+
+## 前置：先把 hook.sh 放好
+
+`deploy.sh` 安装完会自动去找 hook 文件往里插一行自启，查找顺序：
+
+```
+/data/lge/wlan/hook.sh
+/home/lge/wlan/hook.sh
+/lge/app_rw/wlan/hook.sh
+/lge/app_rw/ssh/boot-hook.sh
+```
+
+**四个都找不到它只 warn 不 fail**——补丁照样装上、当次能用，但**重启后自启就没了**。所以先放 hook.sh：
+
+```sh
+# 包内自带 boot-hook/hook.sh，传到车机
+scp vw-http-3001/boot-hook/hook.sh root@<车机IP>:/data/lge/wlan/hook.sh
+chmod +x /data/lge/wlan/hook.sh
+```
+
+这个 `hook.sh` 是**开机钩子 + 持久化 SSH/ADB** 三合一（自己实现，见 [持久化-自研说明](../../docs/持久化-自研说明.md)），内容是：
+
+- 开机插 iptables 放行、起 4445 裸 shell、拉起 `sshd-persistent.service`；
+- `--serve` 起 SSH（复用固件 sshd 密钥，端口 22）；
+- `--adb` 打通 AGL ↔ Android 5555，电脑端 `adb connect 10.173.189.1:5555`。
+
+> 已经有能用的 hook.sh 就别覆盖，直接 `sh deploy.sh` 让它往你现有的钩子里插。找不到钩子路径时手动指定：`sh deploy.sh hook-add /你的/hook路径`。
 
 ## 装法
 

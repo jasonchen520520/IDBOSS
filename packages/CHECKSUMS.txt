@@ -16,4 +16,4 @@ d3d75687c09f140ee8ae3126bd19c5629cb78e9da192cb4df79bb550d751392f  carplay-carlif
 fde0755a74dacba97c5941ccf39d0a26f22c785e0ac30607749e4f51da94ee1f  recon-0.1.0.tar.gz
 c77ec4eb162d10bdef666138ba0d112bbd6d7f0434906113189b4745c2c2cf0e  smartlight-agl-0.5.5.tar.gz
 86eb53dc7e899eac17d36a39d67b6056fed7df9f7cf37cf5281783bd111c44f0  steering-key-enhance-1.0.1.tar.gz
-aa48ad41e6ac217c85816993b757624d36b8342345c1781e1c07e9fe94392a8c  vw-http-3001-net-suite.tar.gz
+bf626cd97b3d742714afa9beeed23aa3b0195aa4c91a62777f9124acbbd0a789  vw-http-3001-net-suite.tar.gz

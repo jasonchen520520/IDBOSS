@@ -20,7 +20,7 @@
 
 | 文件 | 插件 | 版本 | 大小 | 支持固件 | 状态 | SHA-256 |
 |---|---|---|---|---|---|---|
-| [vw-http-3001-net-suite.tar.gz](vw-http-3001-net-suite.tar.gz) | 3001 联网补丁 + 应用白名单管理（含中控屏管理 APK） | 1.0 | 2.7 MB | **仅 3001**（锁原厂 input_sha） | ❌ 本仓未完整验证 | `aa48ad41…2a8c` |
+| [vw-http-3001-net-suite.tar.gz](vw-http-3001-net-suite.tar.gz) | 3001 联网补丁 + 应用白名单管理（含中控屏管理 APK） | 1.0 | 2.79 MB | **仅 3001**（锁原厂 input_sha） | ❌ 本仓未完整验证 | `bf626cd9…a789` |
 
 装法与回退见 [`plugins/vw-http-3001-net-suite/`](../plugins/vw-http-3001-net-suite/README.md)。**它直接改联网栈，改错会断网且 SSH 进不去，去 4S 前先 `sh deploy.sh rollback`。**
 

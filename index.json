@@ -46,6 +46,7 @@
       "prereq": [
         "仅 3001 固件（targets.tsv 锁原厂 input_sha）",
         "SSH 已通",
+        "先放好 /data/lge/wlan/hook.sh 才能自启（包内 boot-hook/ 自带）",
         "有 U 盘+键盘后备"
       ],
       "risk": [
@@ -55,8 +56,8 @@
         "本仓未完整实车验证"
       ],
       "file_url": "packages/vw-http-3001-net-suite.tar.gz",
-      "sha256": "aa48ad41e6ac217c85816993b757624d36b8342345c1781e1c07e9fe94392a8c",
-      "size_bytes": 2786512,
+      "sha256": "bf626cd97b3d742714afa9beeed23aa3b0195aa4c91a62777f9124acbbd0a789",
+      "size_bytes": 2789561,
       "docs": "plugins/vw-http-3001-net-suite/README.md",
       "download_count": 0,
       "install_count": 0
