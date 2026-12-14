@@ -16,6 +16,12 @@
 | [ok-trip-reset-0.1.0.tar.gz](ok-trip-reset-0.1.0.tar.gz) | OK 触摸重置里程 | 0.1.0 | 3.8 MB | 2995（ID.6 X） | ❌ 未验 | `6de1be31…6ddb` |
 | [nsport-studio-1.0.6.tar.gz](nsport-studio-1.0.6.tar.gz) | N-SPORT 电子声浪 | 1.0.6 | 6.75 MB | 2961/2995/3001 | ❌ 3001 音频未验 | `6e1cbfe2…af7bd` |
 
+### 手机端 APK（非车机包）
+
+| 文件 | 应用 | 版本 | 大小 | 适用 | 状态 | SHA-256 |
+|---|---|---|---|---|---|---|
+| [hypercar/](hypercar/README.md) | HyperCar（手机端无线 CarPlay，OPPO/真我 Car+） | 0.1.0.692（最新） | 12.65 MB | Android12+ / arm64，车机需支持无线 CarPlay | ⚠️ 本车 3001 未实车验证 | `a3268024…8953a` |
+
 完整校验值见各插件 README，或在本机核对：
 
 ```sh

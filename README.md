@@ -53,6 +53,7 @@
 - `carlife-res` —— 探测与修改 CarLife 投屏分辨率，带回滚
 - `carlife-autoconnect` —— 手机发起无线 CarLife 后自动连
 - [无线 CarLife 连接](docs/无线CarLife.md) —— 原厂功能，车机开热点零成本无线（不用盒子）；CarPlay/HiCar 纯软件做不到，别踩坑
+- [HyperCar 手机端无线 CarPlay（OPPO/真我 Car+）](docs/hypercar/README.md) —— 安卓手机 App 走无线 CarPlay 通道；本车 3001 未实车验证，步骤+截图+APK 镜像见内
 
 **灯效 / 操作**
 
