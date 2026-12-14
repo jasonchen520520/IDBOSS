@@ -28,9 +28,15 @@
 
 ## 联网问题（网关 / 白名单）
 
-**本仓库不提供网关补丁和白名单补丁，也不做这类分发。**
+**这里给一套车友收紧出来的 3001 联网补丁，但不是我们实车验证的，风险自担。**
 
-车机对应用联网有白名单约束，改法各代差异大、且直接动联网栈，出错会把自己锁在外面。这部分我们没做成，不放上来充数。
+内容是「网关补丁 + 应用联网白名单管理器」单文件夹精简版，含一键安装、状态查询、换 DNS、一键回滚。用法与回退见 [plugins/vw-http-3001-net-suite](plugins/vw-http-3001-net-suite/README.md)，包在 [`packages/vw-http-3001-net-suite.tar.gz`](packages/vw-http-3001-net-suite.tar.gz)。
+
+**上车前必须知道的四件事：**
+1. 它**直接改联网栈**（网关二进制 + 白名单拦截层），改错会把自己锁在外面、连不上网也连不进 SSH；
+2. 只对 **3001 固件**的原厂基线做过差量校验（`targets.tsv` 里锁死 input_sha），**其他固件千万别装**；
+3. 装完先把 `sh deploy.sh status` 跑通、确认能上网，**再动别的**；去 4S 维保前先 `sh deploy.sh rollback`；
+4. 我们**没在这台车上完整验过全流程**，所以标「未验证」，出事不兜底。
 
 ---
 
@@ -178,7 +184,7 @@ Plugins, scripts and field notes for ID.3 / ID.4 X / ID.4 CROZZ (2021–2023, IC
 - **Scope**: scripts, configs and docs only — no firmware, no vendor binaries, no vehicle data, no third-party packages.
 - **Platform**: MEB Gen1 / ICAS3 / Exynos Auto V9; QNX + AGL + Android guests under a hypervisor. What we SSH into is the AGL layer (Java HMI, CarLife service).
 - **Status marks**: ✅ verified on our own car · ⚠️ installed, not item-by-item verified · ❌ design/notes only, never run in a car.
-- **Not provided**: gateway patches, whitelist patches — we didn't get these working, so they are not published here.
+- **Networking (gateway + app whitelist)**: a community-trimmed 3001 patch is mirrored at [`packages/vw-http-3001-net-suite.tar.gz`](packages/vw-http-3001-net-suite.tar.gz). It rewrites the networking stack (gateway binary + whitelist interception) and is **not verified on our car** — wrong build can lock you out of both internet and SSH. 3001 firmware only, rollback via `sh deploy.sh rollback`.
 - **Verified procedure**: [U-disk + keyboard + SSH](docs/实跑记录-U盘键盘笔记本SSH.md) — the only flow we actually ran end to end on a 3001-firmware ID.4 CROZZ.
 - **Persistence (our own implementation)**: injecting one call into the vendor's `/lge/app_rw/wlan/wlan_startup.sh`, elevated via `busybox.suid`, reusing the vendor sshd on port 22 — no masked socket, no self-created systemd unit. See [docs/持久化-自研说明.md](docs/持久化-自研说明.md).
 - **Community**: <https://jasonchen520520.github.io/IDBOSS/qr.html> — permanent URL, the WeChat QR image inside is rotated every 7 days.

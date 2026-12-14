@@ -16,7 +16,15 @@
 
 说明与逐处改动见 [`plugins/carplay-carlife-fullscreen-v6/`](../plugins/carplay-carlife-fullscreen-v6/README.md)。包内 `carplay-fs/` 对应车机 `/vw/carplay-fs/`。
 
-## 二、第三方插件（原作者发布，本仓镜像）
+## 二、联网（网关 + 应用白名单）
+
+| 文件 | 插件 | 版本 | 大小 | 支持固件 | 状态 | SHA-256 |
+|---|---|---|---|---|---|---|
+| [vw-http-3001-net-suite.tar.gz](vw-http-3001-net-suite.tar.gz) | 3001 联网补丁 + 应用白名单管理（含中控屏管理 APK） | 1.0 | 2.7 MB | **仅 3001**（锁原厂 input_sha） | ❌ 本仓未完整验证 | `aa48ad41…2a8c` |
+
+装法与回退见 [`plugins/vw-http-3001-net-suite/`](../plugins/vw-http-3001-net-suite/README.md)。**它直接改联网栈，改错会断网且 SSH 进不去，去 4S 前先 `sh deploy.sh rollback`。**
+
+## 三、第三方插件（原作者发布，本仓镜像）
 
 | 文件 | 插件 | 版本 | 大小 | 支持固件 | 状态 | SHA-256 |
 |---|---|---|---|---|---|---|
@@ -28,7 +36,7 @@
 | [steering-key-enhance-1.0.1.tar.gz](steering-key-enhance-1.0.1.tar.gz) | 方向盘按键增强 | 1.0.1 | 12 KB | 2995（ID.3） | ❌ 未验 | `86eb53dc…44f0` |
 | [bench-console-1.0.3.tar.gz](bench-console-1.0.3.tar.gz) | 控制台 | 1.0.3 | 28 KB | 仅 3001 | ❌ 未验 | `bb9a7bc4…8388` |
 
-## 三、自研插件
+## 四、自研插件
 
 | 文件 | 插件 | 版本 | 大小 | 说明 | 状态 | SHA-256 |
 |---|---|---|---|---|---|---|
@@ -43,13 +51,13 @@
 | [blackbox-1.0.1.tar.gz](blackbox-1.0.1.tar.gz) | 每 5 分钟写状态日志 | 1.0.1 | 4 KB | 长期观测用 | ❌ 未验证 | `8b1100c1…fd98` |
 | [carplay-fullscreen-0.1.0.tar.gz](carplay-fullscreen-0.1.0.tar.gz) | CarPlay 全屏（元宝结构壳） | 0.1.0 | 4 KB | 旧条目，正式请用第一栏 2.2 | ❌ 已被 2.2 接替 | `6cd47261…5b2d` |
 
-## 四、手机端 APK
+## 五、手机端 APK
 
 | 文件 | 应用 | 版本 | 大小 | 适用 | 状态 |
 |---|---|---|---|---|---|
 | [hypercar/](hypercar/README.md) | HyperCar（安卓手机走无线 CarPlay） | 0.1.0.692（最新，共 7 版） | 12.65 MB | Android 12+ / arm64，车机需支持无线 CarPlay | ⚠️ 本车 3001 未实车验证 |
 
-## 五、没有安装包的条目（说明原因）
+## 六、没有安装包的条目（说明原因）
 
 | 插件 | 原因 |
 |---|---|
