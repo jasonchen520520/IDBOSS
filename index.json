@@ -41,12 +41,12 @@
       "status": "unverified",
       "runtime": "idboss",
       "min_fw": "3001",
-      "function": "网关差量补丁 + 白名单拦截层 + 中控屏管理 APK，让受白名单限制的 App 能联网；带一键回滚。包内 boot-hook/hook.sh 是开机自启与 SSH/ADB 后路，比补丁本身更关键。",
+      "function": "网关差量补丁 + 白名单拦截层 + 中控屏管理 APK，让受白名单限制的 App 能联网；带一键回滚。包内 boot-hook/hook.sh 是打开 Android ADB(5555) 的钥匙，没它装不了管理 APK。",
       "guide": "见 plugins/vw-http-3001-net-suite/README.md：整包传到 /lge/app_rw/3001，sh deploy.sh 部署，sh deploy.sh status 查状态，sh deploy.sh rollback 还原。",
       "prereq": [
         "仅 3001 固件（targets.tsv 锁原厂 input_sha）",
         "SSH 已通",
-        "★ 先放好 /data/lge/wlan/hook.sh（包内 boot-hook/ 自带）——它是全车唯一重启后还在的入口，也是补丁自启与 ADB 装 APK 的唯一通道",
+        "★ 先放好 /data/lge/wlan/hook.sh（包内 boot-hook/ 自带）——开机后仍在的唯一入口，且 ADB 5555 通道就是它打通的，没它 adb install 直接失败",
         "有 U 盘+键盘后备"
       ],
       "risk": [

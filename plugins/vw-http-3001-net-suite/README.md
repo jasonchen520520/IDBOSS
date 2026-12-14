@@ -44,7 +44,7 @@
 | `payload/` | 57 字节级差量碎片 |
 | `boot-hook/hook.sh` | **前置：开机自启钩子**（SSH + ADB 持久化），联网补丁靠它挂自启 |
 
-## 前置：先把 hook.sh 放好
+## 前置：先把 hook.sh 放好——**它才是打开 ADB 的那把钥匙**
 
 `deploy.sh` 安装完会自动去找 hook 文件往里插一行自启，查找顺序：
 
@@ -63,13 +63,42 @@ scp vw-http-3001/boot-hook/hook.sh root@<车机IP>:/data/lge/wlan/hook.sh
 chmod +x /data/lge/wlan/hook.sh
 ```
 
-这个 `hook.sh` 是**开机钩子 + 持久化 SSH/ADB** 三合一（自己实现，见 [持久化-自研说明](../../docs/持久化-自研说明.md)），内容是：
+### ADB 不是车机自带的，是这个 hook 现打通的
 
-- 开机插 iptables 放行、起 4445 裸 shell、拉起 `sshd-persistent.service`；
-- `--serve` 起 SSH（复用固件 sshd 密钥，端口 22）；
-- `--adb` 打通 AGL ↔ Android 5555，电脑端 `adb connect 10.173.189.1:5555`。
+车机 Android 那一侧默认被**隔离链**关死，AGL 这边根本连不进去。`hook.sh --adb` 做四件事把路打通：
+
+| 步骤 | 动作 | 少了会怎样 |
+|---|---|---|
+| 1 | 等 `ANDROID_ISOLATION_OUT_FILTER` / `IN_FILTER` 两条隔离链就绪（最多 120 秒） | 链不存在直接返回失败：`隔离链不存在，网络服务可能没起来` |
+| 2 | `-I ANDROID_ISOLATION_OUT_FILTER` 放行 → Android `:5555` 出站 | AGL 发不出去，连不上安卓 |
+| 3 | `-I ANDROID_ISOLATION_IN_FILTER` 放行 `192.168.0.99` 回程 | 安卓回不来，握手卡死 |
+| 4 | `-I INPUT` 放行电脑 → 车机 `:5555`，再起 `socat` 守护 | 电脑连不上，`adb` 一直 offline |
+
+那个 `socat` 守护是**自愈**的：`keepidle=5,keepintvl=2,keepcnt=2`，**5 秒**感知断线，断了立刻重连，不用人管。
+
+**所以在电脑上装白名单 App，靠的就是这条通道：**
+
+```sh
+adb connect 10.173.189.1:5555
+adb install -r vw-http-3001/ivi-whitelist-manager-1.1.0.apk
+```
+
+### 三步依赖链，顺序不能反
+
+```
+hook.sh 放好  →  ADB 5555 通  →  adb install 管理 APK  →  中控屏勾名单
+     ↑ 没有这一步，后面全断
+```
+
+**hook.sh 没放好 = 没有 ADB = 管理 App 装不进去 = 白名单勾不了 = 补丁装了也管不了谁。**
+
+### hook.sh 里面到底有什么
 
 > 已经有能用的 hook.sh 就别覆盖，直接 `sh deploy.sh` 让它往你现有的钩子里插。找不到钩子路径时手动指定：`sh deploy.sh hook-add /你的/hook路径`。
+
+- **开机钩子**：插 iptables 放行、起 `4445` 裸 shell、拉起 `sshd-persistent.service`；
+- **`--serve`**：起 SSH，复用固件 sshd 密钥，端口 22，且**顺手把 ADB 通道拉起来**（`run_adb &` 异步跑，不拖慢 SSH 就绪）；
+- **`--adb`**：就是上面那四步，打通 AGL ↔ Android `5555`。
 
 ## 装法
 
