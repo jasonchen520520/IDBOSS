@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repo": "jasonchen520520/IDBOSS",
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "note": "IDBoss 市场清单。file_url 为相对仓库根的路径，车机端拼 raw base 下载。download_count/install_count 由统计服务按设备去重累加，静态初始为 0。",
   "plugins": [
     {
@@ -287,6 +287,33 @@
       "sha256": "6e1cbfe263412af674077edf2cb96d11e35b2aaddb8ef365a60e056008faf7bd",
       "size_bytes": 6753965,
       "docs": "plugins/nsport-studio/README.md",
+      "download_count": 0,
+      "install_count": 0
+    },
+    {
+      "id": "carlife-fullscreen",
+      "name": "CarLife 全屏（元宝上游 0.1.2）",
+      "version": "0.1.2",
+      "author": {
+        "name": "AGL-Apps-Public / 元宝"
+      },
+      "status": "verified",
+      "runtime": "idboss",
+      "min_fw": "3001",
+      "function": "官方上游 CarLife 窗口铺满中控；只做 CarLife、未改字节码，手动 run.sh 拉起，不依赖 BetterMEB。",
+      "guide": "见 plugins/carlife-fullscreen/README.md：解到 /data/carlife-fs，PLUGIN_DIR 拉起，可挂 hmiroot.sh 自启。",
+      "prereq": [
+        "ID.4 CROZZ / 3001 / HCN1.1.153",
+        "SSH 已通"
+      ],
+      "risk": [
+        "只 3001 验证",
+        "只认 CarLife，CarPlay 全屏用 v6"
+      ],
+      "file_url": null,
+      "sha256": null,
+      "size_bytes": null,
+      "docs": "plugins/carlife-fullscreen/README.md",
       "download_count": 0,
       "install_count": 0
     },

@@ -1,11 +1,38 @@
-# CarLife 全屏 — 已被 v6 接替
+# CarLife 全屏（元宝官方上游 0.1.2）
 
-本条目（只有说明，无安装包）已由
-**[`plugins/carplay-carlife-fullscreen-v6`](../carplay-carlife-fullscreen-v6/README.md)** 接替。
+来源：`vw-id-headunit-lab/AGL-Apps-Public` 标签 `carlife-fullscreen-v0.1.2`，
+只做一件事：手机连 CarLife 后把投屏窗口铺满中控屏。
 
-v6 是实车版：底层来自车友 **Cc** 的 `vw-id3-2995-carplay-fullscreen-v2.1`，
-已适配 ID.4 CROZZ / 3001 / HCN1.1.153，修了投屏中持续卡顿、退出后 2–3 秒不跟手、
-App-Connect 选择页左边被侧栏压 55 px、周期性强制重排四处问题。
-完整安装与回退步骤见 v6 目录 `README.md`，逐处代码改动见 `PATCHES.md`。
+## 和 v6（CarPlay/CarLife 全屏 V2.2）怎么选
 
-旧说明不再维护，需要时从提交历史取回。
+| | 元宝 0.1.2（本条） | v6 / V2.2 |
+|---|---|---|
+| 管什么 | 只 CarLife | CarPlay + CarLife 一套 |
+| 来源 | 官方上游源码，未改字节码 | Cc v2.1 底 + 我方实车适配 |
+| 拉起方式 | 手动 `run.sh`（不依赖 BetterMEB） | 手动 watch.sh |
+| 实车 | 3001 已上车验证 attach 成功 | 3001 实车铺满验证 |
+
+只用 CarLife、想要上游原版，选本条；要 CarPlay 也全屏，用 v6。
+
+## 手动安装（SSH，无需 BetterMEB）
+
+1. 把包解到 `/data/carlife-fs/`：`run.sh`、`lifecycle.sh`、`manifest.json`、`cleanup.sh`、`payload/attach-loader.jar`、`payload/carlife-agent.jar`。
+2. 拉起：
+   ```sh
+   PLUGIN_DIR=/data/carlife-fs nohup setsid sh /data/carlife-fs/run.sh </dev/null >/dev/null 2>&1 &
+   ```
+3. 看 `/tmp/carlife-fullscreen/ready` 出现 `READY`、`agent.status` 为 `monitor=started` 即挂上。
+4. 开机自启：在 `/vw/hmiroot.sh` 的 `/vw/hmi/runHMI.sh` 前插一段，开机先 `pkill -f /data/carlife-fs/run.sh` 再按第 2 步拉起；备份 `hmiroot.sh.bak-cfl`。
+
+## 回退
+
+```sh
+pkill -f /data/carlife-fs/run.sh
+rm -rf /data/carlife-fs
+# 删 /vw/hmiroot.sh 里 carlife-fs-hook 段，或从 hmiroot.sh.bak-cfl 还原
+```
+
+## 说明
+
+- 官方 manifest 写的 `min_bettermeb_version: 3.2.6` 只是商店上架要求；`run.sh` 本身不调 BetterMEB，手动给 `PLUGIN_DIR` 就能跑。
+- 只认 CarLife 窗口，不影响 CarPlay、不碰原厂布局。
