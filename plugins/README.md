@@ -15,6 +15,7 @@
 | OK 触摸重置里程 | 0.1.0 | jackyyc | [ok-trip-reset](ok-trip-reset/README.md) |
 | N-SPORT 电子声浪 | 1.0.6 | 兔 | [nsport-studio](nsport-studio/README.md) |
 | 腾讯我的车定位弹窗修复 | 0.1.0 | AlieZ777 | [favw-tencent-mycar-fix](favw-tencent-mycar-fix/README.md) |
+| 红绿灯倒计时投射（手动三件套，未实车验收） | 2.2.7 | jackyyc | [traffic-countdown](traffic-countdown/README.md) |
 
 只有 `blackbox` 与 `carplay-carlife-fullscreen-v6` 是本项目实车跑过、带完整安装说明的。
 v6 基础代码来自车友 **Cc**（`vw-id3-2995-carplay-fullscreen-v2.1`），已适配 ID.4 / 3001，
