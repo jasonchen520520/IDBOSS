@@ -342,6 +342,122 @@
       "docs": "plugins/favw-tencent-mycar-fix/README.md",
       "download_count": 0,
       "install_count": 0
+    },
+    {
+      "id": "vw-id-lamp-panel",
+      "name": "灯光/车况 Web 控制台（lamp-panel）",
+      "version": "0.1.0",
+      "author": {
+        "name": "copyleft-1（搬运 IDBOSS）"
+      },
+      "status": "unverified",
+      "runtime": "idboss",
+      "min_fw": "3001",
+      "function": "车机本地 Go 静态 Web 控制台 + PWA：电量/充电功率/续航/里程/方位卡片，极智灯光灯带亮度与超速门槛，白框修复扫描周期，功能插件开关与全部暂停；MD3/玻璃双主题深浅色。",
+      "guide": "源码在 plugins/vw-id-lamp-panel，功能说明见该目录 README.md；部署前按 functions.example.json 改车机实际命令，证书自备。",
+      "prereq": [
+        "车机已 root、SSH 已通",
+        "lamp-panel 本地服务监听 8080/8443",
+        "自备 arm64 编译环境"
+      ],
+      "risk": [
+        "未在 ID.4 CROZZ/3001 实车验证",
+        "接口与路径随车型固件不同，先备份核对",
+        "仅个人学习与自有车实验"
+      ],
+      "file_url": null,
+      "sha256": null,
+      "size_bytes": null,
+      "docs": "plugins/vw-id-lamp-panel/README.md",
+      "download_count": 0,
+      "install_count": 0
+    },
+    {
+      "id": "vw-id-carlife-white-border-fix",
+      "name": "CarLife 白圆角描边去除",
+      "version": "0.1.0",
+      "author": {
+        "name": "copyleft-1（搬运 IDBOSS）"
+      },
+      "status": "unverified",
+      "runtime": "idboss",
+      "min_fw": "3001",
+      "function": "去掉 CarLife 投屏外圈白色圆角描边。方案一运行时 JDK Attach 注入 border-fix.jar 把 Canvas.borderImageMode 置 -1，重启即恢复；方案二替换 viewhandler.jar 资源把 iconst_0 改 iconst_m1，治本但强依赖固件版本。带只读探针核对 widget。",
+      "guide": "源码在 plugins/vw-id-carlife-white-border-fix，先跑 scripts/probe.sh 核对 borderImage=1772、borderImageColor=0xffffffff、borderImageMode=0 再装；原理与验证见 references/。",
+      "prereq": [
+        "车机已 root、SSH 免密",
+        "探针字段与本车固件对得上",
+        "先备份"
+      ],
+      "risk": [
+        "仅 ID.3 软件 2976 实车验证，ID.4/3001 等未验证",
+        "方案二强依赖固件版本",
+        "最坏 HMI 异常，重启车机即恢复，不会变砖"
+      ],
+      "file_url": null,
+      "sha256": null,
+      "size_bytes": null,
+      "docs": "plugins/vw-id-carlife-white-border-fix/README.md",
+      "download_count": 0,
+      "install_count": 0
+    },
+    {
+      "id": "vw-id-vwhub",
+      "name": "VW HUB 插件框架 + 原生车机页面",
+      "version": "0.1.0",
+      "author": {
+        "name": "copyleft-1（搬运 IDBOSS）"
+      },
+      "status": "unverified",
+      "runtime": "idboss",
+      "min_fw": "3001",
+      "function": "Java agent 注入 HMI，在应用网格注册 VW HUB 原生入口页面，作为 lamp-panel 网页服务客户端展示车况、灯光设置、插件开关；本身不直读车机总线，服务不可达时空值演示不伪造。",
+      "guide": "源码在 plugins/vw-id-vwhub；对接 lamp-panel 的 /api/state、/api/toggle、/api/charging、/api/vehicle、/api/brightness 等接口；编译自备 hmi.jar/osgi.jar。",
+      "prereq": [
+        "lamp-panel 已部署并监听 127.0.0.1:8080",
+        "自备对应车机版本 hmi.jar、osgi.jar",
+        "注入后需重启 HMI"
+      ],
+      "risk": [
+        "未在 ID.4 CROZZ/3001 实车验证",
+        "不直读总线，依赖上游 Web 服务",
+        "仅个人学习与自有车实验"
+      ],
+      "file_url": null,
+      "sha256": null,
+      "size_bytes": null,
+      "docs": "plugins/vw-id-vwhub/README.md",
+      "download_count": 0,
+      "install_count": 0
+    },
+    {
+      "id": "vw-id-dvr-panel",
+      "name": "行车记录仪面板（DVR）",
+      "version": "0.1.0",
+      "author": {
+        "name": "copyleft-1（搬运 IDBOSS）"
+      },
+      "status": "unverified",
+      "runtime": "idboss",
+      "min_fw": "3001",
+      "function": "行车记录仪车机预览回放：Go Web 端 8090 实时画面/文件列表/设置；HMI Java agent 原生页面连接记录仪热点、实时流预览、回放、照片与设置，适配盯盯拍 DDPAI mini3s。",
+      "guide": "源码在 plugins/vw-id-dvr-panel；替换记录仪热点 SSID/密码（或写 /data/dvr-panel-agent/dvr.conf）；编译自备 hmi.jar/osgi.jar。",
+      "prereq": [
+        "记录仪热点可连",
+        "自备对应车机版本 hmi.jar、osgi.jar",
+        "SSH 已通"
+      ],
+      "risk": [
+        "未在 ID.4 CROZZ/3001 实车验证",
+        "勿把真实热点密码提交回 Git",
+        "仅个人学习与自有车实验"
+      ],
+      "file_url": null,
+      "sha256": null,
+      "size_bytes": null,
+      "docs": "plugins/vw-id-dvr-panel/README.md",
+      "download_count": 0,
+      "install_count": 0
     }
   ]
 }

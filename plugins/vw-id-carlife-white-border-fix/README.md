@@ -1,0 +1,39 @@
+# vw-id-carlife-white-border-fix（CarLife 白圆角描边去除）
+
+## 这个插件干什么用
+
+去掉大众 MEB 车机（ID. 系列）CarLife 投屏画面外面那圈白色圆角描边。不改固件、不刷机、不动只读分区。
+
+## 两种方案（任选其一，不要同时启用）
+
+| 方案 | 做法 | 特点 |
+| --- | --- | --- |
+| 方案一（默认）运行时内存修改 | JDK Attach 注入 `border-fix.jar`，常驻把 `Canvas.borderImageMode` 置为 `-1` | 不写文件，重启即恢复，版本兼容性较好 |
+| 方案二 资源替换（治本） | 在 `viewhandler.jar` 的 `Cm_429C__0.class` 中把 `borderImageMode` 的 `iconst_0` 改成 `iconst_m1` | 不依赖常驻扫描，但强依赖固件版本，需自行备份部署 |
+
+## 目录与源码位置
+
+| 路径 | 内容 |
+| --- | --- |
+| `assets/agent/src/` | `AttachLoader.java`（注入加载器）、`BorderFix.java`（运行时改描边模式）、`BorderProbe.java`（只读探针） |
+| `assets/agent/*.jar` | 编译好的 `attach-loader.jar`、`border-fix.jar`、`probe-readonly.jar` |
+| `scripts/` | `install.sh` / `install_hook.sh` / `probe.sh` / `verify.sh` / `remove_hook.sh` / `uninstall.sh` |
+| `references/` | 资源替换原理、技术笔记、排障、验证记录 |
+| `ORIGINAL-README.md` | 上游原始说明（含实车验证机型、探针判定字段） |
+
+## 关键判定字段（探针只读，不写）
+
+跑 `scripts/probe.sh`，对上以下三项再装：`borderImage = 1772`、`borderImageColor = 0xffffffff`、`borderImageMode = 0`。对不上说明描边不是同一个 widget 画的，本方案不适用。
+
+## 上游溯源
+
+- 上游作者：`copyleft-1`
+- 上游仓库：https://github.com/copyleft-1/vw-id-carlife-white-border-fix
+- 语言：Java / Shell
+- 搬运到 IDBOSS：`jasonchen520520`，源码原样保留。
+
+## 状态与风险
+
+- **已实车验证**：大众 ID.3 · 车机软件 2976 · HMI `MIBHMI-STD-H48.6728.13` · 1365×700 中控；**ID.4 / ID.6 / Buzz 及 2978、2995、3001 等版本未验证**。
+- 两种方案都需要 root、SSH 免密；先备份、核对车型与软件版本。最坏情况 HMI 异常，重启车机即恢复原样，不会变砖。
+- 仅用于个人学习与自有车辆实验，风险自负（见 `DISCLAIMER.md`）。
