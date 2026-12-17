@@ -16,6 +16,10 @@
 | N-SPORT 电子声浪 | 1.0.6 | 兔 | [nsport-studio](nsport-studio/README.md) |
 | 腾讯我的车定位弹窗修复 | 0.1.0 | AlieZ777 | [favw-tencent-mycar-fix](favw-tencent-mycar-fix/README.md) |
 | 红绿灯倒计时投射（手动三件套，未实车验收） | 2.2.7 | jackyyc | [traffic-countdown](traffic-countdown/README.md) |
+| 灯光 / 车况 Web 控制台 | — | copyleft-1 | [vw-id-lamp-panel](vw-id-lamp-panel/README.md) |
+| CarLife 白圆角描边去除 | — | copyleft-1 | [vw-id-carlife-white-border-fix](vw-id-carlife-white-border-fix/README.md) |
+| VW HUB 插件框架 + 原生页面 | — | copyleft-1 | [vw-id-vwhub](vw-id-vwhub/README.md) |
+| 行车记录仪预览回放面板 | — | copyleft-1 | [vw-id-dvr-panel](vw-id-dvr-panel/README.md) |
 
 只有 `blackbox` 与 `carplay-carlife-fullscreen-v6` 是本项目实车跑过、带完整安装说明的。
 v6 基础代码来自车友 **Cc**（`vw-id3-2995-carplay-fullscreen-v2.1`），已适配 ID.4 / 3001，
