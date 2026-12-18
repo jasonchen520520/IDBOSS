@@ -6,6 +6,8 @@
 
 > **刷机有风险，出问题自负。** 改的是原厂车机，装坏了可能变砖、可能被拒保。详见 [DISCLAIMER.md](DISCLAIMER.md)。仅供个人学习交流，禁止商业用途。
 
+更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+
 ---
 
 ## 车型与项目入口
