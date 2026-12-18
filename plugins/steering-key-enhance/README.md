@@ -9,7 +9,7 @@
 
 - 下载：[`../../packages/steering-key-enhance-1.0.1.tar.gz`](../../packages/steering-key-enhance-1.0.1.tar.gz)
 - 版本：1.0.1　大小：10 KB
-- SHA-256：`86eb53dc7e899eac17d36a39d67b6056fed7df9f7cf37cf5281783bd111c44f0`
+- SHA-256：`9cb8eadb9163642d7ba8fe56ae7b671b1dc51f848ee0f5495484563e1666c915`
 - 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**：
   [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases)
 

@@ -9,7 +9,7 @@
 
 - 下载：[`../../packages/smartlight-agl-0.5.5.tar.gz`](../../packages/smartlight-agl-0.5.5.tar.gz)
 - 版本：0.5.5　大小：2.85 MB
-- SHA-256：`c77ec4eb162d10bdef666138ba0d112bbd6d7f0434906113189b4745c2c2cf0e`
+- SHA-256：`40367b21f8a8dbde868f26387ac086b7098ce692d8e9939c1b8688b8ed46567a`
 - 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**：
   [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases)
 

@@ -9,7 +9,7 @@
 
 - 下载：[`../../packages/bench-console-1.0.3.tar.gz`](../../packages/bench-console-1.0.3.tar.gz)
 - 版本：1.0.3　大小：25 KB
-- SHA-256：`bb9a7bc478bb302004ea7cd38ad0cac6e13bd7545544887b7e3bd5c264343838`
+- SHA-256：`1c91bb68daa2b452fa11fe2f9a6197e1d56738c888e9c876a166537139dc00b6`
 - 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**：
   上游 [xiabinbin1225-king/icas3-console](https://github.com/xiabinbin1225-king/icas3-console) /
   [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases)

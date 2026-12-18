@@ -9,7 +9,7 @@
 
 - 下载：[`../../packages/nsport-studio-1.0.6.tar.gz`](../../packages/nsport-studio-1.0.6.tar.gz)
 - 版本：1.0.6　大小：6.75 MB
-- SHA-256：`6e1cbfe263412af674077edf2cb96d11e35b2aaddb8ef365a60e056008faf7bd`
+- SHA-256：`ed5d9801c0aab281965959b73d84be70d54f127c4e60abb2221359e915daf13a`
 - 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**。
 
 ## 是什么
