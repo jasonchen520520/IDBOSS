@@ -196,7 +196,7 @@ systemctl daemon-reload
 ```
 
 ```sh
-# CarLife 自动连接（carlife-autoconnect）从 hook 切到 BetterMEB 托管：
+# CarLife 自动连接（carlife-autoconnect）从 hook 切到 IDBoss 托管（IDBoss 兼容官方插件包）：
 # 备份后，从 hook.sh 里删掉调用 carlife-boot.sh 的四行，并停旧 service
 ```
 

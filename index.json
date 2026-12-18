@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repo": "jasonchen520520/IDBOSS",
-  "updated": "2026-12-15",
+  "updated": "2026-12-18",
   "note": "IDBoss 市场清单。file_url 为相对仓库根的路径，车机端拼 raw base 下载。download_count/install_count 由统计服务按设备去重累加，静态初始为 0。",
   "plugins": [
     {
@@ -96,12 +96,12 @@
         "url": "https://github.com/vw-id-headunit-lab/icas3-agl-auto_day_night"
       },
       "status": "installed",
-      "runtime": "bettermeb",
+      "runtime": "idboss",
       "min_fw": "2995",
       "function": "跟随原厂日夜信号自动切主题，0.5 秒渐变、3 分钟冷却，可选手动日/夜/自动。",
-      "guide": "BetterMEB 本地上传 packages/auto-day-night-0.2.6.tar.gz → 启动 → 控制中心选日/夜/自动；默认关自启。",
+      "guide": "IDBoss 商店上传 packages/auto-day-night-0.2.6.tar.gz → 启动 → 控制中心选日/夜/自动；默认关自启。",
       "prereq": [
-        "BetterMEB 本体",
+        "车机已装 IDBoss（无需 BetterMEB）",
         "原厂 HMI 已加载",
         "首次启动前打开过原厂控制中心"
       ],
@@ -125,10 +125,10 @@
         "name": "白月秋见心 (NullYing)"
       },
       "status": "installed",
-      "runtime": "bettermeb",
+      "runtime": "idboss",
       "min_fw": "2995",
       "function": "导航转弯时 ID.Light 灯带按车速提前提醒方向。",
-      "guide": "BetterMEB 上传 packages/smartlight-agl-0.5.5.tar.gz → 开 ID.Light 导航提示 → 确认仪表显示转向箭头 → 启动。",
+      "guide": "IDBoss 商店上传 packages/smartlight-agl-0.5.5.tar.gz → 开 ID.Light 导航提示 → 确认仪表显示转向箭头 → 启动。",
       "prereq": [
         "车机开 ID.Light 导航提示",
         "仪表显示并更新转向箭头",
@@ -155,12 +155,12 @@
         "url": "https://github.com/xiabinbin1225-king/icas3-console"
       },
       "status": "unverified",
-      "runtime": "bettermeb",
+      "runtime": "idboss",
       "min_fw": "3001",
       "function": "应用网格加终端入口，USB 键盘在车机屏敲 shell 命令看回显。",
       "guide": "上传 packages/bench-console-1.0.3.tar.gz → 启动，最长等 5 分钟注入 → 应用网格出现控制台图标。",
       "prereq": [
-        "BetterMEB",
+        "车机已装 IDBoss（无需 BetterMEB）",
         "仅 3001/HCN1.1.153"
       ],
       "risk": [
@@ -183,7 +183,7 @@
         "name": "jackyyc"
       },
       "status": "unverified",
-      "runtime": "bettermeb",
+      "runtime": "idboss",
       "min_fw": "2995",
       "function": "手机发起无线 CarLife 后车机自动请求连接，不用手动点。",
       "guide": "上传 packages/carlife-autoconnect-0.1.2.tar.gz → 启动 → 手机发起，以日志『已 connected』为准。",
@@ -212,12 +212,12 @@
         "name": "svw-skoda"
       },
       "status": "unverified",
-      "runtime": "bettermeb",
+      "runtime": "idboss",
       "min_fw": "2995",
       "function": "语音键来电接听/挂断、空闲唤醒投屏语音；OK 键控 CarLife 播放暂停。",
       "guide": "先卸载旧手动守护 → 上传 packages/steering-key-enhance-1.0.1.tar.gz → 启动即生效。",
       "prereq": [
-        "BetterMEB",
+        "车机已装 IDBoss（无需 BetterMEB）",
         "2995（ID.3 验过）",
         "先清旧 ptt/ok 守护"
       ],
@@ -241,7 +241,7 @@
         "name": "jackyyc"
       },
       "status": "unverified",
-      "runtime": "bettermeb",
+      "runtime": "idboss",
       "min_fw": "2995",
       "function": "P 挡轻触 OK 约 2 秒抬手，清零『自启动起』或『累计』里程。",
       "guide": "上传 packages/ok-trip-reset-0.1.0.tar.gz → 启动 → P 挡轻触 OK 清零。",
@@ -270,7 +270,7 @@
         "name": "兔"
       },
       "status": "unverified",
-      "runtime": "bettermeb",
+      "runtime": "idboss",
       "min_fw": "2961",
       "function": "电子声浪：音色/驾驶风格/音量/时长可调，虚拟转速挡位显示。",
       "guide": "驻车 P 挡手刹、停声浪、关原生界面、停旧版 → 上传 packages/nsport-studio-1.0.6.tar.gz → 手动启动 → 原生界面关→开。",
@@ -300,7 +300,7 @@
       "status": "verified",
       "runtime": "idboss",
       "min_fw": "3001",
-      "function": "官方上游 CarLife 窗口铺满中控；只做 CarLife、未改字节码，手动 run.sh 拉起，不依赖 BetterMEB。",
+      "function": "官方上游 CarLife 窗口铺满中控；只做 CarLife、未改字节码，手动 run.sh 拉起，不依赖插件商店。",
       "guide": "见 plugins/carlife-fullscreen/README.md：解到 /data/carlife-fs，PLUGIN_DIR 拉起，可挂 hmiroot.sh 自启。",
       "prereq": [
         "ID.4 CROZZ / 3001 / HCN1.1.153",
@@ -325,7 +325,7 @@
         "name": "AlieZ777"
       },
       "status": "unverified",
-      "runtime": "bettermeb",
+      "runtime": "idboss",
       "min_fw": "3001.01",
       "function": "修微信发地点到车机后不弹窗、不提示。",
       "guide": "包在原作者 Releases 取，装完启动一次，微信发地点测试。",

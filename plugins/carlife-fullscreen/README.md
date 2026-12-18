@@ -9,12 +9,12 @@
 |---|---|---|
 | 管什么 | 只 CarLife | CarPlay + CarLife 一套 |
 | 来源 | 官方上游源码，未改字节码 | Cc v2.1 底 + 我方实车适配 |
-| 拉起方式 | 手动 `run.sh`（不依赖 BetterMEB） | 手动 watch.sh |
+| 拉起方式 | 手动 `run.sh`（不依赖插件商店） | 手动 watch.sh |
 | 实车 | 3001 已上车验证 attach 成功 | 3001 实车铺满验证 |
 
 只用 CarLife、想要上游原版，选本条；要 CarPlay 也全屏，用 v6。
 
-## 手动安装（SSH，无需 BetterMEB）
+## 手动安装（SSH，不依赖插件商店）
 
 1. 把包解到 `/data/carlife-fs/`：`run.sh`、`lifecycle.sh`、`manifest.json`、`cleanup.sh`、`payload/attach-loader.jar`、`payload/carlife-agent.jar`。
 2. 拉起：
@@ -34,5 +34,5 @@ rm -rf /data/carlife-fs
 
 ## 说明
 
-- 官方 manifest 写的 `min_bettermeb_version: 3.2.6` 只是商店上架要求；`run.sh` 本身不调 BetterMEB，手动给 `PLUGIN_DIR` 就能跑。
+- 官方 manifest 写的 `min_bettermeb_version: 3.2.6` 只是原作者商店的上架要求；IDBoss 不看这个字段，`run.sh` 本身不调 BetterMEB，手动给 `PLUGIN_DIR` 就能跑。
 - 只认 CarLife 窗口，不影响 CarPlay、不碰原厂布局。

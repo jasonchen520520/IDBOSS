@@ -8,7 +8,7 @@
 |---|---|
 | `--serve` | 后台持久 SSH：等防火墙、生成主机密钥、放行网段、起 `sshd -D` 在 22 |
 | `--adb` | AGL→Android 5555 ADB 通道：放隔离链规则 + socat 自愈守护 |
-| （无参/`hook`） | 开机触发器：放行 4445 裸 shell、拉起 sshd-persistent、调 BetterMEB boot、SmartLight/CFS 兜底错峰启动 |
+| （无参/`hook`） | 开机触发器：放行 4445 裸 shell、拉起 sshd-persistent、调用 BetterMEB boot（车上有装才生效）、SmartLight/CFS 兜底错峰启动 |
 
 **上车前必改**：`ALLOW_SUBNET`（车机热点网段）、`ANDROID_IP`（Android 侧 IP）、`ADB_PORT`。
 

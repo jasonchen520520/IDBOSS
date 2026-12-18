@@ -2,7 +2,7 @@
 # 黑匣子（IDBOSS 插件）
 # 作用：定时把车机状态写进 /data/idboss/logs/blackbox.log
 #       车机哪天"又没了"，从这里能看出是哪个入口先掉的、几点掉的
-# 契约：BetterMEB 官方 entrypoint 模式；写 $PLUGIN_TMP_DIR/ready 表示就绪
+# 契约：官方 entrypoint 模式（IDBoss 兼容）；写 $PLUGIN_TMP_DIR/ready 表示就绪
 # 作者：IDBOSS 项目（entrypoint 契约写法参考官方 bench-console）
 #
 # v1.1 改了三处：
