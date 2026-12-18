@@ -97,7 +97,7 @@
         "3001 为实验适配，先关自启观察效果"
       ],
       "risk": "3001 为实验适配，完整实车效果未验证，可能不生效。别手删 session.json。HMI 重启补丁消失需重起插件。",
-      "status": "verified",
+      "status": "unverified",
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS/blob/main/plugins/auto-day-night/README.md"
@@ -121,7 +121,7 @@
         "导航中观察灯带转向提示是否同步"
       ],
       "risk": "只把导航开在中控屏、没同步到仪表时插件无法联动；部分 CarLife 连上后给不出兼容的仪表导航数据。",
-      "status": "verified",
+      "status": "unverified",
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS/blob/main/plugins/smartlight-agl/README.md"
@@ -289,7 +289,7 @@
         "看到 boot=冷启动/热重启 和端口状态即正常"
       ],
       "risk": "只读采集，不改系统。",
-      "status": "verified",
+      "status": "unverified",
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS/blob/main/plugins/blackbox/README.md"

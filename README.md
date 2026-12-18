@@ -101,15 +101,15 @@
 | [CarPlay / CarLife 全屏 V2.2](plugins/carplay-carlife-fullscreen-v6/README.md) | ✅ 已实车验证 | 自研（Cc 底） | 投屏铺满全屏，隐藏侧栏，宽度自适应不再抖动变形。 |
 | [CarLife 全屏（元宝上游 0.1.2）](plugins/carlife-fullscreen/README.md) | ✅ 已实车验证 | 第三方 元宝 | 只用 CarLife 时可用的上游全屏旧版；新装优先选 V2.2 全屏。 |
 | [CarLife 白圆角描边去除](plugins/vw-id-carlife-white-border-fix/README.md) | ❌ 未实车验证 | 搬运 copyleft-1 | 去掉 CarLife 投屏外圈白色圆角描边。 |
-| [日夜自动模式](plugins/auto-day-night/README.md) | ✅ 已实车验证 | 第三方 官方 | 跟随原厂日夜信号自动切主题，0.5 秒渐变、3 分钟冷却。 |
-| [极智灯光联动](plugins/smartlight-agl/README.md) | ✅ 已实车验证 | 第三方 官方 | 导航转弯时 ID.Light 灯带按车速提前提醒方向。 |
+| [日夜自动模式](plugins/auto-day-night/README.md) | ❌ 未实车验证 | 第三方 官方 | 跟随原厂日夜信号自动切主题，0.5 秒渐变、3 分钟冷却。 |
+| [极智灯光联动](plugins/smartlight-agl/README.md) | ❌ 未实车验证 | 第三方 官方 | 导航转弯时 ID.Light 灯带按车速提前提醒方向。 |
 | [终端控制台](plugins/bench-console/README.md) | ❌ 未实车验证 | 第三方 Kingman | 应用网格加终端入口，USB 键盘在车机屏敲 shell 命令。 |
 | [CarLife 自动连接](plugins/carlife-autoconnect/README.md) | ❌ 未实车验证 | 第三方 jackyyc | 手机发起无线 CarLife 后车机自动请求连接，不用手点。 |
 | [方向盘按键增强](plugins/steering-key-enhance/README.md) | ❌ 未实车验证 | 第三方 svw-skoda | 语音键接听/挂断来电，OK 键控制 CarLife 播放暂停。 |
 | [OK 触摸重置里程](plugins/ok-trip-reset/README.md) | ❌ 未实车验证 | 第三方 jackyyc | P 挡轻触 OK 约 2 秒抬手，清零自启动起或累计里程。 |
 | [电子声浪](plugins/nsport-studio/README.md) | ❌ 未实车验证 | 第三方 兔 | 电子声浪：音色/驾驶风格/音量/时长可调，虚拟转速挡位显示。 |
 | [腾讯我的车定位弹窗修复](plugins/favw-tencent-mycar-fix/README.md) | ❌ 未实车验证 | 第三方 AlieZ777 | 修微信发地点到车机后不弹窗、不提示。 |
-| [黑匣子](plugins/blackbox/README.md) | ✅ 已实车验证 | 自研 | 每 5 分钟记录车机状态，查入口消失与冷启动异常。 |
+| [黑匣子](plugins/blackbox/README.md) | ❌ 未实车验证 | 自研 | 每 5 分钟记录车机状态，查入口消失与冷启动异常。 |
 | [高德联网与定位修复](plugins/gaode-location-fix/README.md) | ❌ 未实车验证 | 自研 | 诊断高德联网/定位，按配置低风险修复校时、GPS 权限和 DNS。 |
 | [全车侦察](plugins/recon/README.md) | ❌ 未实车验证 | 自研 | 一次性踩点：端口/进程/文件描述符/VIWI/钩子，产出证据包。 |
 | [HUD 三件套](plugins/hud3/README.md) | ❌ 未实车验证 | 自研 | 歌词两行 + 红绿灯读秒 + 盲区示意合成一帧投 AR-HUD。 |

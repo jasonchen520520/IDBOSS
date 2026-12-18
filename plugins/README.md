@@ -7,15 +7,15 @@
 | [CarPlay / CarLife 全屏 V2.2](carplay-carlife-fullscreen-v6/README.md) | 2.2 | 投屏 | ✅ 已实车验证 | [在线安装](../index.json) |
 | [CarLife 全屏（元宝上游 0.1.2）](carlife-fullscreen/README.md) | 0.1.2 | 投屏 | ✅ 已实车验证 | [在线安装](../index.json) |
 | [CarLife 白圆角描边去除](vw-id-carlife-white-border-fix/README.md) | 0.1.0 | 投屏 | ❌ 未实车验证 | [在线安装](../index.json) |
-| [日夜自动模式](auto-day-night/README.md) | 0.2.6 | 系统 | ✅ 已实车验证 | [在线安装](../index.json) |
-| [极智灯光联动](smartlight-agl/README.md) | 0.5.5 | 灯效 | ✅ 已实车验证 | [在线安装](../index.json) |
+| [日夜自动模式](auto-day-night/README.md) | 0.2.6 | 系统 | ❌ 未实车验证 | [在线安装](../index.json) |
+| [极智灯光联动](smartlight-agl/README.md) | 0.5.5 | 灯效 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [终端控制台](bench-console/README.md) | 1.0.3 | 操作 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [CarLife 自动连接](carlife-autoconnect/README.md) | 0.1.2 | 投屏 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [方向盘按键增强](steering-key-enhance/README.md) | 1.0.1 | 操作 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [OK 触摸重置里程](ok-trip-reset/README.md) | 0.1.0 | 操作 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [电子声浪](nsport-studio/README.md) | 1.0.6 | 操作 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [腾讯我的车定位弹窗修复](favw-tencent-mycar-fix/README.md) | 0.1.0 | 操作 | ❌ 未实车验证 | [在线安装](../index.json) |
-| [黑匣子](blackbox/README.md) | 1.0.1 | 诊断 | ✅ 已实车验证 | [在线安装](../index.json) |
+| [黑匣子](blackbox/README.md) | 1.0.1 | 诊断 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [高德联网与定位修复](gaode-location-fix/README.md) | 0.1.0 | 系统 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [全车侦察](recon/README.md) | 0.1.0 | 诊断 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [HUD 三件套](hud3/README.md) | 0.1.0 | HUD | ❌ 未实车验证 | [在线安装](../index.json) |

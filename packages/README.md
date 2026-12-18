@@ -12,15 +12,15 @@
 | [carplay-carlife-fullscreen-v6-2.2.tar.gz](carplay-carlife-fullscreen-v6-2.2.tar.gz) | CarPlay / CarLife 全屏 V2.2 | 2.2 | 54 KB | 3001 | ✅ 已实车验证 | `690433ec…6bb6` |
 | [carlife-fullscreen-0.1.2.tar.gz](carlife-fullscreen-0.1.2.tar.gz) | CarLife 全屏（元宝上游 0.1.2） | 0.1.2 | 16 KB | 3001 | ✅ 已实车验证 | `b5c186b8…6441` |
 | [vw-id-carlife-white-border-fix-0.1.0.tar.gz](vw-id-carlife-white-border-fix-0.1.0.tar.gz) | CarLife 白圆角描边去除 | 0.1.0 | 60 KB | 2976 | ❌ 未实车验证 | `2274a992…03a7` |
-| [auto-day-night-0.2.6.tar.gz](auto-day-night-0.2.6.tar.gz) | 日夜自动模式 | 0.2.6 | 3.8 MB | 2995 | ✅ 已实车验证 | `e32e980b…dd84` |
-| [smartlight-agl-0.5.5.tar.gz](smartlight-agl-0.5.5.tar.gz) | 极智灯光联动 | 0.5.5 | 2.6 MB | 2995 | ✅ 已实车验证 | `40367b21…567a` |
+| [auto-day-night-0.2.6.tar.gz](auto-day-night-0.2.6.tar.gz) | 日夜自动模式 | 0.2.6 | 3.8 MB | 2995 | ❌ 未实车验证 | `e32e980b…dd84` |
+| [smartlight-agl-0.5.5.tar.gz](smartlight-agl-0.5.5.tar.gz) | 极智灯光联动 | 0.5.5 | 2.6 MB | 2995 | ❌ 未实车验证 | `40367b21…567a` |
 | [bench-console-1.0.3.tar.gz](bench-console-1.0.3.tar.gz) | 终端控制台 | 1.0.3 | 25 KB | 3001 | ❌ 未实车验证 | `1c91bb68…00b6` |
 | [carlife-autoconnect-0.1.2.tar.gz](carlife-autoconnect-0.1.2.tar.gz) | CarLife 自动连接 | 0.1.2 | 10 KB | 2995 | ❌ 未实车验证 | `e174cd7a…3992` |
 | [steering-key-enhance-1.0.1.tar.gz](steering-key-enhance-1.0.1.tar.gz) | 方向盘按键增强 | 1.0.1 | 10 KB | 2995 | ❌ 未实车验证 | `9cb8eadb…c915` |
 | [ok-trip-reset-0.1.0.tar.gz](ok-trip-reset-0.1.0.tar.gz) | OK 触摸重置里程 | 0.1.0 | 3.7 MB | 2995 | ❌ 未实车验证 | `6de1be31…ddb2` |
 | [nsport-studio-1.0.6.tar.gz](nsport-studio-1.0.6.tar.gz) | 电子声浪 | 1.0.6 | 6.4 MB | 2961 | ❌ 未实车验证 | `ed5d9801…f13a` |
 | [favw-tencent-mycar-fix-0.1.0.tar.gz](favw-tencent-mycar-fix-0.1.0.tar.gz) | 腾讯我的车定位弹窗修复 | 0.1.0 | 655 KB | 3001 | ❌ 未实车验证 | `de207255…8589` |
-| [blackbox-1.0.1.tar.gz](blackbox-1.0.1.tar.gz) | 黑匣子 | 1.0.1 | 4 KB | 2978 | ✅ 已实车验证 | `4503632b…db83` |
+| [blackbox-1.0.1.tar.gz](blackbox-1.0.1.tar.gz) | 黑匣子 | 1.0.1 | 4 KB | 2978 | ❌ 未实车验证 | `4503632b…db83` |
 | [gaode-location-fix-0.1.0.tar.gz](gaode-location-fix-0.1.0.tar.gz) | 高德联网与定位修复 | 0.1.0 | 8 KB | 2978 | ❌ 未实车验证 | `993d3ce7…d272` |
 | [recon-0.1.0.tar.gz](recon-0.1.0.tar.gz) | 全车侦察 | 0.1.0 | 4 KB | 2978 | ❌ 未实车验证 | `ffbeb934…3594` |
 | [hud3-0.1.0.tar.gz](hud3-0.1.0.tar.gz) | HUD 三件套 | 0.1.0 | 74 KB | 2978 | ❌ 未实车验证 | `15b13e5a…0bc8` |
