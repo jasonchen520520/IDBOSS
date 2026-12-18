@@ -1,0 +1,23 @@
+{
+  "name": "CarPlay / CarLife 全屏 V2.2",
+  "version": "2.2",
+  "type": "agent",
+  "cat": "投屏",
+  "enabled": false,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "match": "watch.sh",
+  "supported_system_versions": [
+    "3001"
+  ],
+  "ready": {
+    "type": "file"
+  },
+  "start_timeout_sec": 30,
+  "stop_timeout_sec": 10,
+  "desc": "投屏铺满全屏、隐藏侧栏，宽度自适应不再抖动变形。",
+  "risk": "仅 ID.4 CROZZ / 3001 实车验证，其他固件勿装；不要 systemctl restart vw-hmi，会触发整车重启；保留 SSH/键盘退路。",
+  "schema_version": 2,
+  "id": "carplay-carlife-fullscreen-v6"
+}

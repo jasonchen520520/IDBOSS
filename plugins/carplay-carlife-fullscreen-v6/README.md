@@ -2,8 +2,8 @@
 
 ## 状态：✅ 已实车验证 —— 投屏流畅、排版正常，更新完毕
 
-- 下载：[`../../packages/carplay-carlife-fullscreen-2.2.tar.gz`](../../packages/carplay-carlife-fullscreen-2.2.tar.gz)（56 KB，sha256 `d3d75687c09f140ee8ae3126bd19c5629cb78e9da192cb4df79bb550d751392f`）
-- 包内 `carplay-fs/` 即车机 `/vw/carplay-fs/` 的全部文件 + 本说明与 `PATCHES.md`
+- **IDBoss 商店在线安装（推荐）**：商店「仓库」→「同步目录」→ 找到本插件 →「在线安装」→ 回插件页点「启用」。安装包为 [`../../packages/carplay-carlife-fullscreen-v6-2.2.tar.gz`](../../packages/carplay-carlife-fullscreen-v6-2.2.tar.gz)（sha256 `690433eccc584018fa5962dbf6c3bd47d17463abf57ff8ed01105775486e6bb6`）。
+- 手动部署旧包仍保留：[`../../packages/carplay-carlife-fullscreen-2.2.tar.gz`](../../packages/carplay-carlife-fullscreen-2.2.tar.gz)，包内 `carplay-fs/` 对应 `/vw/carplay-fs/`。
 
 车机：ID.4 CROZZ，MEB Gen1 / ICAS3，固件 3001，HMI skin `HCN1.1.153`，屏 1560×700。
 CarLife 与 CarPlay（原厂无入口）共用这一套 App-Connect 全屏注入。

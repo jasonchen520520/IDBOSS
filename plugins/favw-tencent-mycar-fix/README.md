@@ -6,7 +6,7 @@
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
 
-> 本目录只有说明，没有安装包。包去 [Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases) 下载。
+> 本仓已构建真实安装包 [`../../packages/favw-tencent-mycar-fix-0.1.0.tar.gz`](../../packages/favw-tencent-mycar-fix-0.1.0.tar.gz)，已写入商店市场清单；在 IDBoss 商店「仓库」页点「在线安装」即可，装完点「启用」。
 
 ## 是什么
 

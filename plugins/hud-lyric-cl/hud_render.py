@@ -16,6 +16,10 @@ FONT_CANDIDATES = (
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
     "/usr/share/fonts/truetype/arphic/uming.ttc",
+    # Windows 本机自测兜底（车上路径不存在自动跳过，无影响）
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/msyhbd.ttc",
+    "C:/Windows/Fonts/simhei.ttf",
 )
 
 # 版式（三块互不重叠，已在图上核对过）
@@ -119,6 +123,39 @@ def lyric(text, nxt=""):
         main_y = LYRIC_MAIN_Y + 10
     for (x, y, w, h) in _scan(_mask_line(text, 42, 60), main_y, 255):
         out.append((x, y, w, h, white, 255))
+    return out
+
+
+def lyric_bitmap(text, nxt=""):
+    """整帧位图歌词（HUDF 通道，pack_bitmap 写出）：真字抗锯齿、大字号，
+    远看清晰不糊。主行亮白、下一句淡；四周深色阴影衬托路面。
+    返回 1120×780 RGBA 整帧图。"""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    main = _font(68)
+    sub = _font(44)
+
+    def draw_line(s, y, f, alpha):
+        tw = d.textlength(s, font=f)
+        x = (W - tw) / 2
+        for dx, dy in ((2, 2), (-2, 2), (2, -2), (-2, -2)):
+            d.text((x + dx, y + dy), s, font=f, fill=(0, 0, 0, int(alpha * 0.6)))
+        d.text((x, y), s, font=f, fill=(255, 255, 255, alpha))
+
+    if nxt:
+        draw_line(nxt, 596, sub, 170)
+    draw_line(text, 672, main, 255)
+    return im
+
+
+def compose_light(im, light_im):
+    """把红绿灯位图贴到整帧右上角（LIGHT_CX,LIGHT_CY 为圆心）。"""
+    from PIL import Image
+    out = im.copy()
+    x = LIGHT_CX - light_im.size[0] // 2
+    y = LIGHT_CY - light_im.size[1] // 2
+    out.alpha_composite(light_im, (x, y))
     return out
 
 

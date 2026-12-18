@@ -26,5 +26,8 @@
   "start_timeout_sec": 60,
   "stop_timeout_sec": 30,
   "priority": 40,
-  "min_bettermeb_version": "3.2.6"
+  "min_bettermeb_version": "3.2.6",
+  "cat": "系统",
+  "desc": "高德联网与定位修复：只诊断，按配置低风险修复校时/定位权限/DNS。",
+  "risk": "默认只诊断不改系统；插件未实机验证，改动前先看日志。"
 }

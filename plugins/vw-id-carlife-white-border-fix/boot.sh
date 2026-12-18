@@ -13,7 +13,10 @@
 DIR=$(cd "$(dirname "$0")" && pwd)
 LOG=$DIR/boot.log
 AGENT_LOG=$DIR/agent.log
-AGENT=$DIR/border-fix.jar
+AGENT=${AGENT:-$DIR/border-fix.jar}
+[ -f "$AGENT" ] || AGENT=$DIR/assets/agent/border-fix.jar
+LOADER=${LOADER:-$DIR/attach-loader.jar}
+[ -f "$LOADER" ] || LOADER=$DIR/assets/agent/attach-loader.jar
 JAVA=/lge/hmi/jvm/bin/java
 TOOLS=/lge/hmi/jvm/lib/tools.jar
 MARK=/tmp/borderfix.done
@@ -62,7 +65,7 @@ sleep 6
 BASE=$(wc -l < "$AGENT_LOG" 2>/dev/null || echo 0)
 i=0
 while [ "$i" -lt 18 ]; do
-    "$JAVA" -cp "$TOOLS:$DIR/attach-loader.jar" carplay.loader.AttachLoader \
+    "$JAVA" -cp "$TOOLS:$LOADER" carplay.loader.AttachLoader \
         --pid "$PID" --agent "$AGENT" \
         --options "log=$AGENT_LOG" >> "$LOG" 2>&1
     sleep 5

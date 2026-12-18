@@ -1,12 +1,25 @@
 {
-  "id": "hud-frame",
   "name": "HUD 抬头显示",
   "version": "0.2.0",
+  "type": "agent",
+  "cat": "HUD",
   "enabled": false,
-  "run": "/usr/bin/python /data/idboss/plugins/hud-frame/hud_car.py run",
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
   "match": "hud_car.py",
-  "desc": "车速、导航箭头、歌词、盲区影像投到 AR-HUD。注入库方式，整块覆盖原厂图层，停用即恢复原厂画面。",
-  "interval": 0,
-  "cat": "界面增强",
-  "risk": "需先在车上装 hud_inject.so 注入库；仅个人学习用"
+  "supported_system_versions": [
+    "2978",
+    "2995",
+    "3001"
+  ],
+  "ready": {
+    "type": "file"
+  },
+  "start_timeout_sec": 60,
+  "stop_timeout_sec": 10,
+  "desc": "车速、导航箭头、歌词、盲区影像投到 AR-HUD；整块覆盖原厂图层，停用即恢复。",
+  "risk": "需先在车上装 hud_inject.so 注入库；未实车验证，仅个人学习用。",
+  "schema_version": 2,
+  "id": "hud-frame"
 }

@@ -1,10 +1,29 @@
 {
-  "id": "hud3",
   "name": "HUD 三件套",
   "version": "0.1.0",
-  "cat": "界面增强",
-  "port": 8100,
-  "ready": true,
-  "desc": "歌词两行 + 红绿灯读秒 + 盲区示意，一帧合成投 AR-HUD",
-  "note": "手机端 AutoJS6 推歌词/读秒；注入库读 /dev/shm/hud_rect.bin"
+  "type": "hybrid",
+  "cat": "HUD",
+  "enabled": false,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "match": "hudd.py",
+  "supported_system_versions": [
+    "2978",
+    "2995",
+    "3001"
+  ],
+  "ready": {
+    "type": "file"
+  },
+  "restart": {
+    "policy": "on-failure",
+    "max_retries": 3
+  },
+  "start_timeout_sec": 60,
+  "stop_timeout_sec": 10,
+  "desc": "歌词两行 + 红绿灯读秒 + 盲区示意，一帧合成投 AR-HUD。",
+  "risk": "未实车验证；需已装 HUD 注入库（读 /dev/shm/hud_rect.bin 重涂），停用即恢复原厂画面。",
+  "schema_version": 2,
+  "id": "hud3"
 }

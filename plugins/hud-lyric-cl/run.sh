@@ -1,11 +1,14 @@
 #!/bin/sh
-PLUGIN_DIR=$(cd "$(dirname "$0")" && pwd)
+set -u
+D=${PLUGIN_DIR:-$(cd "$(dirname "$0")" && pwd)}
+T=${PLUGIN_TMP_DIR:-/tmp/hud-lyric-cl}
 STATE=/data/idboss/state
+mkdir -p "$T" "$STATE" 2>/dev/null || true
 LOG=$STATE/hud-lyric-cl.log
-mkdir -p "$STATE"
-pkill -f "lyric_core.py --src cl" 2>/dev/null
-sleep 1
-cd "$PLUGIN_DIR" || exit 1
-nohup python3 lyric_core.py --src cl >>"$LOG" 2>&1 &
-echo $! > "$STATE/hud-lyric-cl.pid"
-echo "hud-lyric-cl 已起，日志 $LOG"
+PY=python3
+command -v "$PY" >/dev/null 2>&1 || PY=python
+pkill -f "lyric_core.py --src all" 2>/dev/null || true
+sleep 0.3
+printf 'READY\n' > "$T/ready" 2>/dev/null || true
+cd "$D" || exit 1
+exec "$PY" lyric_core.py --src all >>"$LOG" 2>&1

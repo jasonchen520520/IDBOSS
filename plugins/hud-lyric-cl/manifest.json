@@ -1,11 +1,29 @@
 {
-  "id": "hud-lyric-cl",
   "name": "HUD 歌词·CarLife",
-  "version": "0.1.0",
-  "cat": "界面增强",
-  "port": 8202,
-  "ready": true,
-  "desc": "百度 CarLife 连接时把歌词画到 AR-HUD，两行显示。",
-  "note": "未实车验证；先跑 --discover 确认歌词字段",
-  "verified": false
+  "version": "0.2.0",
+  "type": "script",
+  "cat": "HUD",
+  "enabled": false,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "match": "lyric_core.py --src all",
+  "supported_system_versions": [
+    "2978",
+    "2995",
+    "3001"
+  ],
+  "ready": {
+    "type": "file"
+  },
+  "restart": {
+    "policy": "on-failure",
+    "max_retries": 3
+  },
+  "start_timeout_sec": 30,
+  "stop_timeout_sec": 10,
+  "desc": "蓝牙/CarLife/CarPlay 全并集：本地 LRC 时间轴 + position 锚点同步歌词，HUD 位图大字清晰，红绿灯倒计时贴帧。",
+  "risk": "未实车验证；需已装 HUD 注入库，上车先确认 position 与红绿灯字段名，LRC 放 lrc/ 目录。",
+  "schema_version": 2,
+  "id": "hud-lyric-cl"
 }

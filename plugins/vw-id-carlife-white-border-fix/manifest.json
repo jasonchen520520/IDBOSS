@@ -1,0 +1,22 @@
+{
+  "name": "CarLife 白圆角描边去除",
+  "version": "0.1.0",
+  "type": "agent",
+  "cat": "投屏",
+  "enabled": false,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "supported_system_versions": [
+    "2976"
+  ],
+  "ready": {
+    "type": "file"
+  },
+  "start_timeout_sec": 20,
+  "stop_timeout_sec": 10,
+  "desc": "去掉 CarLife 投屏外圈白色圆角描边：运行时 JDK Attach 注入 border-fix.jar，把 Canvas.borderImageMode 置 -1。",
+  "risk": "仅 ID.3 2976 实车验证，ID.4/3001 未验证；需 root 且 /lge/hmi/jvm/bin/java 与 tools.jar 存在；最坏 HMI 异常，重启车机即恢复。",
+  "schema_version": 2,
+  "id": "vw-id-carlife-white-border-fix"
+}

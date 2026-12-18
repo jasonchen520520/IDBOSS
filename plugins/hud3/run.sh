@@ -1,21 +1,18 @@
 #!/bin/sh
-# 插件启动脚本：hudd 服务 + 转向灯监听
-PLUGIN_DIR=$(cd "$(dirname "$0")" && pwd)
+# IDBoss 入口：hudd 服务前台常驻 + 转向灯监听后台
+set -u
+D=${PLUGIN_DIR:-$(cd "$(dirname "$0")" && pwd)}
+T=${PLUGIN_TMP_DIR:-/tmp/hud3}
 STATE=/data/idboss/state
+mkdir -p "$T" "$STATE" 2>/dev/null || true
 LOG=$STATE/hud3.log
-mkdir -p "$STATE"
-
-pkill -f "hudd.py" 2>/dev/null
-pkill -f "trigger_blind.sh" 2>/dev/null
-sleep 1
-
-cd "$PLUGIN_DIR" || exit 1
-nohup python3 hudd.py serve 8100 >>"$LOG" 2>&1 &
-echo $! > "$STATE/hud3.pid"
-sleep 1
-
-# 转向灯监听（取源不通就先不管，不影响歌词/红绿灯）
-nohup sh trigger_blind.sh auto >>"$LOG" 2>&1 &
-echo $! > "$STATE/hud3_blind.pid"
-
-echo "hudd 8100 已起，日志 $LOG"
+PY=python3
+command -v "$PY" >/dev/null 2>&1 || PY=python
+pkill -f "hudd.py serve 8100" 2>/dev/null || true
+pkill -f "trigger_blind.sh auto" 2>/dev/null || true
+sleep 0.3
+cd "$D" || exit 1
+sh "$D/trigger_blind.sh" auto >>"$LOG" 2>&1 &
+echo $! > "$STATE/hud3_blind.pid" 2>/dev/null || true
+printf 'READY\n' > "$T/ready" 2>/dev/null || true
+exec "$PY" "$D/hudd.py" serve 8100 >>"$LOG" 2>&1

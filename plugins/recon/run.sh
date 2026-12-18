@@ -9,6 +9,9 @@ TS=$(date +%Y%m%d-%H%M%S)
 D=$OUTROOT/$TS
 mkdir -p "$D" 2>/dev/null || { echo "建目录失败 $D"; exit 1; }
 SELF=$(dirname "$0")
+TMP=${PLUGIN_TMP_DIR:-/tmp/recon}
+mkdir -p "$TMP" 2>/dev/null || true
+printf 'READY\n' > "$TMP/ready" 2>/dev/null || true
 
 log() { echo "$*" >> "$D/report.txt"; }
 

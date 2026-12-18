@@ -2,7 +2,7 @@
 
 面向 **ID.3 / ID.4 X / ID.4 CROZZ**（2021–2023，ICAS3 车机，SW 2978 / 2995 / 3001）的插件、脚本与实跑记录。
 
-本仓库放**脚本、配置、文档**，以及第三方插件安装包的**离线镜像**（`packages/`，版权归原作者）；不含固件、厂商二进制、车辆数据。
+本仓库放**脚本、配置、文档**和**真实可安装的插件包**（`packages/`，版权归原作者）；根目录 `index.json` 是 IDBoss 商店的在线市场清单，车机商店可直接同步并在线安装；不含固件、厂商二进制、车辆数据。
 
 > **刷机有风险，出问题自负。** 改的是原厂车机，装坏了可能变砖、可能被拒保。详见 [DISCLAIMER.md](DISCLAIMER.md)。仅供个人学习交流，禁止商业用途。
 
@@ -94,32 +94,33 @@
 
 ## 插件总表
 
+**IDBoss 商店已接入本仓库市场清单**：车机商店「仓库」页点「同步目录」可直接看到并在线安装全部 21 个真实包（不再需要 BetterMEB）。
+
 | 插件 | 状态 | 来源 | 干什么 |
 |---|---|---|---|
-| [日夜模式自动切换](plugins/auto-day-night/README.md) | ⚠️ 已装上车 | 第三方 官方 | 跟随日夜信号切主题 |
-| [导航转弯灯光联动（ID.Light）](plugins/smartlight-agl/README.md) | ⚠️ 已装上车 | 第三方 官方 | 导航转弯 ID.Light 灯带联动 |
-| [CarPlay 全屏显示](plugins/carplay-fullscreen/README.md) | ⚠️ 已装上车 | 自研（基于元宝逻辑改） | CarPlay 连接后隐藏侧栏铺满屏 |
-| [HUD 抬头显示三件套](plugins/hud3/README.md) | ❌ 未验证 | 自研 | HUD 三件套：歌词 / 红绿灯 / 盲区窗 |
-| [HUD 画面读写测试](plugins/hud-frame/README.md) | ❌ 未验证 | 自研 | HUD 帧读写最小测试 |
-| [360 影像车速门限探测](plugins/hud360/README.md) | ❌ 未验证 | 自研 | 只读探测 360 的车速门限卡在哪一层 |
-| [手机歌词上 HUD](plugins/hud-lyric/README.md) | ❌ 未验证 | 自研 | 手机取歌词 → HUD 两行显示 |
-| [蓝牙歌词上 HUD](plugins/hud-lyric-bt/README.md) | ❌ 未验证 | 自研 | 蓝牙放歌来源的歌词上 HUD |
-| [CarPlay 歌词上 HUD](plugins/hud-lyric-cp/README.md) | ❌ 未验证 | 自研 | CarPlay 来源的歌词上 HUD |
-| [CarLife 歌词上 HUD](plugins/hud-lyric-cl/README.md) | ❌ 未验证 | 自研 | CarLife 来源的歌词上 HUD |
-| [CarLife 投屏分辨率调整](plugins/carlife-res/README.md) | ❌ 未验证 | 自研 | 探测/修改 CarLife 投屏分辨率（带回滚） |
-| [CarLife 全屏显示](plugins/carlife-fullscreen/README.md) | ❌ 未验证 | 第三方 元宝 | CarLife 投屏铺满屏 |
-| [CarLife 全屏优化版](plugins/carlife-fullscreen-opt/README.md) | ❌ 未验证 | 自研优化 | 全屏方案的改进版 |
-| [CarLife 无线自动连接](plugins/carlife-autoconnect/README.md) | ❌ 未验证 | 第三方 jackyyc | 手机发起无线 CarLife 后自动连 |
-| [方向盘按键增强](plugins/steering-key-enhance/README.md) | ❌ 未验证 | 第三方 svw-skoda | 方向盘语音键接听挂断、OK 键控 CarLife |
-| [长按 OK 清零小计里程](plugins/ok-trip-reset/README.md) | ❌ 未验证 | 第三方 jackyyc | 长按 OK 清零「自启动起」里程 |
-| [微信发地点不弹窗修复](plugins/favw-tencent-mycar-fix/README.md) | ❌ 未验证 | 第三方 AlieZ777 | 修微信发地点后车机不弹窗 |
-| [高德定位漂移修正](plugins/gaode-location-fix/README.md) | ❌ 未验证 | 自研 | 高德定位漂移修正（思路版） |
-| [应用网格终端入口](plugins/bench-console/README.md) | ❌ 未验证 | 第三方 Kingman | 应用网格里加终端入口 |
-| [N-SPORT 电子声浪](plugins/nsport-studio/README.md) | ❌ 未验证 | 第三方 兔 | N-SPORT 电子声浪（3001 音频未验） |
-| [车机环境一键采集](plugins/recon/README.md) | ❌ 未验证 | 自研 | 一次抓全车机环境 |
-| [车机状态黑匣子](plugins/blackbox/README.md) | ❌ 未验证 | 自研 | 每 5 分钟写状态日志 |
+| [CarPlay / CarLife 全屏 V2.2](plugins/carplay-carlife-fullscreen-v6/README.md) | ✅ 已实车验证 | 自研（Cc 底） | 投屏铺满全屏，隐藏侧栏，宽度自适应不再抖动变形。 |
+| [CarLife 全屏（元宝上游 0.1.2）](plugins/carlife-fullscreen/README.md) | ✅ 已实车验证 | 第三方 元宝 | 只用 CarLife 时可用的上游全屏旧版；新装优先选 V2.2 全屏。 |
+| [CarLife 白圆角描边去除](plugins/vw-id-carlife-white-border-fix/README.md) | ❌ 未实车验证 | 搬运 copyleft-1 | 去掉 CarLife 投屏外圈白色圆角描边。 |
+| [日夜自动模式](plugins/auto-day-night/README.md) | ✅ 已实车验证 | 第三方 官方 | 跟随原厂日夜信号自动切主题，0.5 秒渐变、3 分钟冷却。 |
+| [极智灯光联动](plugins/smartlight-agl/README.md) | ✅ 已实车验证 | 第三方 官方 | 导航转弯时 ID.Light 灯带按车速提前提醒方向。 |
+| [终端控制台](plugins/bench-console/README.md) | ❌ 未实车验证 | 第三方 Kingman | 应用网格加终端入口，USB 键盘在车机屏敲 shell 命令。 |
+| [CarLife 自动连接](plugins/carlife-autoconnect/README.md) | ❌ 未实车验证 | 第三方 jackyyc | 手机发起无线 CarLife 后车机自动请求连接，不用手点。 |
+| [方向盘按键增强](plugins/steering-key-enhance/README.md) | ❌ 未实车验证 | 第三方 svw-skoda | 语音键接听/挂断来电，OK 键控制 CarLife 播放暂停。 |
+| [OK 触摸重置里程](plugins/ok-trip-reset/README.md) | ❌ 未实车验证 | 第三方 jackyyc | P 挡轻触 OK 约 2 秒抬手，清零自启动起或累计里程。 |
+| [电子声浪](plugins/nsport-studio/README.md) | ❌ 未实车验证 | 第三方 兔 | 电子声浪：音色/驾驶风格/音量/时长可调，虚拟转速挡位显示。 |
+| [腾讯我的车定位弹窗修复](plugins/favw-tencent-mycar-fix/README.md) | ❌ 未实车验证 | 第三方 AlieZ777 | 修微信发地点到车机后不弹窗、不提示。 |
+| [黑匣子](plugins/blackbox/README.md) | ✅ 已实车验证 | 自研 | 每 5 分钟记录车机状态，查入口消失与冷启动异常。 |
+| [高德联网与定位修复](plugins/gaode-location-fix/README.md) | ❌ 未实车验证 | 自研 | 诊断高德联网/定位，按配置低风险修复校时、GPS 权限和 DNS。 |
+| [全车侦察](plugins/recon/README.md) | ❌ 未实车验证 | 自研 | 一次性踩点：端口/进程/文件描述符/VIWI/钩子，产出证据包。 |
+| [HUD 三件套](plugins/hud3/README.md) | ❌ 未实车验证 | 自研 | 歌词两行 + 红绿灯读秒 + 盲区示意合成一帧投 AR-HUD。 |
+| [HUD 抬头显示](plugins/hud-frame/README.md) | ❌ 未实车验证 | 自研 | 车速、导航箭头、歌词、盲区投到 AR-HUD。 |
+| [HUD 歌词条](plugins/hud-lyric/README.md) | ❌ 未实车验证 | 自研 | 手机推送歌词到 AR-HUD 底部条带，两行显示。 |
+| [HUD 歌词·蓝牙](plugins/hud-lyric-bt/README.md) | ❌ 未实车验证 | 自研 | 蓝牙播放时把歌词画到 AR-HUD 两行显示。 |
+| [HUD 歌词·CarPlay](plugins/hud-lyric-cp/README.md) | ❌ 未实车验证 | 自研 | CarPlay 播放时把歌词画到 AR-HUD 两行显示。 |
+| [HUD 歌词·CarLife](plugins/hud-lyric-cl/README.md) | ❌ 未实车验证 | 自研 | 蓝牙/CarLife/CarPlay 全并集歌词 + 红绿灯读秒贴帧。 |
+| [灯光/车况 Web 控制台](plugins/vw-id-lamp-panel/README.md) | ❌ 未实车验证 | 搬运 copyleft-1 | 车机本地 Web 控制台 + PWA：电量/充电/续航/灯光/插件开关。 |
 
-第三方插件安装包在 [`packages/`](packages/README.md) 做离线镜像留存（附 SHA-256 校验，版权归原作者）；能上网时建议优先去原作者仓库 Releases 取最新版。各插件说明、前置、避坑、回退见对应目录 README。
+不在在线市场的目录：`vw-id-vwhub`、`vw-id-dvr-panel` 缺原厂 `hmi.jar` / `osgi.jar` 编不出可运行包，只保留源码；`vw-http-3001-net-suite` 是系统联网补丁，按目录说明手动部署；其余 `carlife-res`、`hud360`、`carlife-fullscreen-opt`、`traffic-countdown` 是脚本/探针/文档，不是插件包。
 
 ---
 

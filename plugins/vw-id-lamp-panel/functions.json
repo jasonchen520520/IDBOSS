@@ -1,0 +1,42 @@
+[
+  {
+    "id": "smartlight-agl",
+    "name": "极智灯光联动",
+    "note": "导航转向提示投射到 ID.Light 灯带",
+    "check": "grep -q '\"enabled\": true' /data/idboss/plugins/smartlight-agl/manifest.json",
+    "on": "idboss start smartlight-agl",
+    "off": "idboss stop smartlight-agl"
+  },
+  {
+    "id": "hud3",
+    "name": "HUD 三件套",
+    "note": "歌词/红绿灯/盲区投到 AR-HUD",
+    "check": "grep -q '\"enabled\": true' /data/idboss/plugins/hud3/manifest.json",
+    "on": "idboss start hud3",
+    "off": "idboss stop hud3"
+  },
+  {
+    "id": "hud-lyric",
+    "name": "HUD 歌词条",
+    "note": "手机推送歌词到 AR-HUD",
+    "check": "grep -q '\"enabled\": true' /data/idboss/plugins/hud-lyric/manifest.json",
+    "on": "idboss start hud-lyric",
+    "off": "idboss stop hud-lyric"
+  },
+  {
+    "id": "hud-lyric-cl",
+    "name": "HUD 歌词·CarLife",
+    "note": "蓝牙/CarLife/CarPlay 全并集歌词",
+    "check": "grep -q '\"enabled\": true' /data/idboss/plugins/hud-lyric-cl/manifest.json",
+    "on": "idboss start hud-lyric-cl",
+    "off": "idboss stop hud-lyric-cl"
+  },
+  {
+    "id": "blackbox",
+    "name": "黑匣子",
+    "note": "定时记录车机状态日志",
+    "check": "grep -q '\"enabled\": true' /data/idboss/plugins/blackbox/manifest.json",
+    "on": "idboss start blackbox",
+    "off": "idboss stop blackbox"
+  }
+]

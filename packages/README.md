@@ -1,83 +1,68 @@
 # 安装包下载区
 
-这里放**所有插件的可下载安装包**，供离线取用。版权全部归原作者，本仓库不主张任何权利；**能上网时请优先从原作者 Releases 下载最新版**，这里的版本可能落后。
+这里放**所有插件的真实安装包**：每个 `.tar.gz` 都含 `manifest.json`、入口脚本和运行文件，IDBoss 商店（`http://<车机IP>:8091`）可以直接从仓库在线安装，也可以下载后本地上传。
 
-下载后：
-- **车机插件（.tar.gz）** → 在 IDBoss 商店（`http://<车机IP>:8091`）「上传并安装」，无需 BetterMEB；
-- **手机 APK** → 直接装手机上，见 [hypercar/](hypercar/README.md)。
+> 版权归原作者；能上网时建议优先去原作者 Releases 看最新版。**新插件先别开自启，验收过再开。**
+> 全部 21 个市场包已用 IDBoss 商店的真实安装逻辑逐个解包安装验证通过；功能是否已实车验证看「状态」列。
 
-装前先看对应插件目录的 `README.md`（前置条件、避坑、回退都在那里）。**新插件先关自启，验收过再开。**
+## 一、IDBoss 商店在线可装包（21 个）
 
-## 一、核心：CarLife / CarPlay 全屏（实车验证）
-
-| 文件 | 插件 | 版本 | 大小 | 支持固件 | 状态 | SHA-256 |
+| 文件 | 插件 | 版本 | 大小 | 最低固件 | 状态 | SHA-256（完整见 CHECKSUMS.txt） |
 |---|---|---|---|---|---|---|
-| [carplay-carlife-fullscreen-2.2.tar.gz](carplay-carlife-fullscreen-2.2.tar.gz) | CarPlay/CarLife 全屏 | 2.2 | 56 KB | **3001 / HCN1.1.153（ID.4 CROZZ 实车）** | ✅ **已实车验证** | `d3d75687…392f` |
+| [carplay-carlife-fullscreen-v6-2.2.tar.gz](carplay-carlife-fullscreen-v6-2.2.tar.gz) | CarPlay / CarLife 全屏 V2.2 | 2.2 | 54 KB | 3001 | ✅ 已实车验证 | `690433ec…6bb6` |
+| [carlife-fullscreen-0.1.2.tar.gz](carlife-fullscreen-0.1.2.tar.gz) | CarLife 全屏（元宝上游 0.1.2） | 0.1.2 | 16 KB | 3001 | ✅ 已实车验证 | `b5c186b8…6441` |
+| [vw-id-carlife-white-border-fix-0.1.0.tar.gz](vw-id-carlife-white-border-fix-0.1.0.tar.gz) | CarLife 白圆角描边去除 | 0.1.0 | 60 KB | 2976 | ❌ 未实车验证 | `2274a992…03a7` |
+| [auto-day-night-0.2.6.tar.gz](auto-day-night-0.2.6.tar.gz) | 日夜自动模式 | 0.2.6 | 3.8 MB | 2995 | ✅ 已实车验证 | `e32e980b…dd84` |
+| [smartlight-agl-0.5.5.tar.gz](smartlight-agl-0.5.5.tar.gz) | 极智灯光联动 | 0.5.5 | 2.6 MB | 2995 | ✅ 已实车验证 | `40367b21…567a` |
+| [bench-console-1.0.3.tar.gz](bench-console-1.0.3.tar.gz) | 终端控制台 | 1.0.3 | 25 KB | 3001 | ❌ 未实车验证 | `1c91bb68…00b6` |
+| [carlife-autoconnect-0.1.2.tar.gz](carlife-autoconnect-0.1.2.tar.gz) | CarLife 自动连接 | 0.1.2 | 10 KB | 2995 | ❌ 未实车验证 | `e174cd7a…3992` |
+| [steering-key-enhance-1.0.1.tar.gz](steering-key-enhance-1.0.1.tar.gz) | 方向盘按键增强 | 1.0.1 | 10 KB | 2995 | ❌ 未实车验证 | `9cb8eadb…c915` |
+| [ok-trip-reset-0.1.0.tar.gz](ok-trip-reset-0.1.0.tar.gz) | OK 触摸重置里程 | 0.1.0 | 3.7 MB | 2995 | ❌ 未实车验证 | `6de1be31…ddb2` |
+| [nsport-studio-1.0.6.tar.gz](nsport-studio-1.0.6.tar.gz) | 电子声浪 | 1.0.6 | 6.4 MB | 2961 | ❌ 未实车验证 | `ed5d9801…f13a` |
+| [favw-tencent-mycar-fix-0.1.0.tar.gz](favw-tencent-mycar-fix-0.1.0.tar.gz) | 腾讯我的车定位弹窗修复 | 0.1.0 | 655 KB | 3001 | ❌ 未实车验证 | `de207255…8589` |
+| [blackbox-1.0.1.tar.gz](blackbox-1.0.1.tar.gz) | 黑匣子 | 1.0.1 | 4 KB | 2978 | ✅ 已实车验证 | `4503632b…db83` |
+| [gaode-location-fix-0.1.0.tar.gz](gaode-location-fix-0.1.0.tar.gz) | 高德联网与定位修复 | 0.1.0 | 8 KB | 2978 | ❌ 未实车验证 | `993d3ce7…d272` |
+| [recon-0.1.0.tar.gz](recon-0.1.0.tar.gz) | 全车侦察 | 0.1.0 | 4 KB | 2978 | ❌ 未实车验证 | `ffbeb934…3594` |
+| [hud3-0.1.0.tar.gz](hud3-0.1.0.tar.gz) | HUD 三件套 | 0.1.0 | 74 KB | 2978 | ❌ 未实车验证 | `15b13e5a…0bc8` |
+| [hud-frame-0.2.0.tar.gz](hud-frame-0.2.0.tar.gz) | HUD 抬头显示 | 0.2.0 | 17 KB | 2978 | ❌ 未实车验证 | `34ed1bab…6e78` |
+| [hud-lyric-0.2.0.tar.gz](hud-lyric-0.2.0.tar.gz) | HUD 歌词条 | 0.2.0 | 78 KB | 2978 | ❌ 未实车验证 | `f1e5e0a6…155e` |
+| [hud-lyric-bt-0.1.0.tar.gz](hud-lyric-bt-0.1.0.tar.gz) | HUD 歌词·蓝牙 | 0.1.0 | 8 KB | 2978 | ❌ 未实车验证 | `2aafa1c1…00fd` |
+| [hud-lyric-cp-0.1.0.tar.gz](hud-lyric-cp-0.1.0.tar.gz) | HUD 歌词·CarPlay | 0.1.0 | 8 KB | 2978 | ❌ 未实车验证 | `17cf7915…db8a` |
+| [hud-lyric-cl-0.2.0.tar.gz](hud-lyric-cl-0.2.0.tar.gz) | HUD 歌词·CarLife | 0.2.0 | 14 KB | 2978 | ❌ 未实车验证 | `06aaa8d8…ecb2` |
+| [vw-id-lamp-panel-0.1.0.tar.gz](vw-id-lamp-panel-0.1.0.tar.gz) | 灯光/车况 Web 控制台 | 0.1.0 | 4.7 MB | 3001 | ❌ 未实车验证 | `e3df9fea…3dd6` |
 
-说明与逐处改动见 [`plugins/carplay-carlife-fullscreen-v6/`](../plugins/carplay-carlife-fullscreen-v6/README.md)。包内 `carplay-fs/` 对应车机 `/vw/carplay-fs/`。
+清单同步格式为市场 v3：仓库根目录 [`../index.json`](../index.json) 写全了中文名、分类、功能、使用步骤、风险、完整下载地址、sha256 和大小；车机商店拉清单后直接显示「仓库」页，点「在线安装」即可下载安装。
 
-## 二、联网（网关 + 应用白名单）
+## 二、手动工具 / 旧包（不进在线市场）
 
-| 文件 | 插件 | 版本 | 大小 | 支持固件 | 状态 | SHA-256 |
-|---|---|---|---|---|---|---|
-| [vw-http-3001-net-suite.tar.gz](vw-http-3001-net-suite.tar.gz) | 3001 联网补丁 + 应用白名单管理（含中控屏管理 APK） | 1.0 | 2.79 MB | **仅 3001**（锁原厂 input_sha） | ❌ 本仓未完整验证 | `bf626cd9…a789` |
+| 文件 | 用途 | 说明 |
+|---|---|---|
+| [vw-http-3001-net-suite.tar.gz](vw-http-3001-net-suite.tar.gz) | 3001 联网补丁 + 应用白名单管理 APK | **不是插件包**，无 manifest，不能由商店安装。按 [说明](../plugins/vw-http-3001-net-suite/README.md) 传到 `/lge/app_rw/3001` 后 `sh deploy.sh`，改错会断网，风险高。 |
+| [carplay-carlife-fullscreen-2.2.tar.gz](carplay-carlife-fullscreen-2.2.tar.gz) | V2.2 全屏手动版 | 保留给手动 `/vw/carplay-fs` 部署与对照；商店安装请用 `carplay-carlife-fullscreen-v6-2.2.tar.gz`。 |
+| [carplay-fullscreen-0.1.0.tar.gz](carplay-fullscreen-0.1.0.tar.gz) | 旧 CarPlay 全屏 | 已被 V2.2 接替，不推荐安装。 |
 
-装法与回退见 [`plugins/vw-http-3001-net-suite/`](../plugins/vw-http-3001-net-suite/README.md)。**它直接改联网栈，改错会断网且 SSH 进不去，去 4S 前先 `sh deploy.sh rollback`。**
+## 三、只有源码、不能在线安装的搬运目录
 
-## 三、第三方插件（原作者发布，本仓镜像）
-
-| 文件 | 插件 | 版本 | 大小 | 支持固件 | 状态 | SHA-256 |
-|---|---|---|---|---|---|---|
-| [auto-day-night-0.2.6.tar.gz](auto-day-night-0.2.6.tar.gz) | 日夜自动模式 | 0.2.6 | 3.9 MB | 2995；3001 实验 | ⚠️ 已装未逐项验 | `e32e980b…dd84` |
-| [smartlight-agl-0.5.5.tar.gz](smartlight-agl-0.5.5.tar.gz) | SmartLight 灯光精灵 | 0.5.5 | 2.8 MB | 2995 / 3001 | ⚠️ 已装未逐项验 | `c77ec4eb…cf0e` |
-| [nsport-studio-1.0.6.tar.gz](nsport-studio-1.0.6.tar.gz) | N-SPORT 电子声浪 | 1.0.6 | 6.5 MB | 2961/2995/3001 | ❌ 3001 音频未验 | `6e1cbfe2…af7bd` |
-| [ok-trip-reset-0.1.0.tar.gz](ok-trip-reset-0.1.0.tar.gz) | OK 触摸重置里程 | 0.1.0 | 3.7 MB | 2995（ID.6 X） | ❌ 未验 | `6de1be31…6ddb` |
-| [carlife-autoconnect-0.1.2.tar.gz](carlife-autoconnect-0.1.2.tar.gz) | CarLife 自动连接 | 0.1.2 | 12 KB | ID.6 X 2995 | ❌ 未验 | `e174cd7a…3992` |
-| [steering-key-enhance-1.0.1.tar.gz](steering-key-enhance-1.0.1.tar.gz) | 方向盘按键增强 | 1.0.1 | 12 KB | 2995（ID.3） | ❌ 未验 | `86eb53dc…44f0` |
-| [bench-console-1.0.3.tar.gz](bench-console-1.0.3.tar.gz) | 控制台 | 1.0.3 | 28 KB | 仅 3001 | ❌ 未验 | `bb9a7bc4…8388` |
-
-## 四、自研插件
-
-| 文件 | 插件 | 版本 | 大小 | 说明 | 状态 | SHA-256 |
-|---|---|---|---|---|---|---|
-| [hud3-0.1.0.tar.gz](hud3-0.1.0.tar.gz) | HUD 三件套（歌词/红绿灯/盲区窗） | 0.1.0 | 76 KB | 内置探测脚本与预览图 | ❌ 未验证 | `168ca393…5740` |
-| [hud-lyric-0.2.0.tar.gz](hud-lyric-0.2.0.tar.gz) | 手机取歌词 → HUD 两行 | 0.2.0 | 80 KB | 含 AutoJs 取词脚本 | ❌ 未验证 | `1819b431…d05e` |
-| [hud-lyric-bt-0.1.0.tar.gz](hud-lyric-bt-0.1.0.tar.gz) | 蓝牙放歌来源歌词上 HUD | 0.1.0 | 8 KB | — | ❌ 未验证 | `086dc3f9…b761` |
-| [hud-lyric-cp-0.1.0.tar.gz](hud-lyric-cp-0.1.0.tar.gz) | CarPlay 来源歌词上 HUD | 0.1.0 | 8 KB | — | ❌ 未验证 | `23cfe3cd…9be1` |
-| [hud-lyric-cl-0.1.0.tar.gz](hud-lyric-cl-0.1.0.tar.gz) | CarLife 来源歌词上 HUD | 0.1.0 | 8 KB | — | ❌ 未验证 | `469d767e…a819` |
-| [hud-frame-0.2.0.tar.gz](hud-frame-0.2.0.tar.gz) | HUD 帧读写最小测试 | 0.2.0 | 20 KB | 含明/暗样张，先验通不通 | ❌ 未验证 | `2ac71285…985a` |
-| [gaode-location-fix-0.1.0.tar.gz](gaode-location-fix-0.1.0.tar.gz) | 高德定位漂移修正 | 0.1.0 | 8 KB | 思路版，含诊断脚本 | ❌ 未验证 | `807dbc98…f2ef` |
-| [recon-0.1.0.tar.gz](recon-0.1.0.tar.gz) | 一次抓全车机环境 | 0.1.0 | 8 KB | 排障用，只读 | ❌ 未验证 | `fde0755a…ee1f` |
-| [blackbox-1.0.1.tar.gz](blackbox-1.0.1.tar.gz) | 每 5 分钟写状态日志 | 1.0.1 | 4 KB | 长期观测用 | ❌ 未验证 | `8b1100c1…fd98` |
-| [carplay-fullscreen-0.1.0.tar.gz](carplay-fullscreen-0.1.0.tar.gz) | CarPlay 全屏（元宝结构壳） | 0.1.0 | 4 KB | 旧条目，正式请用第一栏 2.2 | ❌ 已被 2.2 接替 | `6cd47261…5b2d` |
-
-## 五、手机端 APK
-
-| 文件 | 应用 | 版本 | 大小 | 适用 | 状态 |
-|---|---|---|---|---|---|
-| [hypercar/](hypercar/README.md) | HyperCar（安卓手机走无线 CarPlay） | 0.1.0.692（最新，共 7 版） | 12.65 MB | Android 12+ / arm64，车机需支持无线 CarPlay | ⚠️ 本车 3001 未实车验证 |
-
-## 六、没有安装包的条目（说明原因）
-
-| 插件 | 原因 |
+| 目录 | 原因 |
 |---|---|
-| `carlife-fullscreen` | 已被 2.2 全屏接替，目录只留跳转说明 |
-| `favw-tencent-mycar-fix` | 原作者未在此发布，请去 [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases) 取 |
-| `carlife-res` | 纯诊断脚本（探测/改分辨率/回滚），非可装插件包，脚本在插件目录内 |
-| `carlife-fullscreen-opt` | 构建脚本形态，产物即上面的 2.2 |
-| `hud360` | 只读门限探测脚本，单独跑，不打插件包 |
+| `plugins/vw-id-vwhub` | 缺原厂 `hmi.jar`、`osgi.jar`，编不出可运行 agent jar；不伪造安装包，留源码与编译步骤。 |
+| `plugins/vw-id-dvr-panel` | 同样缺原厂 `hmi.jar`、`osgi.jar`，Java agent 无法编译；只留源码。 |
+| `plugins/carlife-res`、`plugins/hud360`、`plugins/carlife-fullscreen-opt` | 诊断脚本/构建脚本/只读探针，不是插件包。 |
+| `plugins/traffic-countdown` | 仅说明文档，无安装包。 |
 
 ## 校验
 
-完整 SHA-256 见同目录 `CHECKSUMS.txt`，本机核对：
+完整 SHA-256 见同目录 [`CHECKSUMS.txt`](CHECKSUMS.txt)，本机核对：
+
+```sh
+cd packages
+sha256sum -c CHECKSUMS.txt
+```
+
+或在线拉取校验列表：
 
 ```sh
 sha256sum -c <(curl -s https://raw.githubusercontent.com/jasonchen520520/IDBOSS/main/packages/CHECKSUMS.txt)
 ```
-
-## 原作者渠道
-
-- 公开库总 Releases：<https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases>
-- 各插件作者署名与上游链接见对应 `plugins/<id>/README.md`。
 
 > 刷机有风险，出问题自负（见根目录 `DISCLAIMER.md`）。

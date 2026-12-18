@@ -922,6 +922,10 @@ func bridgeLoop() {
 }
 
 func main() {
+	port := os.Getenv("LAMP_PANEL_PORT")
+	if port == "" {
+		port = "8080"
+	}
 	conf := "/data/lamp-panel/functions.json"
 	if len(os.Args) > 1 {
 		conf = os.Args[1]
@@ -997,7 +1001,7 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		fmt.Fprintf(w, "{\"version\":%q}", buildVersion)
 	})
-	fmt.Println("lamp-panel listening on :8080")
+	fmt.Println("lamp-panel listening on :" + port)
 	// HTTPS 通道 8443：安卓 Chrome 只在安全上下文里才允许"安装应用"和 Service Worker
 	go func() {
 		pair, err := tls.X509KeyPair(srvCRT, srvKEY)
@@ -1020,7 +1024,7 @@ func main() {
 	if os.Getenv("VWHUB_BRIDGE") == "1" {
 		go bridgeLoop()
 	}
-	if err := http.ListenAndServe(":8080", mux); err != nil {
+	if err := http.ListenAndServe(":"+port, mux); err != nil {
 		fmt.Fprintf(os.Stderr, "server: %v\n", err)
 		os.Exit(1)
 	}

@@ -1,12 +1,19 @@
 {
-  "id": "recon",
   "name": "全车侦察",
-  "enabled": true,
+  "version": "0.1.0",
+  "type": "script",
+  "cat": "诊断",
+  "enabled": false,
   "autostart": false,
-  "reload_on_hmi": false,
-  "run": "/bin/sh /data/idboss/plugins/recon/run.sh",
-  "match": "plugins/recon/run.sh",
-  "env": "",
+  "entrypoint": "run.sh",
+  "ready": {
+    "type": "file"
+  },
   "start_timeout_sec": 60,
-  "desc": "一次性踩点：端口/进程/文件描述符/VIWI 全树/帧节点，产出可回传的证据包"
+  "stop_timeout_sec": 10,
+  "published": false,
+  "desc": "一次性踩点：端口/进程/文件描述符/VIWI 全树/帧节点，产出可回传的证据包。",
+  "risk": "只读采集，不修改系统；结果写入 /data/idboss/state/recon。",
+  "schema_version": 2,
+  "id": "recon"
 }

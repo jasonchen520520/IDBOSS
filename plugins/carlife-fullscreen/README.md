@@ -9,12 +9,18 @@
 |---|---|---|
 | 管什么 | 只 CarLife | CarPlay + CarLife 一套 |
 | 来源 | 官方上游源码，未改字节码 | Cc v2.1 底 + 我方实车适配 |
-| 拉起方式 | 手动 `run.sh`（不依赖插件商店） | 手动 watch.sh |
+| 拉起方式 | IDBoss 商店在线安装/启用，或手动 `run.sh` | IDBoss 商店在线安装/启用 |
 | 实车 | 3001 已上车验证 attach 成功 | 3001 实车铺满验证 |
 
 只用 CarLife、想要上游原版，选本条；要 CarPlay 也全屏，用 v6。
 
-## 手动安装（SSH，不依赖插件商店）
+## IDBoss 商店在线安装（推荐）
+
+车机打开 IDBoss 商店 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「CarLife 全屏（元宝上游 0.1.2）」→「在线安装」→ 回插件页点「启用」。包已含 `manifest.json` 与入口脚本，商店直接装。
+
+> 注意：不要和「CarPlay / CarLife 全屏 V2.2」同时启用。
+
+## 手动安装（SSH，备用）
 
 1. 把包解到 `/data/carlife-fs/`：`run.sh`、`lifecycle.sh`、`manifest.json`、`cleanup.sh`、`payload/attach-loader.jar`、`payload/carlife-agent.jar`。
 2. 拉起：

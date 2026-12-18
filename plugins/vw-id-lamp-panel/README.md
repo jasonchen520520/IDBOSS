@@ -27,7 +27,13 @@
 - 上游作者：`copyleft-1`
 - 上游仓库：https://github.com/copyleft-1/vw-id-lamp-panel
 - 语言：HTML / Go
-- 搬运到 IDBOSS：`jasonchen520520`，源码原样保留，未改动逻辑。
+- 搬运到 IDBOSS：`jasonchen520520`，仅做了 IDBoss 安装适配（入口脚本写入 ready、HTTP 端口可用 `LAMP_PANEL_PORT` 覆盖、默认 8095 避开 IDBoss configd 8080），其余逻辑未改。
+
+## IDBoss 商店安装
+
+商店「仓库」→「同步目录」→ 找到「灯光/车况 Web 控制台」→「在线安装」→ 点「启用」。
+安装包已内置 arm64 可执行文件 `lamp-panel` 与 `functions.json`（默认列出 IDBoss 现有的极智灯光联动、HUD 三件套、HUD 歌词条、HUD 歌词·CarLife、黑匣子开关）。
+启用后浏览器打开 `http://<车机IP>:8095`（HTTPS `8443`）；要改开关命令就编辑插件目录里的 `functions.json`（格式见 `functions.example.json`）。
 
 ## 状态与风险
 

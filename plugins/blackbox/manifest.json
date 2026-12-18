@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "blackbox",
   "name": "黑匣子",
   "author": {
@@ -30,5 +30,8 @@
     ]
   },
   "start_timeout_sec": 60,
-  "stop_timeout_sec": 15
+  "stop_timeout_sec": 15,
+  "cat": "诊断",
+  "desc": "每 5 分钟把车机状态写进 /data/idboss/logs/blackbox.log，查入口消失与冷启动异常。",
+  "risk": "只读采集，不改系统。"
 }

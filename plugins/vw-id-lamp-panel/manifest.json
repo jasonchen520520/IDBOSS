@@ -1,0 +1,24 @@
+{
+  "name": "灯光/车况 Web 控制台",
+  "version": "0.1.0",
+  "type": "script",
+  "cat": "系统",
+  "enabled": false,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "supported_system_versions": [
+    "2978",
+    "2995",
+    "3001"
+  ],
+  "ready": {
+    "type": "file"
+  },
+  "start_timeout_sec": 20,
+  "stop_timeout_sec": 10,
+  "desc": "车机本地 Web 控制台 + PWA：电量/充电/续航/里程、灯光亮度与超速门槛、白框扫描周期、插件开关。",
+  "risk": "未在 ID.4/3001 实车验证；默认 HTTP 8095、HTTPS 8443，避开 IDBoss configd 8080；接口路径因车型固件而异。",
+  "schema_version": 2,
+  "id": "vw-id-lamp-panel"
+}

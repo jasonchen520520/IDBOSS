@@ -1,11 +1,29 @@
 {
-  "id": "hud-lyric-cp",
   "name": "HUD 歌词·CarPlay",
   "version": "0.1.0",
-  "cat": "界面增强",
-  "port": 8200,
-  "ready": true,
+  "type": "script",
+  "cat": "HUD",
+  "enabled": false,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "match": "lyric_core.py --src cp",
+  "supported_system_versions": [
+    "2978",
+    "2995",
+    "3001"
+  ],
+  "ready": {
+    "type": "file"
+  },
+  "restart": {
+    "policy": "on-failure",
+    "max_retries": 3
+  },
+  "start_timeout_sec": 30,
+  "stop_timeout_sec": 10,
   "desc": "CarPlay 播放时把车机里的歌词画到 AR-HUD，两行（当前句亮、上一句淡）。",
-  "note": "未实车验证；先跑 --discover 确认歌词字段",
-  "verified": false
+  "risk": "未实车验证；需已装 HUD 注入库，先看日志确认歌词字段。",
+  "schema_version": 2,
+  "id": "hud-lyric-cp"
 }
