@@ -8,6 +8,7 @@
 
 - **安装包**：[`../../packages/vw-id-lamp-panel-0.1.0.tar.gz`](../../packages/vw-id-lamp-panel-0.1.0.tar.gz)（0.1.0，4.7 MB，SHA-256：`e3df9feac421024d29afce70fd4d13f5af5c9302abfec9ef423f226e52e03dd6`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；无额外依赖；本地 Web 默认端口 8095（可用 `LAMP_PANEL_PORT` 改，避开 8080）；PWA/HTTPS 需自己配证书；状态 ❌ 未实车验证。
+- **能不能用 / 坑**：❌ 未在 ID.4/3001 验证；接口/路径/服务名因车型固件不同，别照搬；`functions.json` 不改成车机实际路径，插件开关不生效；PWA/HTTPS 自备证书。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「灯光/车况 Web 控制台」→「在线安装」→ 回插件页点「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/vw-id-lamp-panel/` 后 `idboss start vw-id-lamp-panel`。
 - **验收**：浏览器打开 `http://<车机IP>:8095` 能看到电量、充电功率、续航、里程卡片和 MD3/玻璃主题；灯光提醒和插件开关点击后实际生效。

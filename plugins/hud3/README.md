@@ -9,6 +9,7 @@
 
 - **安装包**：[`../../packages/hud3-0.1.0.tar.gz`](../../packages/hud3-0.1.0.tar.gz)（0.1.0，74 KB，SHA-256：`15b13e5adf6004e6b13e2bdafbd05d2ff7751cdde85d1561b3381a557b470bc8`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**必须先装 HUD 注入底座 [`hud-inject-1.0.tar.gz`](../../packages/hud-inject-1.0.tar.gz)**（否则 HUD 不会读帧）；手机端需装 AutoJS6，按本页说明把手机脚本连到车机 8100 端口；状态 ❌ 未实车验证，且本插件依赖车机自带 Python/PIL，未确认前别当成品。
+- **能不能用 / 坑**：❌ 未实车验证；直接写整帧会盖原厂车道线/导航箭头；红绿灯秒数数据源未确认；包内自己也有《别装-未上车验证.md》，先别当成品。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「HUD 三件套」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/hud3/` 后 `idboss start hud3`。
 - **验收**：先按 HUD 注入底座说明确认 `grep hud_inject.so /proc/$(systemctl show -p MainPID --value arcreator.service)/maps` 有输出；启动后 `idboss logs hud3` 无报错、8100 端口在听；手机推歌词/红绿灯后 HUD 出现两行歌词和右上倒计时，停推后能清屏。

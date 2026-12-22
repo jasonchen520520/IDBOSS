@@ -7,8 +7,8 @@
 | [CarPlay / CarLife 全屏 V2.2](carplay-carlife-fullscreen-v6/README.md) | 2.2 | 投屏 | ✅ 已实车验证 | [在线安装](../index.json) |
 | [CarLife 全屏（元宝上游 0.1.2）](carlife-fullscreen/README.md) | 0.1.2 | 投屏 | ✅ 已实车验证 | [在线安装](../index.json) |
 | [CarLife 白圆角描边去除](vw-id-carlife-white-border-fix/README.md) | 0.1.0 | 投屏 | ❌ 未实车验证 | [在线安装](../index.json) |
-| [日夜自动模式](auto-day-night/README.md) | 0.2.6 | 系统 | ❌ 未实车验证 | [在线安装](../index.json) |
-| [极智灯光联动](smartlight-agl/README.md) | 0.5.5 | 灯效 | ❌ 未实车验证 | [在线安装](../index.json) |
+| [日夜自动模式](auto-day-night/README.md) | 0.2.6 | 系统 | ⚠️ 装过车未逐项验证 | [在线安装](../index.json) |
+| [极智灯光联动](smartlight-agl/README.md) | 0.5.5 | 灯效 | ⚠️ 装过车未逐项验证 | [在线安装](../index.json) |
 | [终端控制台](bench-console/README.md) | 1.0.3 | 操作 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [CarLife 自动连接](carlife-autoconnect/README.md) | 0.1.2 | 投屏 | ❌ 未实车验证 | [在线安装](../index.json) |
 | [方向盘按键增强](steering-key-enhance/README.md) | 1.0.1 | 操作 | ❌ 未实车验证 | [在线安装](../index.json) |
@@ -29,8 +29,9 @@
 ## 第一次装先看
 
 - 还没装车机底座（没有 SSH/商店）：先下 [`../packages/IDBOSS-1.1.zip`](../packages/IDBOSS-1.1.zip)，按 [车友安装指南](../docs/车友安装指南.md) 从零装好底座并验收；
+- **别把 21 个都当成品**：只有 2 个实车验证通过、2 个装过车未逐项验证、17 个未实车验证；每个能不能用/要什么/坑看 [21 个插件能不能用总表](../docs/插件能不能用总表.md)；
 - 装 HUD 系列插件（`hud3`、`hud-frame`、`hud-lyric`、`hud-lyric-bt/cp/cl`）前，先装 HUD 注入底座 [`../packages/hud-inject-1.0.tar.gz`](../packages/hud-inject-1.0.tar.gz)，否则 HUD 不会显示；
-- 每个插件目录的 `README.md` 顶部都写了：安装包下载链接、版本/大小/SHA-256、装前依赖、在线/离线安装、验收和回滚。
+- 每个插件目录的 `README.md` 顶部都写了：安装包下载链接、版本/大小/SHA-256、装前依赖、能不能用/坑、在线/离线安装、验收和回滚。
 
 ## 怎么装（推荐直接走 IDBoss 商店）
 

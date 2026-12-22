@@ -14,10 +14,11 @@
 
 第一次装，按这个顺序，不用猜：
 
-1. **看完整步骤** → [车友安装指南](docs/车友安装指南.md)（要准备什么、怎么装底座、怎么配 SSH、怎么装插件、怎么验收和回滚，全写在一页）
-2. **下底座一键包** → [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)（46 KB，含 `install`、`addkey.sh`、SSH/商店/文件管理/看门狗；解压后全部放 U 盘根目录）
-3. **下插件包 / 看在线市场** → [packages/README.md](packages/README.md)（21 个插件 `.tar.gz` 直接下载；底座装好后也可在车机商店 `8091` →「仓库」→「同步目录」在线装）
-4. **装 HUD 插件前先装注入底座** → [`packages/hud-inject-1.0.tar.gz`](packages/hud-inject-1.0.tar.gz)（否则 HUD 不会出画面）
+1. **先看哪些能用、要什么、有什么坑** → [21 个插件能不能用总表](docs/插件能不能用总表.md)（只有 2 个确认能用，2 个装过车未逐项验，17 个未实车验证，别看数量就全装）
+2. **看完整步骤** → [车友安装指南](docs/车友安装指南.md)（要准备什么、怎么装底座、怎么配 SSH、怎么装插件、怎么验收和回滚，全写在一页）
+3. **下底座一键包** → [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)（46 KB，含 `install`、`addkey.sh`、SSH/商店/文件管理/看门狗；解压后全部放 U 盘根目录）
+4. **下插件包 / 看在线市场** → [packages/README.md](packages/README.md)（21 个插件 `.tar.gz` 直接下载；底座装好后也可在车机商店 `8091` →「仓库」→「同步目录」在线装）
+5. **装 HUD 插件前先装注入底座** → [`packages/hud-inject-1.0.tar.gz`](packages/hud-inject-1.0.tar.gz)（否则 HUD 不会出画面）
 
 最短流程（详细和验收点看安装指南）：
 
@@ -125,8 +126,8 @@ U 盘放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 | [CarPlay / CarLife 全屏 V2.2](plugins/carplay-carlife-fullscreen-v6/README.md) | ✅ 已实车验证 | 自研（Cc 底） | 投屏铺满全屏，隐藏侧栏，宽度自适应不再抖动变形。 |
 | [CarLife 全屏（元宝上游 0.1.2）](plugins/carlife-fullscreen/README.md) | ✅ 已实车验证 | 第三方 元宝 | 只用 CarLife 时可用的上游全屏旧版；新装优先选 V2.2 全屏。 |
 | [CarLife 白圆角描边去除](plugins/vw-id-carlife-white-border-fix/README.md) | ❌ 未实车验证 | 搬运 copyleft-1 | 去掉 CarLife 投屏外圈白色圆角描边。 |
-| [日夜自动模式](plugins/auto-day-night/README.md) | ❌ 未实车验证 | 第三方 官方 | 跟随原厂日夜信号自动切主题，0.5 秒渐变、3 分钟冷却。 |
-| [极智灯光联动](plugins/smartlight-agl/README.md) | ❌ 未实车验证 | 第三方 官方 | 导航转弯时 ID.Light 灯带按车速提前提醒方向。 |
+| [日夜自动模式](plugins/auto-day-night/README.md) | ⚠️ 装过车未逐项验证 | 第三方 官方 | 跟随原厂日夜信号自动切主题，0.5 秒渐变、3 分钟冷却。 |
+| [极智灯光联动](plugins/smartlight-agl/README.md) | ⚠️ 装过车未逐项验证 | 第三方 官方 | 导航转弯时 ID.Light 灯带按车速提前提醒方向。 |
 | [终端控制台](plugins/bench-console/README.md) | ❌ 未实车验证 | 第三方 Kingman | 应用网格加终端入口，USB 键盘在车机屏敲 shell 命令。 |
 | [CarLife 自动连接](plugins/carlife-autoconnect/README.md) | ❌ 未实车验证 | 第三方 jackyyc | 手机发起无线 CarLife 后车机自动请求连接，不用手点。 |
 | [方向盘按键增强](plugins/steering-key-enhance/README.md) | ❌ 未实车验证 | 第三方 svw-skoda | 语音键接听/挂断来电，OK 键控制 CarLife 播放暂停。 |

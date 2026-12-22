@@ -4,6 +4,7 @@
 
 > 版权归原作者；能上网时建议优先去原作者 Releases 看最新版。**新插件先别开自启，验收过再开。**
 > 全部 21 个市场包已用 IDBoss 商店的真实安装逻辑逐个解包安装验证通过；功能是否已实车验证看「状态」列。
+> **21 个里只有 2 个实车验证通过（V2.2 全屏、CarLife 全屏 0.1.2）；`auto-day-night`、`smartlight-agl` 装上车看过界面但功能未逐项验证，其余 17 个未实车验证。每个插件要什么、有哪些坑见 [21 个插件能不能用总表](../docs/插件能不能用总表.md)。**
 > **第一次装、不知道从哪一步开始：先看 [车友安装指南](../docs/车友安装指南.md)。**
 
 ## 零、首次必装：IDBoss 底座（不含插件）
@@ -21,8 +22,8 @@
 | [carplay-carlife-fullscreen-v6-2.2.tar.gz](carplay-carlife-fullscreen-v6-2.2.tar.gz) | CarPlay / CarLife 全屏 V2.2 | 2.2 | 54 KB | 3001 | ✅ 已实车验证 | `690433ec…6bb6` |
 | [carlife-fullscreen-0.1.2.tar.gz](carlife-fullscreen-0.1.2.tar.gz) | CarLife 全屏（元宝上游 0.1.2） | 0.1.2 | 16 KB | 3001 | ✅ 已实车验证 | `b5c186b8…6441` |
 | [vw-id-carlife-white-border-fix-0.1.0.tar.gz](vw-id-carlife-white-border-fix-0.1.0.tar.gz) | CarLife 白圆角描边去除 | 0.1.0 | 60 KB | 2976 | ❌ 未实车验证 | `2274a992…03a7` |
-| [auto-day-night-0.2.6.tar.gz](auto-day-night-0.2.6.tar.gz) | 日夜自动模式 | 0.2.6 | 3.8 MB | 2995 | ❌ 未实车验证 | `e32e980b…dd84` |
-| [smartlight-agl-0.5.5.tar.gz](smartlight-agl-0.5.5.tar.gz) | 极智灯光联动 | 0.5.5 | 2.6 MB | 2995 | ❌ 未实车验证 | `40367b21…567a` |
+| [auto-day-night-0.2.6.tar.gz](auto-day-night-0.2.6.tar.gz) | 日夜自动模式 | 0.2.6 | 3.8 MB | 2995 | ⚠️ 装过车未逐项验证 | `e32e980b…dd84` |
+| [smartlight-agl-0.5.5.tar.gz](smartlight-agl-0.5.5.tar.gz) | 极智灯光联动 | 0.5.5 | 2.6 MB | 2995 | ⚠️ 装过车未逐项验证 | `40367b21…567a` |
 | [bench-console-1.0.3.tar.gz](bench-console-1.0.3.tar.gz) | 终端控制台 | 1.0.3 | 25 KB | 3001 | ❌ 未实车验证 | `1c91bb68…00b6` |
 | [carlife-autoconnect-0.1.2.tar.gz](carlife-autoconnect-0.1.2.tar.gz) | CarLife 自动连接 | 0.1.2 | 10 KB | 2995 | ❌ 未实车验证 | `e174cd7a…3992` |
 | [steering-key-enhance-1.0.1.tar.gz](steering-key-enhance-1.0.1.tar.gz) | 方向盘按键增强 | 1.0.1 | 10 KB | 2995 | ❌ 未实车验证 | `9cb8eadb…c915` |

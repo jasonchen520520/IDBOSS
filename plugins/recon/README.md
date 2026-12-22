@@ -8,6 +8,7 @@
 
 - **安装包**：[`../../packages/recon-0.1.0.tar.gz`](../../packages/recon-0.1.0.tar.gz)（0.1.0，4.3 KB，SHA-256：`ffbeb9347f05f1b1edf603b77051951a0eb10d6c550d36b03917216504253594`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；只读采集，无额外依赖；状态 ❌ 未实车验证。
+- **能不能用 / 坑**：❌ 未实车验证；只读不改系统；只产出证据包，不修故障；产物在 `/data/idboss/state/recon/` 或手动 `recon-out/`。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「全车侦察」→「在线安装」→ 回插件页「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/recon/` 后 `idboss start recon`。
 - **验收**：启用后等采集完成，`idboss logs recon` 无报错；产物在 `/data/idboss/state/recon/`（手动跑则在 `recon-out/`），解压应包含端口、进程、系统与屏幕信息。

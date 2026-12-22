@@ -10,6 +10,7 @@
 
 - **安装包**：[`../../packages/gaode-location-fix-0.1.0.tar.gz`](../../packages/gaode-location-fix-0.1.0.tar.gz)（0.1.0，8 KB，SHA-256：`993d3ce7db5fe241719423f1b4b61745faf945b4fb3a81b72166d5eda5f6d272`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；默认只诊断不改系统，要自动修复需按本页说明把配置改为 `apply=true`（会改时间/GPS 节点权限/DNS，均有备份）；适用 2961/2978/2995/3001；状态 ❌ 未实车验证。
+- **能不能用 / 坑**：❌ 未实车验证；**装上不等于修好，默认只诊断**；`C_NO_GPS`（硬件没节点）修不了；放开权限后高德仍不读的需更深注入、不在本版范围；安卓车机不适用。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「高德联网与定位修复」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/gaode-location-fix/` 后 `idboss start gaode-location-fix`。
 - **验收**：先开高德再启用插件，看日志里的结论码（`E_NO_APP` / `A_NO_NET` / `B_TIME_BAD` / `C_NO_GPS` / `D_HW_OK_APP_NOT_READ` / `F_OK`）是否和车机实际一致；不开 `apply=true` 时不应改任何系统项。

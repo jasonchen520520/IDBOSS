@@ -10,6 +10,7 @@
 
 - **安装包**：[`../../packages/blackbox-1.0.1.tar.gz`](../../packages/blackbox-1.0.1.tar.gz)（1.0.1，3.6 KB，SHA-256：`4503632b5c263f32703ae5881fc0bd32d3017cd037f78a6dd6411bc94662db83`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；无额外依赖，只读 `/proc`、`dmesg`；状态 ❌ 未实车验证。
+- **能不能用 / 坑**：❌ 未实车验证；只读不改原厂，风险低；车机限制 dmesg 时那行是空，其他照常；日志在 `/data/idboss/logs/blackbox.log`。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「黑匣子」→「在线安装」→ 回插件页「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/blackbox/` 后 `idboss start blackbox`。
 - **验收**：启用后 5 分钟内看 `/data/idboss/logs/blackbox.log` 出现快照、端口和「缺项: 无」；`idboss logs blackbox` 无报错、进程不反复重启（`gen` 不持续上涨）。

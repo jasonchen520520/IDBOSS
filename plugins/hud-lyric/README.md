@@ -10,6 +10,7 @@
 
 - **安装包**：[`../../packages/hud-lyric-0.2.0.tar.gz`](../../packages/hud-lyric-0.2.0.tar.gz)（0.2.0，78 KB，SHA-256：`f1e5e0a6fafc4a6cfe294ed0d16bd93809aeefa8bb8f7e27208dc36885bd155e`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**必须先装 HUD 注入底座 [`hud-inject-1.0.tar.gz`](../../packages/hud-inject-1.0.tar.gz)**；手机/电脑需能把歌词推到车机 `http://<车机IP>:8099/lyric`（包内有 `autojs_lyric.js`）；状态 ❌ 未实车验证。
+- **能不能用 / 坑**：❌ 未实车验证；蓝牙 AVRCP 不传歌词，必须手机推；停推约 2.5 秒后歌词清掉；亮度/位置按实车透视可能还要微调。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「HUD 歌词条」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/hud-lyric/` 后 `idboss start hud-lyric`。
 - **验收**：确认 HUD 注入库已挂上；启用后 8099 端口在听，执行 `curl -X POST http://127.0.0.1:8099/lyric -d '{"text":"测试歌词"}'`，HUD 底部出现歌词；停止推送约 2.5 秒后歌词清掉。

@@ -9,6 +9,7 @@
 
 - **安装包**：[`../../packages/steering-key-enhance-1.0.1.tar.gz`](../../packages/steering-key-enhance-1.0.1.tar.gz)（1.0.1，10 KB，SHA-256：`9cb8eadb9163642d7ba8fe56ae7b671b1dc51f848ee0f5495484563e1666c915`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**仅 2995 在 ID.3 上验证，3001 未验证、别装**；依赖车机 HMI 本地 REST 接口；状态 ❌ 未实车验证。
+- **能不能用 / 坑**：❌ 未实车验证；旧守护不卸会重复触发（可能接通后立刻挂断）；按 OK 会跳仪表行驶数据页，Linux 侧关不掉；不连 CarLife 时 OK 只切页面属正常。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「方向盘按键增强」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/steering-key-enhance/` 后 `idboss start steering-key-enhance`。
 - **验收**：有来电/通话中按语音键能接听/挂断；CarLife/CarPlay 在放歌时按 OK 能暂停/播放；空闲时语音键仍走原车逻辑；同一次按键不应重复触发两次。

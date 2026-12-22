@@ -9,6 +9,7 @@
 
 - **安装包**：[`../../packages/auto-day-night-0.2.6.tar.gz`](../../packages/auto-day-night-0.2.6.tar.gz)（0.2.6，3.8 MB，SHA-256：`e32e980b68ee3e1601691b49eb2181e7584c0faaa2d1db1321f580de78a9dd84`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；无额外硬件依赖。2995 正常；3001 实验适配、完整效果未验证；状态 ⚠️ 已装上车、功能未逐项验证。
+- **能不能用 / 坑**：⚠️ 装过车但功能未逐项验；**3001 上 `redefine_supported: false`，允许改但可能不生效，表现为装了没变化**；默认关自启、重启后手动开；不要删 `session.json`；HMI 重启后需重启插件。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「日夜自动模式」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/auto-day-night/` 后 `idboss start auto-day-night`。
 - **验收**：切到自动，看主题是否跟随日夜信号并以约 0.5 秒渐变切换；自动切换后 3 分钟内不应反复横跳；手动切日/夜应立刻响应。

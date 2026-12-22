@@ -7,6 +7,7 @@
 
 - **安装包**：[`../../packages/carlife-fullscreen-0.1.2.tar.gz`](../../packages/carlife-fullscreen-0.1.2.tar.gz)（0.1.2，16 KB，SHA-256：`b5c186b8484bff4d444e4e2d9842b5fdecf881f4ed2fbcb3b9fd559767946441`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；只做 CarLife，3001 已实车验证 attach 成功；**不要和「CarPlay / CarLife 全屏 V2.2」同时启用**；状态 ✅ 已实车验证。
+- **能不能用 / 坑**：✅ 能用；和 V2.2 二选一别同时开；只铺 CarLife 不管 CarPlay；建议直接用商店装，手动部署路径 `/data/carlife-fs` 仅旧法。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「CarLife 全屏（元宝上游 0.1.2）」→「在线安装」→ 回插件页点「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；手动 SSH 部署步骤见本页下方「手动安装」。
 - **验收**：连接 CarLife 后投屏内容铺满中控屏、无侧栏；看 `/tmp/carlife-fullscreen/ready` 出现 `READY`、`agent.status` 为 `monitor=started`；断开/退出后恢复原样、无卡死。

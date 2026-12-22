@@ -8,6 +8,7 @@
 
 - **安装包**：[`../../packages/vw-id-carlife-white-border-fix-0.1.0.tar.gz`](../../packages/vw-id-carlife-white-border-fix-0.1.0.tar.gz)（0.1.0，60 KB，SHA-256：`2274a992c6fc9017562d4ed7f81a75fe2e8ec0e10ce736c3f3118b70412203a7`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；仅 ID.3 2976 实车验证，**ID.4/3001 未验证**；先确认 `/lge/hmi/jvm/bin/java` 存在；先跑 `scripts/probe.sh`，确认 `borderImage=1772`、`borderImageColor=0xffffffff`、`borderImageMode=0` 再装；状态 ❌ 未实车验证。
+- **能不能用 / 坑**：❌ 未在 ID.4 验证；探针三项对不上就别装；固件/车型不对可能无效或 HMI 异常，重启可恢复；两种方案别同时开。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「CarLife 白圆角描边去除」→「在线安装」→ 回插件页点「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/vw-id-carlife-white-border-fix/` 后 `idboss start vw-id-carlife-white-border-fix`。
 - **验收**：连接 CarLife 后投屏外圈白色圆角描边消失；停用插件或重启车机恢复原状；探针三项字段对不上时不要硬装。

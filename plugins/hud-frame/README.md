@@ -10,6 +10,7 @@
 
 - **安装包**：[`../../packages/hud-frame-0.2.0.tar.gz`](../../packages/hud-frame-0.2.0.tar.gz)（0.2.0，17 KB，SHA-256：`34ed1bab495fa6c5573fb04d680af117a5d71ea1c447d123f36ce9f453fd6e78`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**必须先装 HUD 注入底座 [`hud-inject-1.0.tar.gz`](../../packages/hud-inject-1.0.tar.gz)**；读车机 VIWI 车速/转向/挡位/媒体信息并向 `/dev/shm/hud_rect.bin` 写帧；状态 ❌ 未实车验证。
+- **能不能用 / 坑**：❌ 未实车验证；**整块覆盖 1120×780，会盖掉原厂车道线/车速提示**；只能画矩形，不能画真字体文字/图片；改原厂 AR 启动方式（`LD_PRELOAD`），固件升级可能失效；只在电脑验过格式。
 - **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「HUD 抬头显示」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/hud-frame/` 后 `idboss start hud-frame`。
 - **验收**：确认 HUD 注入库已挂上；先用 `hud_test.sh` / 包内 `solid` 纯色帧确认 HUD 整块变色（通道通）；启用插件后 HUD 出现车速/转向等信息，`idboss logs hud-frame` 无报错。
