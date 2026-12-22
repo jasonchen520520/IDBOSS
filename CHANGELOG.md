@@ -1,5 +1,12 @@
 # 更新日志
 
+## 2026-12-22（再补）— 商店只上架已实车验证的 2 个插件，补齐具体操作流程
+
+- **收紧上架规则**：`index.json` 从 21 个砍到只保留 2 个 `status=verified` 插件（V2.2 全屏、CarLife 全屏 0.1.2）；其余 19 个全部下架，从清单和底座目录移除，包移到 `packages/unverified/` 只留验证档。
+- **底座商店三层拦截**：重建 `packages/IDBOSS-1.1.zip`，`catalog/plugins.tsv` 只留 2 个插件；`market.py` 只接收 `status=verified`，`store.py` 安装接口拒绝非 verified，`web/index.html` 再过滤一遍；旧缓存里的 19 个也不会显示或安装。
+- **上架插件写清具体操作流程**：新增 [`docs/已上架插件操作流程.md`](docs/已上架插件操作流程.md)，并重写 `plugins/carplay-carlife-fullscreen-v6/README.md`、`plugins/carlife-fullscreen/README.md`，按“准备→同步商店→安装→启用→核对→连接手机→验收→停用/卸载/回滚→常见问题”写成逐步可照做的流程。
+- 19 个未上架插件 README 顶部全部加「🚫 未上架 IDBOSS 商店」横幅，原「在线安装」改为「上架状态：未上架」；根 README、安装指南、插件清单、packages/plugins README、总表同步改为“只上架 2 个”。
+
 ## 2026-12-22（补）— 新增「21 个插件能不能用总表」，每个插件顶部写清能不能用和坑
 
 - 新增 [`docs/插件能不能用总表.md`](docs/插件能不能用总表.md)：按「确认能用 2 个 / 装过车未逐项验证 2 个 / 未实车验证 17 个」分开列，每个插件写清支持车型固件、装前需要什么、已知坑和安装包。

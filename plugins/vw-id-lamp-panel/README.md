@@ -1,15 +1,17 @@
 # vw-id-lamp-panel（灯光 / 车况 Web 控制台）
 
+> **🚫 未上架 IDBOSS 商店：还没通过实车验证，商店「同步目录」搜不到，不要给车友装；本页只留档，等实车逐项验证通过后才上架。**
+
 ## 这个插件干什么用
 
 跑在车机本地的轻量 Web 控制台（Go 静态单文件二进制 + PWA 网页），在车机热点网段用浏览器打开，集中看车况、调灯光提醒、管功能插件开关。
 
-## 车友安装（下载 / 安装 / 验收 / 回滚）
+## 未上架验证档案（仅内部复验，不提供车友安装）
 
-- **安装包**：[`../../packages/vw-id-lamp-panel-0.1.0.tar.gz`](../../packages/vw-id-lamp-panel-0.1.0.tar.gz)（0.1.0，4.7 MB，SHA-256：`e3df9feac421024d29afce70fd4d13f5af5c9302abfec9ef423f226e52e03dd6`）
+- **安装包**：[`../../packages/unverified/vw-id-lamp-panel-0.1.0.tar.gz`](../../packages/unverified/vw-id-lamp-panel-0.1.0.tar.gz)（0.1.0，4.7 MB，SHA-256：`e3df9feac421024d29afce70fd4d13f5af5c9302abfec9ef423f226e52e03dd6`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；无额外依赖；本地 Web 默认端口 8095（可用 `LAMP_PANEL_PORT` 改，避开 8080）；PWA/HTTPS 需自己配证书；状态 ❌ 未实车验证。
 - **能不能用 / 坑**：❌ 未在 ID.4/3001 验证；接口/路径/服务名因车型固件不同，别照搬；`functions.json` 不改成车机实际路径，插件开关不生效；PWA/HTTPS 自备证书。
-- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「灯光/车况 Web 控制台」→「在线安装」→ 回插件页点「启用」。
+- **上架状态**：🚫 未上架 IDBOSS 商店（`index.json` 和底座目录都不收录）；本页只留验证记录，不给车友装。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/vw-id-lamp-panel/` 后 `idboss start vw-id-lamp-panel`。
 - **验收**：浏览器打开 `http://<车机IP>:8095` 能看到电量、充电功率、续航、里程卡片和 MD3/玻璃主题；灯光提醒和插件开关点击后实际生效。
 - **回滚**：商店插件页点「卸载」；或 `idboss stop vw-id-lamp-panel && idboss off vw-id-lamp-panel`，再删 `/data/idboss/plugins/vw-id-lamp-panel`。

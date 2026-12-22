@@ -1,16 +1,18 @@
 # 控制台 bench-console
 
+> **🚫 未上架 IDBOSS 商店：还没通过实车验证，商店「同步目录」搜不到，不要给车友装；本页只留档，等实车逐项验证通过后才上架。**
+
 ## 状态：❌ 未实车验证
 
 下面只是设计思路和代码，**没有在车上跑通过**。照做可能没效果，也可能出问题。
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 车友安装（下载 / 安装 / 验收 / 回滚）
+## 未上架验证档案（仅内部复验，不提供车友安装）
 
-- **安装包**：[`../../packages/bench-console-1.0.3.tar.gz`](../../packages/bench-console-1.0.3.tar.gz)（1.0.3，25 KB，SHA-256：`1c91bb68daa2b452fa11fe2f9a6197e1d56738c888e9c876a166537139dc00b6`）
+- **安装包**：[`../../packages/unverified/bench-console-1.0.3.tar.gz`](../../packages/unverified/bench-console-1.0.3.tar.gz)（1.0.3，25 KB，SHA-256：`1c91bb68daa2b452fa11fe2f9a6197e1d56738c888e9c876a166537139dc00b6`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**仅 SW3001 / HCN1.1.153**；要敲命令需插 USB 有线键盘；状态 ❌ 未实车验证。
 - **能不能用 / 坑**：❌ 未实车验证；装完没反应先等够 5 分钟、别反复重装；不支持 `vim`/`top`；停止后等 `cleanup.status=CLEAN` 再卸载/换版，失败查 `/tmp/bench-console-attach.log`；车机重启后图标没了需重启插件。
-- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「终端控制台」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **上架状态**：🚫 未上架 IDBOSS 商店（`index.json` 和底座目录都不收录）；本页只留验证记录，不给车友装。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/bench-console/` 后 `idboss start bench-console`。
 - **验收**：HMI 重启后 30 秒内应用网格出现「控制台」入口；插 USB 键盘能输入命令并看到回显；停用后入口消失。
 - **回滚**：商店插件页点「卸载」；或 `idboss stop bench-console && idboss off bench-console`，再删 `/data/idboss/plugins/bench-console`。

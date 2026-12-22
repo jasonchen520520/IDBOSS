@@ -1,17 +1,19 @@
 # HUD 歌词·CarLife
 
+> **🚫 未上架 IDBOSS 商店：还没通过实车验证，商店「同步目录」搜不到，不要给车友装；本页只留档，等实车逐项验证通过后才上架。**
+
 ## 状态：❌ 未实车验证
 
 下面只是设计思路和代码，**没有在车上跑通过**。照做可能没效果，也可能出问题。
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
 
-## 车友安装（下载 / 安装 / 验收 / 回滚）
+## 未上架验证档案（仅内部复验，不提供车友安装）
 
-- **安装包**：[`../../packages/hud-lyric-cl-0.2.0.tar.gz`](../../packages/hud-lyric-cl-0.2.0.tar.gz)（0.2.0，14 KB，SHA-256：`06aaa8d8e74a33f85debb05f49f62bebf492e8e90616fa43e156ba403e7aecb2`）
+- **安装包**：[`../../packages/unverified/hud-lyric-cl-0.2.0.tar.gz`](../../packages/unverified/hud-lyric-cl-0.2.0.tar.gz)（0.2.0，14 KB，SHA-256：`06aaa8d8e74a33f85debb05f49f62bebf492e8e90616fa43e156ba403e7aecb2`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**必须先装 HUD 注入底座 [`hud-inject-1.0.tar.gz`](../../packages/hud-inject-1.0.tar.gz)**；自动识别 CarLife/蓝牙/CarPlay 音源，歌词依赖本地 LRC 时间轴；状态 ❌ 未实车验证。
 - **能不能用 / 坑**：❌ 未实车验证；CarLife 歌词无公开资料，上车第一步必须 `python3 lyric_core.py --src cl --discover 30` 找音源字段；没对应 LRC 不会逐句同步；红绿灯倒计时数据源未确认。
-- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「HUD 歌词·CarLife」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **上架状态**：🚫 未上架 IDBOSS 商店（`index.json` 和底座目录都不收录）；本页只留验证记录，不给车友装。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/hud-lyric-cl/` 后 `idboss start hud-lyric-cl`。
 - **验收**：先确认 HUD 注入库已挂上；CarLife 连接后必须先跑 `python3 lyric_core.py --src cl --discover 30` 找音源字段；播放时 HUD 两行歌词同步，收到红绿灯数据时右上角显示倒计时；25 秒内容不变应自动清屏。
 - **回滚**：商店插件页点「卸载」；或 `idboss stop hud-lyric-cl && idboss off hud-lyric-cl`，再删 `/data/idboss/plugins/hud-lyric-cl`；要恢复原厂 HUD 再执行 `sh /tmp/hud-base/restore.sh`。

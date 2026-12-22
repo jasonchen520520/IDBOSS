@@ -2,7 +2,7 @@
 
 面向 **ID.3 / ID.4 X / ID.4 CROZZ**（2021–2023，ICAS3 车机，SW 2978 / 2995 / 3001）的插件、脚本与实跑记录。
 
-本仓库放**脚本、配置、文档**和**真实可安装的插件包**（`packages/`，版权归原作者）；根目录 `index.json` 是 IDBoss 商店的在线市场清单，车机商店可直接同步并在线安装；不含固件、厂商二进制、车辆数据。
+本仓库放**脚本、配置、文档**和**插件包**（`packages/`，版权归原作者）；根目录 `index.json` 是 IDBoss 商店的在线市场清单，**只收录已实车验证通过的插件**；不含固件、厂商二进制、车辆数据。
 
 > **刷机有风险，出问题自负。** 改的是原厂车机，装坏了可能变砖、可能被拒保。详见 [DISCLAIMER.md](DISCLAIMER.md)。仅供个人学习交流，禁止商业用途。
 
@@ -14,11 +14,11 @@
 
 第一次装，按这个顺序，不用猜：
 
-1. **先看哪些能用、要什么、有什么坑** → [21 个插件能不能用总表](docs/插件能不能用总表.md)（只有 2 个确认能用，2 个装过车未逐项验，17 个未实车验证，别看数量就全装）
-2. **看完整步骤** → [车友安装指南](docs/车友安装指南.md)（要准备什么、怎么装底座、怎么配 SSH、怎么装插件、怎么验收和回滚，全写在一页）
-3. **下底座一键包** → [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)（46 KB，含 `install`、`addkey.sh`、SSH/商店/文件管理/看门狗；解压后全部放 U 盘根目录）
-4. **下插件包 / 看在线市场** → [packages/README.md](packages/README.md)（21 个插件 `.tar.gz` 直接下载；底座装好后也可在车机商店 `8091` →「仓库」→「同步目录」在线装）
-5. **装 HUD 插件前先装注入底座** → [`packages/hud-inject-1.0.tar.gz`](packages/hud-inject-1.0.tar.gz)（否则 HUD 不会出画面）
+1. **先看上架规则和哪些能用** → [IDBOSS 上架规则与插件总表](docs/插件能不能用总表.md)（**只上架实车验证通过的 2 个**：V2.2 全屏、CarLife 全屏 0.1.2；其余 19 个一律不上架，商店搜不到）
+2. **看两个上架插件的具体操作流程** → [已上架插件操作流程](docs/已上架插件操作流程.md)（从同步商店、安装、启用、连接手机、验收到停用卸载，一步一步照做）
+3. **看底座安装步骤** → [车友安装指南](docs/车友安装指南.md)（要准备什么、怎么装底座、怎么配 SSH、怎么验收和回滚，全写在一页）
+4. **下底座一键包** → [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)（含 `install`、`addkey.sh`、SSH/商店/文件管理/看门狗；解压后全部放 U 盘根目录）
+5. **下上架插件包** → [packages/README.md](packages/README.md)（只列上架的 2 个 `.tar.gz`；底座装好后在车机商店 `8091` →「仓库」→「同步目录」在线装）
 
 最短流程（详细和验收点看安装指南）：
 
@@ -28,7 +28,7 @@ U 盘放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 → sh /tmp/swdlusb/install
 → sh /tmp/swdlusb/addkey.sh
 → 重启，连车机热点，浏览器开 http://<车机IP>:8091
-→ 仓库 → 同步目录 → 在线安装插件 → 回插件页启用
+→ 仓库 → 同步目录（只显示 2 个上架插件）→ 在线安装 → 回插件页启用
 ```
 
 ---
@@ -103,51 +103,41 @@ U 盘放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 
 ---
 
-## 状态怎么标
+## 上架规则与状态怎么标
 
-每个插件目录的 README 第一段就是这个，三种：
+**规则：没核实能上车的插件，一律不上架 IDBOSS 商店。** 商店清单 `index.json`、底座目录 `catalog/plugins.tsv`、商店代码三层都只放行 `status=verified`；未验证插件不会出现在车机商店「同步目录」，包已移到 `packages/unverified/` 只留验证档。
 
-| 标记 | 含义 |
-|---|---|
-| ✅ **已实车验证通过** | 在我们自己的车上真跑通了，有验收记录 |
-| ⚠️ **已装上车，功能未逐项验证** | 装进车机了、界面能看到，但功能没一项一项验 |
-| ❌ **未实车验证** | 只有设计思路和代码，没在车上跑过 |
+| 标记 | 含义 | 能不能上架 IDBOSS |
+|---|---|---|
+| ✅ **已实车验证通过** | 在自己车上真跑通并逐项验收 | ✅ 能上架 |
+| ⚠️ **装过车，功能未逐项验证** | 界面能看到，但功能没验完 | ❌ 不上架，只留档 |
+| ❌ **未实车验证** | 只有思路/代码，没在车上跑过 | ❌ 不上架，只留档 |
 
-**别看错：❌ 那些不是成品，是草稿。**
+**只有 ✅ 才能上架；⚠️ 和 ❌ 车友在商店里看不到。**
 
 ---
 
-## 插件总表
+## IDBOSS 商店上架插件（仅 2 个）
 
-**IDBoss 商店已接入本仓库市场清单**：车机商店「仓库」页点「同步目录」可直接看到并在线安装全部 21 个真实包（不再需要 BetterMEB）。
+车机商店「仓库」→「同步目录」只会出现下面 2 个，**两个只能二选一启用，不能同时开**：
 
-| 插件 | 状态 | 来源 | 干什么 |
-|---|---|---|---|
-| [CarPlay / CarLife 全屏 V2.2](plugins/carplay-carlife-fullscreen-v6/README.md) | ✅ 已实车验证 | 自研（Cc 底） | 投屏铺满全屏，隐藏侧栏，宽度自适应不再抖动变形。 |
-| [CarLife 全屏（元宝上游 0.1.2）](plugins/carlife-fullscreen/README.md) | ✅ 已实车验证 | 第三方 元宝 | 只用 CarLife 时可用的上游全屏旧版；新装优先选 V2.2 全屏。 |
-| [CarLife 白圆角描边去除](plugins/vw-id-carlife-white-border-fix/README.md) | ❌ 未实车验证 | 搬运 copyleft-1 | 去掉 CarLife 投屏外圈白色圆角描边。 |
-| [日夜自动模式](plugins/auto-day-night/README.md) | ⚠️ 装过车未逐项验证 | 第三方 官方 | 跟随原厂日夜信号自动切主题，0.5 秒渐变、3 分钟冷却。 |
-| [极智灯光联动](plugins/smartlight-agl/README.md) | ⚠️ 装过车未逐项验证 | 第三方 官方 | 导航转弯时 ID.Light 灯带按车速提前提醒方向。 |
-| [终端控制台](plugins/bench-console/README.md) | ❌ 未实车验证 | 第三方 Kingman | 应用网格加终端入口，USB 键盘在车机屏敲 shell 命令。 |
-| [CarLife 自动连接](plugins/carlife-autoconnect/README.md) | ❌ 未实车验证 | 第三方 jackyyc | 手机发起无线 CarLife 后车机自动请求连接，不用手点。 |
-| [方向盘按键增强](plugins/steering-key-enhance/README.md) | ❌ 未实车验证 | 第三方 svw-skoda | 语音键接听/挂断来电，OK 键控制 CarLife 播放暂停。 |
-| [OK 触摸重置里程](plugins/ok-trip-reset/README.md) | ❌ 未实车验证 | 第三方 jackyyc | P 挡轻触 OK 约 2 秒抬手，清零自启动起或累计里程。 |
-| [电子声浪](plugins/nsport-studio/README.md) | ❌ 未实车验证 | 第三方 兔 | 电子声浪：音色/驾驶风格/音量/时长可调，虚拟转速挡位显示。 |
-| [腾讯我的车定位弹窗修复](plugins/favw-tencent-mycar-fix/README.md) | ❌ 未实车验证 | 第三方 AlieZ777 | 修微信发地点到车机后不弹窗、不提示。 |
-| [黑匣子](plugins/blackbox/README.md) | ❌ 未实车验证 | 自研 | 每 5 分钟记录车机状态，查入口消失与冷启动异常。 |
-| [高德联网与定位修复](plugins/gaode-location-fix/README.md) | ❌ 未实车验证 | 自研 | 诊断高德联网/定位，按配置低风险修复校时、GPS 权限和 DNS。 |
-| [全车侦察](plugins/recon/README.md) | ❌ 未实车验证 | 自研 | 一次性踩点：端口/进程/文件描述符/VIWI/钩子，产出证据包。 |
-| [HUD 三件套](plugins/hud3/README.md) | ❌ 未实车验证 | 自研 | 歌词两行 + 红绿灯读秒 + 盲区示意合成一帧投 AR-HUD。 |
-| [HUD 抬头显示](plugins/hud-frame/README.md) | ❌ 未实车验证 | 自研 | 车速、导航箭头、歌词、盲区投到 AR-HUD。 |
-| [HUD 歌词条](plugins/hud-lyric/README.md) | ❌ 未实车验证 | 自研 | 手机推送歌词到 AR-HUD 底部条带，两行显示。 |
-| [HUD 歌词·蓝牙](plugins/hud-lyric-bt/README.md) | ❌ 未实车验证 | 自研 | 蓝牙播放时把歌词画到 AR-HUD 两行显示。 |
-| [HUD 歌词·CarPlay](plugins/hud-lyric-cp/README.md) | ❌ 未实车验证 | 自研 | CarPlay 播放时把歌词画到 AR-HUD 两行显示。 |
-| [HUD 歌词·CarLife](plugins/hud-lyric-cl/README.md) | ❌ 未实车验证 | 自研 | 蓝牙/CarLife/CarPlay 全并集歌词 + 红绿灯读秒贴帧。 |
-| [灯光/车况 Web 控制台](plugins/vw-id-lamp-panel/README.md) | ❌ 未实车验证 | 搬运 copyleft-1 | 车机本地 Web 控制台 + PWA：电量/充电/续航/灯光/插件开关。 |
+| 插件 | 版本 | 状态 | 来源 | 干什么 | 操作流程 |
+|---|---|---|---|---|---|
+| [CarPlay / CarLife 全屏 V2.2](plugins/carplay-carlife-fullscreen-v6/README.md) | 2.2 | ✅ 已实车验证 | 自研（Cc 底） | CarPlay/CarLife 投屏铺满全屏、隐藏侧栏，宽度自适应不抖动不变形 | [点这看详细步骤](docs/已上架插件操作流程.md) |
+| [CarLife 全屏（元宝上游 0.1.2）](plugins/carlife-fullscreen/README.md) | 0.1.2 | ✅ 已实车验证 | 第三方 元宝 | 只做 CarLife，连上后自动铺满、退出还原 | [点这看详细步骤](docs/已上架插件操作流程.md) |
 
-不在在线市场的目录：`vw-id-vwhub`、`vw-id-dvr-panel` 缺原厂 `hmi.jar` / `osgi.jar` 编不出可运行包，只保留源码；`vw-http-3001-net-suite` 是系统联网补丁，按目录说明手动部署；其余 `carlife-res`、`hud360`、`carlife-fullscreen-opt`、`traffic-countdown` 是脚本/探针/文档，不是插件包。
+底座包是 [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)；两个上架插件包在 [`packages/`](packages/README.md)。
 
-每个插件的 `README.md` 顶部都写了：安装包下载链接、版本/大小/SHA-256、装前依赖、在线/离线安装步骤、验收点和回滚方法。底座包是 [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)，HUD 注入底座是 [`packages/hud-inject-1.0.tar.gz`](packages/hud-inject-1.0.tar.gz)。
+## 未上架验证档案（19 个，不在 IDBOSS 商店）
+
+以下 19 个**都没有上架**（2 个装过车未逐项验证 + 17 个未实车验证），商店同步不到，**不要给车友装**；只在 `plugins/` 和 `packages/unverified/` 里留档，等实车逐项验证通过后再按上架规则处理：
+
+- 装过车未逐项验证：`auto-day-night`（日夜自动模式）、`smartlight-agl`（极智灯光联动）
+- 未实车验证：`vw-id-carlife-white-border-fix`、`bench-console`、`carlife-autoconnect`、`steering-key-enhance`、`ok-trip-reset`、`nsport-studio`、`favw-tencent-mycar-fix`、`blackbox`、`gaode-location-fix`、`recon`、`hud3`、`hud-frame`、`hud-lyric`、`hud-lyric-bt`、`hud-lyric-cp`、`hud-lyric-cl`、`vw-id-lamp-panel`
+
+每个未上架插件的限制和坑见 [IDBOSS 上架规则与插件总表](docs/插件能不能用总表.md) 和各自 README 顶部横幅；HUD 注入底座 [`packages/hud-inject-1.0.tar.gz`](packages/hud-inject-1.0.tar.gz) 目前没有上架插件依赖，普通车友不用装。
+
+不在在线市场的目录：`vw-id-vwhub`、`vw-id-dvr-panel` 缺原厂 `hmi.jar` / `osgi.jar` 编不出可运行包，只保留源码；`vw-http-3001-net-suite` 是系统联网补丁，按目录说明手动部署（未验证，风险自担）；其余 `carlife-res`、`hud360`、`carlife-fullscreen-opt`、`traffic-countdown` 是脚本/探针/文档，不是插件包。
 
 ---
 
