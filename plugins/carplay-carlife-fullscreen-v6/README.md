@@ -12,6 +12,16 @@ CarLife 与 CarPlay（原厂无入口）共用这一套 App-Connect 全屏注入
 > 不再拉伸错位，进出流畅。结构与核心代码仍出自车友 **Cc** 的 v2.1 原包，
 > 本版只是共同打磨到 ID.4 实车可用，致谢 Cc 无私放出整套实现。
 
+## 车友安装（下载 / 安装 / 验收 / 回滚）
+
+- **安装包**：[`../../packages/carplay-carlife-fullscreen-v6-2.2.tar.gz`](../../packages/carplay-carlife-fullscreen-v6-2.2.tar.gz)（2.2，54 KB，SHA-256：`690433eccc584018fa5962dbf6c3bd47d17463abf57ff8ed01105775486e6bb6`；手动旧包 `carplay-carlife-fullscreen-2.2.tar.gz` 仅保留给 `/vw/carplay-fs` 手动部署对照）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；车机 ID.4 CROZZ / 3001 / HCN1.1.153 / 屏 1560×700；**不要和 `carlife-fullscreen` 或旧 `carplay-fullscreen` 同时启用**；状态 ✅ 已实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「CarPlay / CarLife 全屏 V2.2」→「在线安装」→ 回插件页点「启用」。
+- **离线安装**：下载 `carplay-carlife-fullscreen-v6-2.2.tar.gz` 到手机 → 商店「上传插件包」安装；手动旧包部署按下方说明放 `/vw/carplay-fs/`。
+- **验收**：连接 CarPlay 或 CarLife，投屏内容铺满 1560×700、无侧栏和拉伸变形；连续进出投屏 3 次不抖动、不卡 2～3 秒；断开后正常回原车界面。
+- **回滚**：商店插件页点「卸载」或先「停用」；手动旧包按本页下方还原说明删除注入并恢复备份。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。
+
 ## 出处与致谢
 
 - 结构、Java Agent、外部巡检、factory 还原全部来自车友 **Cc** 的
@@ -30,8 +40,7 @@ CarLife 与 CarPlay（原厂无入口）共用这一套 App-Connect 全屏注入
 
 ## 与本仓库旧条目的关系
 
-`plugins/carplay-fullscreen`（0.1.0，元宝结构壳）与 `plugins/carlife-fullscreen`（只有说明、无包）
-**都由本条目接替**。那两个目录只保留跳转说明，不再维护。
+`plugins/carplay-fullscreen`（0.1.0，元宝结构壳，旧版归档）已由本条目接替，不再维护；`plugins/carlife-fullscreen` 现在有独立实车验证包（元宝上游 0.1.2），**与本插件二选一启用，不要同时开**。
 
 ## 本车与 Cc 那台的差异（不照抄参数的原因）
 

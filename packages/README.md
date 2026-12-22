@@ -1,9 +1,18 @@
 # 安装包下载区
 
-这里放**所有插件的真实安装包**：每个 `.tar.gz` 都含 `manifest.json`、入口脚本和运行文件，IDBoss 商店（`http://<车机IP>:8091`）可以直接从仓库在线安装，也可以下载后本地上传。
+这里放**底座一键包、所有插件的真实安装包和 HUD 注入底座**：每个插件 `.tar.gz` 都含 `manifest.json`、入口脚本和运行文件，IDBoss 商店（`http://<车机IP>:8091`）可以直接从仓库在线安装，也可以下载后本地上传。
 
 > 版权归原作者；能上网时建议优先去原作者 Releases 看最新版。**新插件先别开自启，验收过再开。**
 > 全部 21 个市场包已用 IDBoss 商店的真实安装逻辑逐个解包安装验证通过；功能是否已实车验证看「状态」列。
+> **第一次装、不知道从哪一步开始：先看 [车友安装指南](../docs/车友安装指南.md)。**
+
+## 零、首次必装：IDBoss 底座（不含插件）
+
+| 文件 | 版本 | 大小 | SHA-256 | 里面有什么 |
+|---|---|---|---|---|
+| [IDBOSS-1.1.zip](IDBOSS-1.1.zip) | 1.1 | 46 KB | `a119a16e94ddea5256e4db92ae6ef4906161b9291dfbd2a7e0992b847fda9d93` | `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、`catalog/plugins.tsv`、安装说明 |
+
+**这是车友从零开始的第一步，不是插件**：装完才有 root SSH、8091 商店、8090 文件管理和开机自启守护。把 zip 解压后全部文件放到 U 盘根目录，再按 [车友安装指南](../docs/车友安装指南.md) 第三步执行 `sh /tmp/swdlusb/install` 和 `sh /tmp/swdlusb/addkey.sh`。
 
 ## 一、IDBoss 商店在线可装包（21 个）
 
@@ -33,7 +42,25 @@
 
 清单同步格式为市场 v3：仓库根目录 [`../index.json`](../index.json) 写全了中文名、分类、功能、使用步骤、风险、完整下载地址、sha256 和大小；车机商店拉清单后直接显示「仓库」页，点「在线安装」即可下载安装。
 
-## 二、手动工具 / 旧包（不进在线市场）
+## 二、装 HUD 插件前必装：HUD 注入底座
+
+`hud3`、`hud-frame`、`hud-lyric`、`hud-lyric-bt`、`hud-lyric-cp`、`hud-lyric-cl` 这些 HUD 插件只负责把帧写进 `/dev/shm/hud_rect.bin`；原厂 AR-HUD 不会自己读，必须先装下面这个注入底座，把 `hud_inject.so` 挂到原厂 `arcreator.service` 上。
+
+| 文件 | 版本 | 大小 | SHA-256 | 用途 |
+|---|---|---|---|---|
+| [hud-inject-1.0.tar.gz](hud-inject-1.0.tar.gz) | 1.0 | 16 KB | `164b130b443a59b0e5a3bc740b7f5dfcecfb73f6da8a0f049c63669feebd9121` | 含 `hud_inject.so`、`install.sh`、`restore.sh`、启动模板和说明 |
+
+安装（**必须停稳 P 挡**，安装会重启 AR，HUD 闪一下）：
+
+```sh
+mkdir -p /tmp/hud-base
+tar xzf /tmp/hud-inject-1.0.tar.gz -C /tmp/hud-base
+sh /tmp/hud-base/install.sh
+```
+
+看到 `INJECT_OK` 即成；还原原厂 HUD 执行 `sh /tmp/hud-base/restore.sh`。详细验收和风险见包内 `README.md` 和 [车友安装指南](../docs/车友安装指南.md)。
+
+## 三、手动工具 / 旧包（不进在线市场）
 
 | 文件 | 用途 | 说明 |
 |---|---|---|
@@ -41,7 +68,7 @@
 | [carplay-carlife-fullscreen-2.2.tar.gz](carplay-carlife-fullscreen-2.2.tar.gz) | V2.2 全屏手动版 | 保留给手动 `/vw/carplay-fs` 部署与对照；商店安装请用 `carplay-carlife-fullscreen-v6-2.2.tar.gz`。 |
 | [carplay-fullscreen-0.1.0.tar.gz](carplay-fullscreen-0.1.0.tar.gz) | 旧 CarPlay 全屏 | 已被 V2.2 接替，不推荐安装。 |
 
-## 三、只有源码、不能在线安装的搬运目录
+## 四、只有源码、不能在线安装的搬运目录
 
 | 目录 | 原因 |
 |---|---|

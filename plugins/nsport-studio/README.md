@@ -5,12 +5,15 @@
 下面只是设计思路和代码，**没有在我们车上跑通过**。照做可能没效果，也可能出问题。
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 安装包（本仓库镜像留存）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- 下载：[`../../packages/nsport-studio-1.0.6.tar.gz`](../../packages/nsport-studio-1.0.6.tar.gz)
-- 版本：1.0.6　大小：6.75 MB
-- SHA-256：`ed5d9801c0aab281965959b73d84be70d54f127c4e60abb2221359e915daf13a`
-- 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**。
+- **安装包**：[`../../packages/nsport-studio-1.0.6.tar.gz`](../../packages/nsport-studio-1.0.6.tar.gz)（1.0.6，6.4 MB，SHA-256：`ed5d9801c0aab281965959b73d84be70d54f127c4e60abb2221359e915daf13a`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**驻车 P 挡、拉手刹**；车机音频输出正常；先停旧版并确认图标撤回再装新版；2961/2995 验证过，3001 音频未验证；状态 ❌ 未实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「电子声浪」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/nsport-studio/` 后 `idboss start nsport-studio`。
+- **验收**：应用网格出现 N-SPORT 入口；选音色/模式/音量点启动能听到声浪，界面显示真实播放状态和虚拟转速/挡位；关闭后声浪停止、图标撤回。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop nsport-studio && idboss off nsport-studio`，再删 `/data/idboss/plugins/nsport-studio`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。版权归原作者，镜像留存；上游见下方作者与出处。
 
 ## 是什么
 

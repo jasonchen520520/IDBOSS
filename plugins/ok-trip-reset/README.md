@@ -5,13 +5,15 @@
 下面只是设计思路和代码，**没有在车上跑通过**。照做可能没效果，也可能出问题。
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 安装包（本仓库镜像留存）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- 下载：[`../../packages/ok-trip-reset-0.1.0.tar.gz`](../../packages/ok-trip-reset-0.1.0.tar.gz)
-- 版本：0.1.0　大小：3.8 MB
-- SHA-256：`6de1be31a5cd4c0c68ef35b31d975053ed3523461d8bcaee5962d3286ec6ddb2`
-- 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**：
-  [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases)
+- **安装包**：[`../../packages/ok-trip-reset-0.1.0.tar.gz`](../../packages/ok-trip-reset-0.1.0.tar.gz)（0.1.0，3.7 MB，SHA-256：`6de1be31a5cd4c0c68ef35b31d975053ed3523461d8bcaee5962d3286ec6ddb2`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**仅 2995 在 ID.6 X 上验证，3001 未验证**；需已有 `/data/qnx-splash/scripts/ivi-run.sh` 读取桥接和原厂 `rsi-send`，没桥接按 OK 没反应；状态 ❌ 未实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「OK 触摸重置里程」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/ok-trip-reset/` 后 `idboss start ok-trip-reset`。
+- **验收**：P 挡驻车，轻触方向盘 OK 约 2 秒不压下、抬手，当前「自启动起」或「累计」里程清零；短按照常切换显示。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop ok-trip-reset && idboss off ok-trip-reset`，再删 `/data/idboss/plugins/ok-trip-reset`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。版权归原作者，镜像留存；上游见下方作者与出处。
 
 ## 是什么
 

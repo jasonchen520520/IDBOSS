@@ -1,5 +1,24 @@
 # 更新日志
 
+## 2026-12-22 — 补齐车友从零安装：底座包 + HUD 注入底座 + 21 个插件安装说明
+
+### 新增可下载的底座和依赖
+- 新增 [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)（46 KB）：补齐 `watchdog.sh`，新增 `addkey.sh`（把自己的 SSH 公钥加进车机），含 `install`、`rollback`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`web/index.html`、`catalog/plugins.tsv`、安装说明和设计说明。
+- 新增 [`packages/hud-inject-1.0.tar.gz`](packages/hud-inject-1.0.tar.gz)（16 KB）：HUD 注入底座（`hud_inject.so`、`install.sh`、`restore.sh`、启动模板和说明）；6 个 HUD 插件必须先装它，HUD 才会读 `/dev/shm/hud_rect.bin`。
+- `packages/CHECKSUMS.txt` 补上以上两个包的 SHA-256；`packages/README.md` 新增「首次必装底座」和「HUD 注入底座」两节，并修正章节编号。
+
+### 新增完整车友安装指南
+- 新增 [`docs/车友安装指南.md`](docs/车友安装指南.md)：从确认车型/固件、准备 U 盘/键盘/SSH 密钥，到安装底座、配公钥、四项验收、三种插件安装方式、HUD 注入底座、逐插件依赖表、卸载回滚和常见问题，全部写在一页。
+- 根 `README.md` 顶部新增「车友从这里开始（从零安装）」置顶入口；删掉“插件框架本体不在公开区”的矛盾表述，改为底座包公开下载。
+- `plugins/README.md`、`docs/插件清单.md` 补上底座/HUD 注入底座前置入口。
+
+### 21 个插件 README 全部补齐安装信息
+- 每个插件 README 顶部统一新增「车友安装（下载 / 安装 / 验收 / 回滚）」：安装包下载链接、版本/大小/SHA-256、装前依赖、在线安装步骤、离线上传/SSH 安装步骤、验收点、回滚办法、完整指南链接。
+- 修正 `blackbox` 仍写旧包名 `blackbox-1.0.zip`、`gaode-location-fix` 误写 `/data/plugins/...` 路径的问题；更新 `carplay-carlife-fullscreen-v6` 中“carlife-fullscreen 只有说明无包”的过期说法。
+- 所有 21 个插件 README 的下载链接和 SHA-256 均已与实际包文件逐一核对一致。
+
+> 提示：GitHub raw 有最长 5 分钟缓存，更新清单后可能短时间读到旧版；需要立即生效可按提交号地址读取。
+
 ## 2026-12-18 — 仓库插件补齐，IDBoss 商店直连仓库在线安装
 
 ### 商店与仓库接入

@@ -5,14 +5,15 @@
 下面只是设计思路和代码，**没有在车上跑通过**。照做可能没效果，也可能出问题。
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 安装包（本仓库镜像留存）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- 下载：[`../../packages/bench-console-1.0.3.tar.gz`](../../packages/bench-console-1.0.3.tar.gz)
-- 版本：1.0.3　大小：25 KB
-- SHA-256：`1c91bb68daa2b452fa11fe2f9a6197e1d56738c888e9c876a166537139dc00b6`
-- 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**：
-  上游 [xiabinbin1225-king/icas3-console](https://github.com/xiabinbin1225-king/icas3-console) /
-  [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases)
+- **安装包**：[`../../packages/bench-console-1.0.3.tar.gz`](../../packages/bench-console-1.0.3.tar.gz)（1.0.3，25 KB，SHA-256：`1c91bb68daa2b452fa11fe2f9a6197e1d56738c888e9c876a166537139dc00b6`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**仅 SW3001 / HCN1.1.153**；要敲命令需插 USB 有线键盘；状态 ❌ 未实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「终端控制台」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/bench-console/` 后 `idboss start bench-console`。
+- **验收**：HMI 重启后 30 秒内应用网格出现「控制台」入口；插 USB 键盘能输入命令并看到回显；停用后入口消失。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop bench-console && idboss off bench-console`，再删 `/data/idboss/plugins/bench-console`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。版权归原作者，镜像留存；上游见下方作者与出处。
 
 ## 是什么
 

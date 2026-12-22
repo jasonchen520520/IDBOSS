@@ -10,6 +10,28 @@
 
 ---
 
+## 车友从这里开始（从零安装）
+
+第一次装，按这个顺序，不用猜：
+
+1. **看完整步骤** → [车友安装指南](docs/车友安装指南.md)（要准备什么、怎么装底座、怎么配 SSH、怎么装插件、怎么验收和回滚，全写在一页）
+2. **下底座一键包** → [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)（46 KB，含 `install`、`addkey.sh`、SSH/商店/文件管理/看门狗；解压后全部放 U 盘根目录）
+3. **下插件包 / 看在线市场** → [packages/README.md](packages/README.md)（21 个插件 `.tar.gz` 直接下载；底座装好后也可在车机商店 `8091` →「仓库」→「同步目录」在线装）
+4. **装 HUD 插件前先装注入底座** → [`packages/hud-inject-1.0.tar.gz`](packages/hud-inject-1.0.tar.gz)（否则 HUD 不会出画面）
+
+最短流程（详细和验收点看安装指南）：
+
+```text
+U 盘放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
+→ 车机 Ctrl+Alt+F1 进 root
+→ sh /tmp/swdlusb/install
+→ sh /tmp/swdlusb/addkey.sh
+→ 重启，连车机热点，浏览器开 http://<车机IP>:8091
+→ 仓库 → 同步目录 → 在线安装插件 → 回插件页启用
+```
+
+---
+
 ## 车型与项目入口
 
 | 车型 | 年款 | 车机平台 | 状态 |
@@ -124,6 +146,8 @@
 
 不在在线市场的目录：`vw-id-vwhub`、`vw-id-dvr-panel` 缺原厂 `hmi.jar` / `osgi.jar` 编不出可运行包，只保留源码；`vw-http-3001-net-suite` 是系统联网补丁，按目录说明手动部署；其余 `carlife-res`、`hud360`、`carlife-fullscreen-opt`、`traffic-countdown` 是脚本/探针/文档，不是插件包。
 
+每个插件的 `README.md` 顶部都写了：安装包下载链接、版本/大小/SHA-256、装前依赖、在线/离线安装步骤、验收点和回滚方法。底座包是 [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)，HUD 注入底座是 [`packages/hud-inject-1.0.tar.gz`](packages/hud-inject-1.0.tar.gz)。
+
 ---
 
 ## 唯一在车上真跑通的流程
@@ -132,7 +156,7 @@
 
 ID.4 CROZZ / 3001 固件，实际走了一遍：`Ctrl+Alt+F1` 进 root 控制台 → `sh /tmp/swdlusb/install` → `addkey.sh` → 重启 → 笔记本连车机热点 → SSH 登入 → `idboss list`。每步带验收点，末尾 10 条坑都是真踩的。
 
-> 插件框架本体（`install`、`idboss.sh`、应用商店、文件管理）不在公开区。
+> 插件框架底座已经公开：下载 [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)，按 [车友安装指南](docs/车友安装指南.md) 安装；源码和设计说明留在本地开发目录，不单独公开源文件。
 
 ---
 

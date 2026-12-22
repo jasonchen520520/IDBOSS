@@ -6,6 +6,16 @@
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
 
+## 车友安装（下载 / 安装 / 验收 / 回滚）
+
+- **安装包**：[`../../packages/blackbox-1.0.1.tar.gz`](../../packages/blackbox-1.0.1.tar.gz)（1.0.1，3.6 KB，SHA-256：`4503632b5c263f32703ae5881fc0bd32d3017cd037f78a6dd6411bc94662db83`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；无额外依赖，只读 `/proc`、`dmesg`；状态 ❌ 未实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「黑匣子」→「在线安装」→ 回插件页「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/blackbox/` 后 `idboss start blackbox`。
+- **验收**：启用后 5 分钟内看 `/data/idboss/logs/blackbox.log` 出现快照、端口和「缺项: 无」；`idboss logs blackbox` 无报错、进程不反复重启（`gen` 不持续上涨）。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop blackbox && idboss off blackbox`，再删 `/data/idboss/plugins/blackbox`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。
+
 IDBOSS 自研插件。给车机装一个「飞行记录仪」。
 
 ## 它干什么
@@ -37,7 +47,7 @@ IDBOSS 自研插件。给车机装一个「飞行记录仪」。
 
 ## 装
 
-- 商店（8091）上传 `blackbox-1.0.zip`；
+- 商店（8091）上传 `blackbox-1.0.1.tar.gz`，或在线安装；
 - 或手动：解开到 `/data/idboss/plugins/blackbox/`，然后 `idboss start blackbox`。
 
 ## 卸

@@ -6,6 +6,16 @@
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
 
+## 车友安装（下载 / 安装 / 验收 / 回滚）
+
+- **安装包**：[`../../packages/hud-lyric-cp-0.1.0.tar.gz`](../../packages/hud-lyric-cp-0.1.0.tar.gz)（0.1.0，8 KB，SHA-256：`17cf7915ed0ad06e0229c617a18425727fef7660858b87b7975efb0d4e23db8a`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**必须先装 HUD 注入底座 [`hud-inject-1.0.tar.gz`](../../packages/hud-inject-1.0.tar.gz)**；需 CarPlay 已连接并播放；状态 ❌ 未实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「HUD 歌词·CarPlay」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/hud-lyric-cp/` 后 `idboss start hud-lyric-cp`。
+- **验收**：先确认 HUD 注入库已挂上；上车先跑 `python3 lyric_core.py --src cp --discover 30` 确认歌词字段；CarPlay 放歌时 HUD 两行歌词随句切换；25 秒内容不变应自动清屏。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop hud-lyric-cp && idboss off hud-lyric-cp`，再删 `/data/idboss/plugins/hud-lyric-cp`；要恢复原厂 HUD 再执行 `sh /tmp/hud-base/restore.sh`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。
+
 CarPlay 播放时把车机里的歌词画到 AR-HUD，两行（当前句亮、上一句淡）。
 
 ## 这个插件的差别

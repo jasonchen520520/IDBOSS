@@ -26,6 +26,12 @@
 | [HUD 歌词·CarLife](hud-lyric-cl/README.md) | 0.2.0 | HUD | ❌ 未实车验证 | [在线安装](../index.json) |
 | [灯光/车况 Web 控制台](vw-id-lamp-panel/README.md) | 0.1.0 | 系统 | ❌ 未实车验证 | [在线安装](../index.json) |
 
+## 第一次装先看
+
+- 还没装车机底座（没有 SSH/商店）：先下 [`../packages/IDBOSS-1.1.zip`](../packages/IDBOSS-1.1.zip)，按 [车友安装指南](../docs/车友安装指南.md) 从零装好底座并验收；
+- 装 HUD 系列插件（`hud3`、`hud-frame`、`hud-lyric`、`hud-lyric-bt/cp/cl`）前，先装 HUD 注入底座 [`../packages/hud-inject-1.0.tar.gz`](../packages/hud-inject-1.0.tar.gz)，否则 HUD 不会显示；
+- 每个插件目录的 `README.md` 顶部都写了：安装包下载链接、版本/大小/SHA-256、装前依赖、在线/离线安装、验收和回滚。
+
 ## 怎么装（推荐直接走 IDBoss 商店）
 
 1. 车机连上网（手机热点或可用网络），打开 IDBoss 商店 `http://<车机IP>:8091`；

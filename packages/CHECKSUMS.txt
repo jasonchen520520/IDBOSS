@@ -22,3 +22,5 @@ ffbeb9347f05f1b1edf603b77051951a0eb10d6c550d36b03917216504253594  recon-0.1.0.ta
 bf626cd97b3d742714afa9beeed23aa3b0195aa4c91a62777f9124acbbd0a789  vw-http-3001-net-suite.tar.gz
 2274a992c6fc9017562d4ed7f81a75fe2e8ec0e10ce736c3f3118b70412203a7  vw-id-carlife-white-border-fix-0.1.0.tar.gz
 e3df9feac421024d29afce70fd4d13f5af5c9302abfec9ef423f226e52e03dd6  vw-id-lamp-panel-0.1.0.tar.gz
+a119a16e94ddea5256e4db92ae6ef4906161b9291dfbd2a7e0992b847fda9d93  IDBOSS-1.1.zip
+164b130b443a59b0e5a3bc740b7f5dfcecfb73f6da8a0f049c63669feebd9121  hud-inject-1.0.tar.gz

@@ -5,13 +5,15 @@
 这个插件**已经装到车上、车机界面能看到入口/卡片**，但功能没有一项一项验过。
 用之前先备份、先看回滚办法。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 安装包（本仓库镜像留存）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- 下载：[`../../packages/auto-day-night-0.2.6.tar.gz`](../../packages/auto-day-night-0.2.6.tar.gz)
-- 版本：0.2.6　大小：4.0 MB
-- SHA-256：`e32e980b68ee3e1601691b49eb2181e7584c0faaa2d1db1321f580de78a9dd84`
-- 版权归原作者所有，本仓库仅镜像留存供车友离线取用；**建议优先从原作者渠道获取最新版**：
-  [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases)
+- **安装包**：[`../../packages/auto-day-night-0.2.6.tar.gz`](../../packages/auto-day-night-0.2.6.tar.gz)（0.2.6，3.8 MB，SHA-256：`e32e980b68ee3e1601691b49eb2181e7584c0faaa2d1db1321f580de78a9dd84`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；无额外硬件依赖。2995 正常；3001 实验适配、完整效果未验证；状态 ⚠️ 已装上车、功能未逐项验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「日夜自动模式」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/auto-day-night/` 后 `idboss start auto-day-night`。
+- **验收**：切到自动，看主题是否跟随日夜信号并以约 0.5 秒渐变切换；自动切换后 3 分钟内不应反复横跳；手动切日/夜应立刻响应。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop auto-day-night && idboss off auto-day-night`，再删 `/data/idboss/plugins/auto-day-night`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。版权归原作者，镜像留存；上游见下方作者与出处。
 
 ## 是什么
 

@@ -6,6 +6,16 @@
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
 
+## 车友安装（下载 / 安装 / 验收 / 回滚）
+
+- **安装包**：[`../../packages/gaode-location-fix-0.1.0.tar.gz`](../../packages/gaode-location-fix-0.1.0.tar.gz)（0.1.0，8 KB，SHA-256：`993d3ce7db5fe241719423f1b4b61745faf945b4fb3a81b72166d5eda5f6d272`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；默认只诊断不改系统，要自动修复需按本页说明把配置改为 `apply=true`（会改时间/GPS 节点权限/DNS，均有备份）；适用 2961/2978/2995/3001；状态 ❌ 未实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「高德联网与定位修复」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/gaode-location-fix/` 后 `idboss start gaode-location-fix`。
+- **验收**：先开高德再启用插件，看日志里的结论码（`E_NO_APP` / `A_NO_NET` / `B_TIME_BAD` / `C_NO_GPS` / `D_HW_OK_APP_NOT_READ` / `F_OK`）是否和车机实际一致；不开 `apply=true` 时不应改任何系统项。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop gaode-location-fix && idboss off gaode-location-fix`，再删 `/data/idboss/plugins/gaode-location-fix`；已做的修复按日志里的备份还原。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。
+
 给 Linux / AGL 车机（ICAS3，固件 2961 / 2978 / 2995 / 3001）用的**后台插件**，先查清高德到底是“没网”“没 GPS”，还是“有 GPS 但它不用”，只对能确定的问题动手。
 
 作者：jasonchen520520（IDBOSS）。上游生态：AGL-Apps-Public 插件契约。
@@ -56,7 +66,7 @@
 ## 装和用
 
 ```sh
-cd /data/plugins/gaode-location-fix
+cd /data/idboss/plugins/gaode-location-fix
 sh /data/idboss/compat.sh --force
 /data/idboss/idboss start gaode-location-fix
 cat /data/idboss/state/gaode-location-fix.log

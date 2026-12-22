@@ -5,13 +5,15 @@
 下面只是设计思路和代码，**没有在车上跑通过**。照做可能没效果，也可能出问题。
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 安装包（本仓库镜像留存）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- 下载：[`../../packages/carlife-autoconnect-0.1.2.tar.gz`](../../packages/carlife-autoconnect-0.1.2.tar.gz)
-- 版本：0.1.2　大小：9.8 KB
-- SHA-256：`e174cd7ad42e4674320eed8f3f13ce857a662221914f2eb37fbcf9724cb83992`
-- 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**：
-  [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases)
+- **安装包**：[`../../packages/carlife-autoconnect-0.1.2.tar.gz`](../../packages/carlife-autoconnect-0.1.2.tar.gz)（0.1.2，10 KB，SHA-256：`e174cd7ad42e4674320eed8f3f13ce857a662221914f2eb37fbcf9724cb83992`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**仅在 ID.6 X S2995 / HCN1.1.134 验证，ID.4 3001 未验证、别装**；依赖固件自带 `rsi-send`、`rsi-subscribe`、`flock`，抓包模式还要 `tcpdump` + root；状态 ❌ 未实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「CarLife 自动连接」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/carlife-autoconnect/` 后 `idboss start carlife-autoconnect`。
+- **验收**：手机连车机热点+蓝牙并主动发起无线 CarLife，车机端应自动请求连接，不用在屏幕上手点确认；没出现无线服务时不应无限卡死。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop carlife-autoconnect && idboss off carlife-autoconnect`，再删 `/data/idboss/plugins/carlife-autoconnect`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。版权归原作者，镜像留存；上游见下方作者与出处。
 
 ## 是什么
 

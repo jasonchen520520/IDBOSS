@@ -5,13 +5,15 @@
 这个插件**已经装到车上、车机界面能看到入口/卡片**，但功能没有一项一项验过。
 用之前先备份、先看回滚办法。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 安装包（本仓库镜像留存）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- 下载：[`../../packages/smartlight-agl-0.5.5.tar.gz`](../../packages/smartlight-agl-0.5.5.tar.gz)
-- 版本：0.5.5　大小：2.85 MB
-- SHA-256：`40367b21f8a8dbde868f26387ac086b7098ce692d8e9939c1b8688b8ed46567a`
-- 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**：
-  [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases)
+- **安装包**：[`../../packages/smartlight-agl-0.5.5.tar.gz`](../../packages/smartlight-agl-0.5.5.tar.gz)（0.5.5，2.6 MB，SHA-256：`40367b21f8a8dbde868f26387ac086b7098ce692d8e9939c1b8688b8ed46567a`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；车辆带 ID.Light 灯带；车机设置里打开「ID.Light 导航提示」，且仪表盘要能看到并更新当前路线的转向箭头；2995/3001 未逐项验证；状态 ⚠️ 已装上车、功能未逐项验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「极智灯光联动」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/smartlight-agl/` 后 `idboss start smartlight-agl`。
+- **验收**：导航路线同步到仪表后打转向/转弯前，ID.Light 灯带按方向提前亮起；只在中控开导航、仪表没箭头时没反应属正常。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop smartlight-agl && idboss off smartlight-agl`，再删 `/data/idboss/plugins/smartlight-agl`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。版权归原作者，镜像留存；上游见下方作者与出处。
 
 ## 是什么
 

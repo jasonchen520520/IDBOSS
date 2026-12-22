@@ -5,13 +5,15 @@
 下面只是设计思路和代码，**没有在车上跑通过**。照做可能没效果，也可能出问题。
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 安装包（本仓库镜像留存）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- 下载：[`../../packages/steering-key-enhance-1.0.1.tar.gz`](../../packages/steering-key-enhance-1.0.1.tar.gz)
-- 版本：1.0.1　大小：10 KB
-- SHA-256：`9cb8eadb9163642d7ba8fe56ae7b671b1dc51f848ee0f5495484563e1666c915`
-- 版权归原作者所有，本仓库仅镜像留存；**建议优先从原作者渠道获取最新版**：
-  [AGL-Apps-Public Releases](https://github.com/vw-id-headunit-lab/AGL-Apps-Public/releases)
+- **安装包**：[`../../packages/steering-key-enhance-1.0.1.tar.gz`](../../packages/steering-key-enhance-1.0.1.tar.gz)（1.0.1，10 KB，SHA-256：`9cb8eadb9163642d7ba8fe56ae7b671b1dc51f848ee0f5495484563e1666c915`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**仅 2995 在 ID.3 上验证，3001 未验证、别装**；依赖车机 HMI 本地 REST 接口；状态 ❌ 未实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「方向盘按键增强」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/steering-key-enhance/` 后 `idboss start steering-key-enhance`。
+- **验收**：有来电/通话中按语音键能接听/挂断；CarLife/CarPlay 在放歌时按 OK 能暂停/播放；空闲时语音键仍走原车逻辑；同一次按键不应重复触发两次。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop steering-key-enhance && idboss off steering-key-enhance`，再删 `/data/idboss/plugins/steering-key-enhance`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。版权归原作者，镜像留存；上游见下方作者与出处。
 
 ## 是什么
 

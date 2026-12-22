@@ -6,7 +6,15 @@
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
 
-> 本仓已构建真实安装包 [`../../packages/favw-tencent-mycar-fix-0.1.0.tar.gz`](../../packages/favw-tencent-mycar-fix-0.1.0.tar.gz)，已写入商店市场清单；在 IDBoss 商店「仓库」页点「在线安装」即可，装完点「启用」。
+## 车友安装（下载 / 安装 / 验收 / 回滚）
+
+- **安装包**：[`../../packages/favw-tencent-mycar-fix-0.1.0.tar.gz`](../../packages/favw-tencent-mycar-fix-0.1.0.tar.gz)（0.1.0，655 KB，SHA-256：`de20725571b17b362cd672dd681ff3a48a805ddaeef5f6db40f1735537e98589`）
+- **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；仅 3001.01 在 ID.4 CROZZ 上验证过，其它固件别装；车机需有「腾讯我的车」；**启用/停用会重启导航，导航中别操作**；状态 ❌ 未实车验证。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「腾讯我的车定位弹窗修复」→「在线安装」→ 回插件页先关自启，验收后再「启用」。
+- **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/favw-tencent-mycar-fix/` 后 `idboss start favw-tencent-mycar-fix`。
+- **验收**：启动一次插件后，用微信「腾讯我的车」发一个地点到车机，车机应弹出地点提示窗；导航中操作前先停稳车。
+- **回滚**：商店插件页点「卸载」；或 `idboss stop favw-tencent-mycar-fix && idboss off favw-tencent-mycar-fix`，再删 `/data/idboss/plugins/favw-tencent-mycar-fix`。
+- **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。
 
 ## 是什么
 
