@@ -1,8 +1,8 @@
 # 安装包下载区
 
-这里只放**底座一键包**和**已上架 IDBOSS 商店的 2 个插件包**。未实车验证的 19 个插件包全部移到 `packages/unverified/` 留档，**不上架、不提供车友安装**。
+这里放**底座一键包**和**已上架 IDBOSS 商店的 13 个插件包**。未上架的 8 个插件包在 `packages/unverified/` 留档，**不上架、不提供车友安装**。
 
-> **规则：没核实能上车的插件，一律不上架 IDBOSS 商店。** 商店只认 `status=verified`；同步目录只会出现下面 2 个插件，两个只能二选一，不能同时启用。
+> **规则：** `status=verified` = 实车逐项验证通过；`status=listed` = 用户确认上架（验证状态照实标注）。商店清单和底座目录只放行 `verified` / `listed`；同步目录会看到 13 个插件，两个全屏只能二选一，不能同时启用。
 > **第一次装、不知道从哪一步开始：先看 [车友安装指南](../docs/车友安装指南.md)，再按 [已上架插件操作流程](../docs/已上架插件操作流程.md) 一步一步做。**
 > 版权归原作者；刷机有风险，保留 SSH/键盘退路。
 
@@ -10,26 +10,37 @@
 
 | 文件 | 版本 | 大小 | SHA-256 | 里面有什么 |
 |---|---|---|---|---|
-| [IDBOSS-1.1.zip](IDBOSS-1.1.zip) | 1.1（已更新：商店只放行 verified） | 见 CHECKSUMS | 见 [`CHECKSUMS.txt`](CHECKSUMS.txt) | `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、只含 2 个上架插件的 `catalog/plugins.tsv`、安装说明 |
+| [IDBOSS-1.1.zip](IDBOSS-1.1.zip) | 1.1（已更新：商店放行 verified + listed，目录 13 个） | 见 CHECKSUMS | 见 [`CHECKSUMS.txt`](CHECKSUMS.txt) | `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、含 13 个上架插件的 `catalog/plugins.tsv`、安装说明 |
 
 **这是车友从零开始的第一步，不是插件**：装完才有 root SSH、8091 商店、8090 文件管理和开机自启守护。把 zip 解压后全部文件放到 U 盘根目录，再按 [车友安装指南](../docs/车友安装指南.md) 执行 `sh /tmp/swdlusb/install` 和 `sh /tmp/swdlusb/addkey.sh`。
 
-## 一、IDBOSS 商店已上架插件包（只 2 个）
+## 一、IDBOSS 商店已上架插件包（13 个）
 
-| 文件 | 插件 | 版本 | 大小 | 适用固件 | 状态 | SHA-256（完整见 CHECKSUMS.txt） |
+| 文件 | 插件 | 版本 | 大小 | 标称最低固件 | 验证状态 | SHA-256（完整见 CHECKSUMS.txt） |
 |---|---|---|---|---|---|---|
-| [carplay-carlife-fullscreen-v6-2.2.tar.gz](carplay-carlife-fullscreen-v6-2.2.tar.gz) | CarPlay / CarLife 全屏 V2.2 | 2.2 | 54 KB | 3001 | ✅ 已实车验证 | `690433ec…6bb6` |
+| [auto-day-night-0.2.6.tar.gz](auto-day-night-0.2.6.tar.gz) | 日夜自动模式 | 0.2.6 | 3931 KB | 2995 | ⚠️ 装过车未逐项验证（用户确认上架） | `e32e980b…dd84` |
+| [smartlight-agl-0.5.5.tar.gz](smartlight-agl-0.5.5.tar.gz) | 极智灯光联动 | 0.5.5 | 2657 KB | 2995 | ⚠️ 装过车未逐项验证（用户确认上架） | `40367b21…567a` |
+| [vw-id-carlife-white-border-fix-0.1.0.tar.gz](vw-id-carlife-white-border-fix-0.1.0.tar.gz) | CarLife 白圆角描边去除 | 0.1.0 | 60 KB | 2976 | ❌ 未实车验证（用户确认上架） | `2274a992…03a7` |
+| [bench-console-1.0.3.tar.gz](bench-console-1.0.3.tar.gz) | 终端控制台 | 1.0.3 | 24 KB | 3001 | ❌ 未实车验证（用户确认上架） | `1c91bb68…00b6` |
+| [carlife-autoconnect-0.1.2.tar.gz](carlife-autoconnect-0.1.2.tar.gz) | CarLife 自动连接 | 0.1.2 | 9 KB | 2995 | ❌ 未实车验证（用户确认上架） | `e174cd7a…3992` |
+| [steering-key-enhance-1.0.1.tar.gz](steering-key-enhance-1.0.1.tar.gz) | 方向盘按键增强 | 1.0.1 | 9 KB | 2995 | ❌ 未实车验证（用户确认上架） | `9cb8eadb…c915` |
+| [ok-trip-reset-0.1.0.tar.gz](ok-trip-reset-0.1.0.tar.gz) | OK 触摸重置里程 | 0.1.0 | 3744 KB | 2995 | ❌ 未实车验证（用户确认上架） | `6de1be31…ddb2` |
+| [nsport-studio-1.0.6.tar.gz](nsport-studio-1.0.6.tar.gz) | 电子声浪 | 1.0.6 | 6595 KB | 2961 | ❌ 未实车验证（用户确认上架） | `ed5d9801…f13a` |
+| [favw-tencent-mycar-fix-0.1.0.tar.gz](favw-tencent-mycar-fix-0.1.0.tar.gz) | 腾讯我的车定位弹窗修复 | 0.1.0 | 654 KB | 3001 | ❌ 未实车验证（用户确认上架） | `de207255…8589` |
+| [blackbox-1.0.1.tar.gz](blackbox-1.0.1.tar.gz) | 黑匣子 | 1.0.1 | 3 KB | 2978 | ❌ 未实车验证（用户确认上架） | `4503632b…db83` |
+| [gaode-location-fix-0.1.0.tar.gz](gaode-location-fix-0.1.0.tar.gz) | 高德联网与定位修复 | 0.1.0 | 7 KB | 2978 | ❌ 未实车验证（用户确认上架） | `993d3ce7…d272` |
+| [carplay-carlife-fullscreen-v6-2.2.tar.gz](carplay-carlife-fullscreen-v6-2.2.tar.gz) | CarPlay / CarLife 全屏 V2.2 | 2.2 | 53 KB | 3001 | ✅ 已实车验证 | `690433ec…6bb6` |
 | [carlife-fullscreen-0.1.2.tar.gz](carlife-fullscreen-0.1.2.tar.gz) | CarLife 全屏（元宝上游 0.1.2） | 0.1.2 | 16 KB | 3001 | ✅ 已实车验证 | `b5c186b8…6441` |
 
-- 在线安装：车机 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 只看到这 2 个 →「在线安装」→ 回「插件」页点「启用」。
-- 具体步骤、验收、停用/卸载看 [已上架插件操作流程](../docs/已上架插件操作流程.md)。
-- 两个只能二选一启用，不要同时开。
+- 在线安装：车机 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 应看到 13 个 → 选插件先看风险/固件限制 →「在线安装」→ 回「插件」页先别开自启 → 按流程验收后再「启用」。
+- 具体步骤、验收、停用/卸载看 [已上架插件操作流程](../docs/已上架插件操作流程.md) 和每个插件 README。
+- 两个全屏插件只能二选一启用，不要同时开；未实车验证的 9 个和装过车未逐项验证的 2 个是用户确认上架，固件不符的别装。
 
-## 二、未上架验证档案（19 个，不进商店，不给车友装）
+## 二、未上架验证档案（8 个，不进商店，不给车友装）
 
-`auto-day-night`、`smartlight-agl` 装过车但功能未逐项验证；其余 17 个未实车验证。**全部不在 `index.json` 和底座目录，商店同步不到**，包只留在 [`unverified/`](unverified/) 供内部继续验证；每个的限制和坑见 [插件能不能用总表](../docs/插件能不能用总表.md)。
+`recon`、`hud3`、`hud-frame`、`hud-lyric`、`hud-lyric-bt`、`hud-lyric-cp`、`hud-lyric-cl`、`vw-id-lamp-panel` 均未实车验证。**全部不在 `index.json` 和底座目录，商店同步不到**，包只留在 [`unverified/`](unverified/) 供内部继续验证；每个的限制和坑见 [插件能不能用总表](../docs/插件能不能用总表.md)。
 
-HUD 注入底座 [`hud-inject-1.0.tar.gz`](hud-inject-1.0.tar.gz) 也只供未上架的 HUD 验证用；**当前 2 个上架插件都不依赖它，普通车友不用装**。
+HUD 注入底座 [`hud-inject-1.0.tar.gz`](hud-inject-1.0.tar.gz) 也只供未上架的 HUD 验证用；**当前 13 个上架插件都不依赖它，普通车友不用装**。
 
 ## 三、手动工具 / 旧包（不进在线市场）
 

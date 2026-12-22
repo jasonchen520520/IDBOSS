@@ -1,22 +1,32 @@
 # OK 触摸重置里程 ok-trip-reset
 
-> **🚫 未上架 IDBOSS 商店：还没通过实车验证，商店「同步目录」搜不到，不要给车友装；本页只留档，等实车逐项验证通过后才上架。**
 
 ## 状态：❌ 未实车验证
 
 下面只是设计思路和代码，**没有在车上跑通过**。照做可能没效果，也可能出问题。
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 未上架验证档案（仅内部复验，不提供车友安装）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- **安装包**：[`../../packages/unverified/ok-trip-reset-0.1.0.tar.gz`](../../packages/unverified/ok-trip-reset-0.1.0.tar.gz)（0.1.0，3.7 MB，SHA-256：`6de1be31a5cd4c0c68ef35b31d975053ed3523461d8bcaee5962d3286ec6ddb2`）
+- **安装包**：[`../../packages/ok-trip-reset-0.1.0.tar.gz`](../../packages/ok-trip-reset-0.1.0.tar.gz)（0.1.0，3.7 MB，SHA-256：`6de1be31a5cd4c0c68ef35b31d975053ed3523461d8bcaee5962d3286ec6ddb2`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**仅 2995 在 ID.6 X 上验证，3001 未验证**；需已有 `/data/qnx-splash/scripts/ivi-run.sh` 读取桥接和原厂 `rsi-send`，没桥接按 OK 没反应；状态 ❌ 未实车验证。
 - **能不能用 / 坑**：❌ 未实车验证；**不小心碰到 OK 也会清零，清零后无法恢复，介意别装**；同车旧的一次性测试先退出；3001 未验证。
-- **上架状态**：🚫 未上架 IDBOSS 商店（`index.json` 和底座目录都不收录）；本页只留验证记录，不给车友装。
+- **上架状态**：✅ 已上架 IDBOSS 商店（用户确认可上架；原有验证状态与限制仍看下面，先看清坑再装）。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「OK 触摸重置里程」→「在线安装」→ 回「插件」页点「启用」，再按下面流程验收。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/ok-trip-reset/` 后 `idboss start ok-trip-reset`。
 - **验收**：P 挡驻车，轻触方向盘 OK 约 2 秒不压下、抬手，当前「自启动起」或「累计」里程清零；短按照常切换显示。
 - **回滚**：商店插件页点「卸载」；或 `idboss stop ok-trip-reset && idboss off ok-trip-reset`，再删 `/data/idboss/plugins/ok-trip-reset`。
 - **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。版权归原作者，镜像留存；上游见下方作者与出处。
+
+### 具体操作流程（照做）
+
+1. 核对固件：**仅 2995（ID.6 X 验证），3001 未验证**；确认已有 `/data/qnx-splash/scripts/ivi-run.sh` 读取桥接和 `/lge/app_ro/bin/rsi-send`，没有桥接按 OK 没反应。
+2. 同车还有旧的一次性测试先退出，避免两套监听同时触发。
+3. 车机浏览器 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「OK 触摸重置里程」→「在线安装」→ 回「插件」页「启用」（默认关自启，手动启动）。
+4. **挂 P 挡驻车**；轻触方向盘 OK 约 2 秒、不压下、抬手，当前「自启动起」或「累计」里程应清零；短按照常切换显示。
+5. 仪表显示「充电后」或导航时插件会自动跳过，不清零。
+6. **注意：不小心碰到 OK 也会清零，清零后无法恢复；介意就别装。**
+7. 停用/卸载：商店「停用」→「卸载」；或 `idboss stop ok-trip-reset && idboss off ok-trip-reset` 后删 `/data/idboss/plugins/ok-trip-reset`。
 
 ## 是什么
 

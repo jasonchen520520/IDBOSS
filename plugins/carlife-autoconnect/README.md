@@ -1,22 +1,31 @@
 # CarLife 自动连接 carlife-autoconnect
 
-> **🚫 未上架 IDBOSS 商店：还没通过实车验证，商店「同步目录」搜不到，不要给车友装；本页只留档，等实车逐项验证通过后才上架。**
 
 ## 状态：❌ 未实车验证
 
 下面只是设计思路和代码，**没有在车上跑通过**。照做可能没效果，也可能出问题。
 不要当成品用。**刷机有风险，自负**（见仓库根目录 `DISCLAIMER.md`）。
 
-## 未上架验证档案（仅内部复验，不提供车友安装）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- **安装包**：[`../../packages/unverified/carlife-autoconnect-0.1.2.tar.gz`](../../packages/unverified/carlife-autoconnect-0.1.2.tar.gz)（0.1.2，10 KB，SHA-256：`e174cd7ad42e4674320eed8f3f13ce857a662221914f2eb37fbcf9724cb83992`）
+- **安装包**：[`../../packages/carlife-autoconnect-0.1.2.tar.gz`](../../packages/carlife-autoconnect-0.1.2.tar.gz)（0.1.2，10 KB，SHA-256：`e174cd7ad42e4674320eed8f3f13ce857a662221914f2eb37fbcf9724cb83992`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；**仅在 ID.6 X S2995 / HCN1.1.134 验证，ID.4 3001 未验证、别装**；依赖固件自带 `rsi-send`、`rsi-subscribe`、`flock`，抓包模式还要 `tcpdump` + root；状态 ❌ 未实车验证。
 - **能不能用 / 坑**：❌ 未实车验证；**非 2995 别装**；热点/蓝牙没开不动；旧 PID 或旧 hook 不清理会拒绝启动或双实例；默认关自启。
-- **上架状态**：🚫 未上架 IDBOSS 商店（`index.json` 和底座目录都不收录）；本页只留验证记录，不给车友装。
+- **上架状态**：✅ 已上架 IDBOSS 商店（用户确认可上架；原有验证状态与限制仍看下面，先看清坑再装）。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「CarLife 自动连接」→「在线安装」→ 回「插件」页点「启用」，再按下面流程验收。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/carlife-autoconnect/` 后 `idboss start carlife-autoconnect`。
 - **验收**：手机连车机热点+蓝牙并主动发起无线 CarLife，车机端应自动请求连接，不用在屏幕上手点确认；没出现无线服务时不应无限卡死。
 - **回滚**：商店插件页点「卸载」；或 `idboss stop carlife-autoconnect && idboss off carlife-autoconnect`，再删 `/data/idboss/plugins/carlife-autoconnect`。
 - **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。版权归原作者，镜像留存；上游见下方作者与出处。
+
+### 具体操作流程（照做）
+
+1. 核对固件：**仅 ID.6 X 中国版 S2995 / HCN1.1.134 验证，ID.4 3001 别装**；确认车机有 `rsi-send`、`rsi-subscribe`、`flock`。
+2. 如有旧版/旧 hook/旧 service：先在插件页停掉旧版并确认清理完成，删掉 `/data/lge/wlan/hook.sh` 里调用 `carlife-boot.sh` 的四行、停掉旧 `carlife-autoconnect.service`，只留一套实例。
+3. 车机热点和蓝牙保持开启；商店同步→在线安装「CarLife 自动连接」→插件页启用（默认关自启，手动启动）。
+4. 手机连车机热点+蓝牙并发起无线 CarLife；以车机实际进入 CarLife 且日志出现 `已 connected` 为准，仅 ready 不算成功。
+5. 验收：没出现无线服务时不应无限卡死（约 40 秒退出）。
+6. 停用/卸载前确认 cleanup.status 为 `CLEAN`；失败保留记录重试；要回退 hook 从备份 `/data/lge/wlan/hook.sh` 恢复。
 
 ## 是什么
 

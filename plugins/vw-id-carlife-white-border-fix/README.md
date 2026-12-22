@@ -1,21 +1,30 @@
 # vw-id-carlife-white-border-fix（CarLife 白圆角描边去除）
 
-> **🚫 未上架 IDBOSS 商店：还没通过实车验证，商店「同步目录」搜不到，不要给车友装；本页只留档，等实车逐项验证通过后才上架。**
 
 ## 这个插件干什么用
 
 去掉大众 MEB 车机（ID. 系列）CarLife 投屏画面外面那圈白色圆角描边。不改固件、不刷机、不动只读分区。
 
-## 未上架验证档案（仅内部复验，不提供车友安装）
+## 车友安装（下载 / 安装 / 验收 / 回滚）
 
-- **安装包**：[`../../packages/unverified/vw-id-carlife-white-border-fix-0.1.0.tar.gz`](../../packages/unverified/vw-id-carlife-white-border-fix-0.1.0.tar.gz)（0.1.0，60 KB，SHA-256：`2274a992c6fc9017562d4ed7f81a75fe2e8ec0e10ce736c3f3118b70412203a7`）
+- **安装包**：[`../../packages/vw-id-carlife-white-border-fix-0.1.0.tar.gz`](../../packages/vw-id-carlife-white-border-fix-0.1.0.tar.gz)（0.1.0，60 KB，SHA-256：`2274a992c6fc9017562d4ed7f81a75fe2e8ec0e10ce736c3f3118b70412203a7`）
 - **装前要有**：IDBoss 底座（[`IDBOSS-1.1.zip`](../../packages/IDBOSS-1.1.zip)）+ root/SSH；仅 ID.3 2976 实车验证，**ID.4/3001 未验证**；先确认 `/lge/hmi/jvm/bin/java` 存在；先跑 `scripts/probe.sh`，确认 `borderImage=1772`、`borderImageColor=0xffffffff`、`borderImageMode=0` 再装；状态 ❌ 未实车验证。
 - **能不能用 / 坑**：❌ 未在 ID.4 验证；探针三项对不上就别装；固件/车型不对可能无效或 HMI 异常，重启可恢复；两种方案别同时开。
-- **上架状态**：🚫 未上架 IDBOSS 商店（`index.json` 和底座目录都不收录）；本页只留验证记录，不给车友装。
+- **上架状态**：✅ 已上架 IDBOSS 商店（用户确认可上架；原有验证状态与限制仍看下面，先看清坑再装）。
+- **在线安装**：车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「CarLife 白圆角描边去除」→「在线安装」→ 回「插件」页点「启用」，再按下面流程验收。
 - **离线安装**：下载上面的 `.tar.gz` 到手机 → 商店「上传插件包」安装；或 SSH 解到 `/data/idboss/plugins/vw-id-carlife-white-border-fix/` 后 `idboss start vw-id-carlife-white-border-fix`。
 - **验收**：连接 CarLife 后投屏外圈白色圆角描边消失；停用插件或重启车机恢复原状；探针三项字段对不上时不要硬装。
 - **回滚**：商店插件页点「卸载」或「停用」；手动部署跑 `scripts/uninstall.sh`，重启车机即恢复原厂。
 - **完整步骤/准备清单**：[车友安装指南](../../docs/车友安装指南.md)。上游作者与仓库见下方「上游溯源」。
+
+### 具体操作流程（照做）
+
+1. 核对固件：仅 ID.3 / 2976 实车验证，ID.4/3001 未验证；先确认 `/lge/hmi/jvm/bin/java` 和 `tools.jar` 存在。
+2. SSH 跑只读探针 `scripts/probe.sh`，确认三项对得上再装：`borderImage=1772`、`borderImageColor=0xffffffff`、`borderImageMode=0`；对不上就别装。
+3. 车机浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「CarLife 白圆角描边去除」→「在线安装」→「启用」；插件会自动等 HMI 并注入 `border-fix.jar`。
+4. 连接 CarLife，看投屏外圈白色圆角描边是否消失；停用后重启车机恢复原状，重启车机后插件会重新注入。
+5. **两种方案（运行时注入 / 资源替换）只能选一个，不要同时开**；资源替换强依赖固件版本，风险高，需自行备份。
+6. 停用/卸载：商店「停用」→「卸载」；手动部署跑 `scripts/uninstall.sh`，重启车机即恢复原厂。
 
 ## IDBoss 商店安装
 
