@@ -1,8 +1,8 @@
-# HyperCar：安卓手机走无线 CarPlay 通道投车机（OPPO / 真我 Car+ 实操）
+# HyperCar：安卓手机走无线 CarPlay 通道投车机（视频同款，OPPO / 真我 Car+ 实操）
 
 > HyperCar 是一个安卓手机端 App（开源，Kotlin + Rust），让安卓手机通过**无线 Apple CarPlay（iAP2）通道**把画面投到支持无线 CarPlay 的车机上。它不是车机插件，装在**手机**上。
 >
-> 本页整理自原作者仓库文档 + 抖音 @James Tom《OPPO 手机完美连接 Carplay》视频实操，截图全部来自该视频。APK 离线镜像在 [`packages/hypercar/`](../../packages/hypercar/README.md)。
+> 本页整理自原作者仓库文档 + 抖音 @James Tom《OPPO 手机完美连接 Carplay》视频实操，截图全部来自该视频。最新 APK（0.1.0.714）和全部旧版在 [`packages/hypercar/`](../../packages/hypercar/README.md)。
 
 ## 先说清楚：本车能不能用
 
@@ -13,6 +13,21 @@
 | 结论 | 本车 3001 **未实车验证，别抱必成预期**；以下步骤是照视频和上游文档记录，供同车车友试连和参考 |
 
 > 一句话：这是给「车机本来就支持无线 CarPlay」的安卓手机用的；我们这台车属于要先试、试不通正常的情况。
+
+## 支持哪些安卓手机（0.1.0.714）
+
+**硬条件：Android 12 及以上、arm64-v8a 手机；车机本身支持无线 Apple CarPlay。** 所有手机共用一个 APK，不按机型分包；不支持 Android 11 及以下、32 位或 x86 手机、iPhone。
+
+| 手机品牌 / 系统 | 画面来源选什么 | 手机必须有什么 |
+|---|---|---|
+| **OPPO / 一加 / 真我**（ColorOS / realme UI，带 Car+ 车联） | **Car+** | 系统自带并启用 Car+ 车联；基础投屏不用 Shizuku，视频同款路线 |
+| **小米 / Redmi**（带 CarWith） | **CarWith** | 系统 CarWith 已启用，并安装 CarLife+ 插件（设置 → 更多连接 → CarWith → CarLife 连接） |
+| **vivo / iQOO**（Jovi InCar） | **系统 CarLife+** | Jovi 智能车载里选百度 CarLife+ Wi-Fi Direct；HyperCar 有 Jovi 专用打开入口 |
+| **荣耀**（荣耀车联） | **系统 CarLife+** | 荣耀车联 → 连接车辆 → 我的车支持 CarLife → 无线 WLAN 连接 |
+| **三星**（系统 CarLife+） | **系统 CarLife+** | 系统自带可用的 CarLife+ 无线连接入口 |
+| **其他 Android 12+ / arm64 手机** | **系统 CarLife+** | 系统必须自带可用的无线 CarLife+；系统没有就用不了，HyperCar 自身不带这个引擎 |
+
+> 自绘车机 UI、浏览器投屏、从车联应用提取仪表地图需要 Shizuku；Car+ / CarWith / 系统 CarLife+ 基础投屏不需要 Shizuku。实际能否跑通仍取决于手机 ROM 和车机，尤其本车 3001 未实车验证。
 
 ## 它能干嘛
 
@@ -29,10 +44,11 @@
 
 ## 安装
 
-1. APK 在本仓 [`packages/hypercar/`](../../packages/hypercar/README.md)，或优先去原作者 Releases 取最新：<https://github.com/fw867/hypercar/releases>；
-2. 推荐最新版 **0.1.0.692**（691 首次带歌词+红绿灯，692 完善重连与待机控制）；
-3. 所有版本同一个 APK，不按机型分包，真我手机直接装；
-4. 装完先别开自启，连通过再开。
+1. **直接下载本仓最新包**：[`HyperCar-0.1.0.714-release.apk`](../../packages/hypercar/HyperCar-0.1.0.714-release.apk)（14.81 MB，SHA-256 `a3bd9bedc30783b9fb43379e91a34590011420cb82f51820ab5a8385dc853a34`）；手机下载直链：<https://raw.githubusercontent.com/jasonchen520520/IDBOSS/main/packages/hypercar/HyperCar-0.1.0.714-release.apk>；全部版本和校验见 [`packages/hypercar/`](../../packages/hypercar/README.md)；
+2. 推荐最新版 **0.1.0.714**（2026-12-22 上游发布：新增高德车机版导航与车机定位，完善宝马仪表复用、切歌和入网恢复）；0.1.0.691 起带歌词+红绿灯功能；
+3. 也可以去原作者 Releases 取最新：<https://github.com/fw867/hypercar/releases>；
+4. 所有版本同一个 APK，不按机型分包，OPPO / 真我 / 小米 / vivo / 荣耀 / 三星等符合上表条件的手机直接装；
+5. 装完先别开自启，连通过再开。
 
 ## 视频实操七步（OPPO / 真我走 Car+）
 
@@ -133,7 +149,7 @@
 
 ## 版本镜像与校验
 
-7 个版本 APK 的文件、大小、SHA-256、更新要点见 [`packages/hypercar/README.md`](../../packages/hypercar/README.md)。能上网请优先从原作者 Releases 下载最新版，本仓版本可能落后，版权归原作者。
+8 个版本 APK 的文件、大小、SHA-256、更新要点见 [`packages/hypercar/README.md`](../../packages/hypercar/README.md)。能上网请优先从原作者 Releases 下载最新版，本仓版本可能落后，版权归原作者。
 
 ## 上游
 

@@ -1,5 +1,11 @@
 # 更新日志
 
+## 2026-12-22（四次）— HyperCar 视频同款方法补全车友下载：支持安卓手机清单 + 最新 0.1.0.714 APK
+
+- **新增上游最新包**：下载并入库 `packages/hypercar/HyperCar-0.1.0.714-release.apk`，15,526,884 字节（14.81 MB），SHA-256 `a3bd9bedc30783b9fb43379e91a34590011420cb82f51820ab5a8385dc853a34`；`CHECKSUMS.txt` 已追加并通过校验。该版本接入高德车机版导航与车机定位，完善宝马仪表复用、切歌和入网恢复。
+- **写清支持哪些安卓手机**：[`docs/hypercar/README.md`](docs/hypercar/README.md) 和 [`packages/hypercar/README.md`](packages/hypercar/README.md) 新增支持表——硬条件 Android 12+ / arm64-v8a + 车机支持无线 CarPlay；OPPO/一加/真我走 Car+，小米/Redmi 走 CarWith，vivo/iQOO、荣耀、三星及其他手机走系统 CarLife+（系统必须自带）；不支持 Android 11 及以下、32 位/x86、iPhone。
+- **车友下载入口**：根 README「车友从这里开始」新增第 6 条，直链最新 APK + 手机清单 + 视频步骤；原 HyperCar 教程的安装步、版本镜像说明同步改为 0.1.0.714（共 8 个版本）。本车 3001 仍如实标注未实车验证。
+
 ## 2026-12-22（三次）— 按用户指令重新上架 1~11，商店共 13 个插件，并补齐逐步操作流程
 
 - **上架 13 个**：原有 2 个 `status=verified`（V2.2 全屏、CarLife 全屏 0.1.2）+ 用户确认可上的 11 个（`auto-day-night`、`smartlight-agl`、`vw-id-carlife-white-border-fix`、`bench-console`、`carlife-autoconnect`、`steering-key-enhance`、`ok-trip-reset`、`nsport-studio`、`favw-tencent-mycar-fix`、`blackbox`、`gaode-location-fix`）改为 `status=listed`；其余 8 个（`recon`、6 个 HUD 插件、`vw-id-lamp-panel`）继续不上架。

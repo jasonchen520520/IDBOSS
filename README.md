@@ -19,6 +19,7 @@
 3. **看底座安装步骤** → [车友安装指南](docs/车友安装指南.md)（要准备什么、怎么装底座、怎么配 SSH、怎么验收和回滚，全写在一页）
 4. **下底座一键包** → [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)（含 `install`、`addkey.sh`、SSH/商店/文件管理/看门狗；解压后全部放 U 盘根目录）
 5. **下上架插件包** → [packages/README.md](packages/README.md)（列底座包和 13 个上架插件包；底座装好后在车机商店 `8091` →「仓库」→「同步目录」在线装）
+6. **安卓手机投无线 CarPlay（视频同款 HyperCar，不是车机插件）** → [支持手机清单 + 视频步骤](docs/hypercar/README.md) · [直接下载最新 APK 0.1.0.714](packages/hypercar/HyperCar-0.1.0.714-release.apk)（Android 12+；OPPO/真我走 Car+，小米走 CarWith，vivo/荣耀/三星走系统 CarLife+；本车 3001 未实车验证）
 
 最短流程（详细和验收点看安装指南）：
 
@@ -84,7 +85,7 @@ U 盘放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 - **CarLife 投屏分辨率调整** —— 探测与修改 CarLife 投屏分辨率，带回滚
 - **CarLife 无线自动连接** —— 手机发起无线 CarLife 后自动连
 - [无线 CarLife 连接](docs/无线CarLife.md) —— 原厂功能，车机开热点零成本无线（不用盒子）；CarPlay/HiCar 纯软件做不到，别踩坑
-- [HyperCar 手机端无线 CarPlay（OPPO/真我 Car+）](docs/hypercar/README.md) —— 安卓手机 App 走无线 CarPlay 通道；本车 3001 未实车验证，步骤+截图+APK 镜像见内
+- [HyperCar 手机端无线 CarPlay（安卓 12+，OPPO/真我 Car+、小米 CarWith、系统 CarLife+）](docs/hypercar/README.md) —— 视频同款方法：手机 App 走无线 CarPlay 通道；支持手机清单、步骤+截图、最新 APK 0.1.0.714 下载见内；本车 3001 未实车验证
 
 **灯效 / 操作**
 

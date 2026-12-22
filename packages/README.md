@@ -59,6 +59,15 @@ HUD 注入底座 [`hud-inject-1.0.tar.gz`](hud-inject-1.0.tar.gz) 也只供未�
 | `plugins/carlife-res`、`plugins/hud360`、`plugins/carlife-fullscreen-opt` | 诊断脚本/构建脚本/只读探针，不是插件包。 |
 | `plugins/traffic-countdown` | 仅说明文档，无安装包。 |
 
+## 五、手机端工具（不是车机插件，不进 IDBOSS 商店）
+
+| 文件 | 用途 | 说明 |
+|---|---|---|
+| [HyperCar-0.1.0.714-release.apk](hypercar/HyperCar-0.1.0.714-release.apk) | 安卓手机走无线 CarPlay 通道投车机（视频同款） | **装在手机上，不是车机插件**；Android 12+、arm64-v8a，车机需支持无线 CarPlay；OPPO/一加/真我走 Car+，小米/Redmi 走 CarWith，vivo/iQOO、荣耀、三星等走系统 CarLife+；本车 3001 未实车验证。教程、支持手机清单、直链见 [docs/hypercar/README.md](../docs/hypercar/README.md)，旧版见 [hypercar/](hypercar/README.md)。 |
+
+直链（复制到浏览器下载）：
+<https://raw.githubusercontent.com/jasonchen520520/IDBOSS/main/packages/hypercar/HyperCar-0.1.0.714-release.apk>
+
 ## 校验
 
 所有包的 SHA-256 在 [`CHECKSUMS.txt`](CHECKSUMS.txt)。校验方法：
