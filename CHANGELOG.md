@@ -4,7 +4,7 @@
 
 - **上架 13 个**：原有 2 个 `status=verified`（V2.2 全屏、CarLife 全屏 0.1.2）+ 用户确认可上的 11 个（`auto-day-night`、`smartlight-agl`、`vw-id-carlife-white-border-fix`、`bench-console`、`carlife-autoconnect`、`steering-key-enhance`、`ok-trip-reset`、`nsport-studio`、`favw-tencent-mycar-fix`、`blackbox`、`gaode-location-fix`）改为 `status=listed`；其余 8 个（`recon`、6 个 HUD 插件、`vw-id-lamp-panel`）继续不上架。
 - **验证状态不虚标**：`listed` 插件带 `verify` 字段（2 个 `tested_not_verified` 装过车未逐项验证 + 9 个 `unverified` 未实车验证）；`index.json` 的 `risk`、商店详情和 README 均如实保留固件限制与坑。
-- **底座商店代码**：`market.py` 过滤改为放行 `verified` + `listed`（`listed_only`），`store.py` 安装接口同步放行，`web/index.html` 仓库/详情页展示「未实车验证 / 装过车未逐项验证」标记；`catalog/plugins.tsv` 更新为 13 个插件；重建 `packages/IDBOSS-1.1.zip`，大小 120347 字节，SHA-256 `c07f785d0fd6e2dbf84acf312ca21a85b00be4f495a93e84c8ff6575c97717f4`。
+- **底座商店代码**：`market.py` 过滤改为放行 `verified` + `listed`（`listed_only`），`store.py` 安装接口同步放行，`web/index.html` 仓库/详情页展示「未实车验证 / 装过车未逐项验证」标记；`catalog/plugins.tsv` 更新为 13 个插件；重建 `packages/IDBOSS-1.1.zip`，大小 48378 字节，SHA-256 `c07f785d0fd6e2dbf84acf312ca21a85b00be4f495a93e84c8ff6575c97717f4`。
 - **安装包归位与校验**：11 个包从 `packages/unverified/` 移回 `packages/`，`CHECKSUMS.txt` 同步更新，全部 26 项 `sha256sum -c` 通过；根 README、`packages/README.md`、`plugins/README.md`、`docs/插件清单.md`、`docs/插件能不能用总表.md`、`docs/车友安装指南.md`、`docs/已上架插件操作流程.md`、`车友安装说明.txt` 全部改成「13 个上架 / 8 个未上架」口径。
 - **逐步操作流程**：11 个插件 README 去掉「未上架」横幅，改为「车友安装」块并新增「具体操作流程（照做）」编号步骤（准备→同步→在线安装→启用→验收→停用/卸载/回滚）；`docs/已上架插件操作流程.md` 新增第五节，逐个写明验证状态、限制/风险、操作步骤；`index.json` 的 `guide` 同步为这些步骤，商店详情可直接看。
 
