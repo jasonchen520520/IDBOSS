@@ -1,5 +1,13 @@
 # 更新日志
 
+## 2026-12-23 — 新增 HUD 歌词同步、HUD 红绿灯倒计时两份手动进阶教程与插件包
+
+- **两份独立文档**：新增 [`docs/HUD歌词同步-方案步骤与避坑.md`](docs/HUD歌词同步-方案步骤与避坑.md) 和 [`docs/HUD红绿灯倒计时-方案步骤与避坑.md`](docs/HUD红绿灯倒计时-方案步骤与避坑.md)，分别写清原理、文件、实施步骤、验收、卸载与实车踩过的坑；不包含车牌/VIN/热点密码/私网 IP/个人路径，也不含厂商二进制。
+- **两个手动进阶包**：新增 `plugins/hud-lyric-sync/` → [`packages/hud-lyric-sync-0.1.0.tar.gz`](packages/hud-lyric-sync-0.1.0.tar.gz)（`hud_daemon` v81 + `libar_hud.so` + 源码 + 安装/卸载/清理）；`plugins/hud-traffic-light-hud/` → [`packages/hud-traffic-light-hud-0.1.0.tar.gz`](packages/hud-traffic-light-hud-0.1.0.tar.gz)（`light_capture` 抓屏 OCR + 源码 + 启停/自测）。均未上架商店，不动 `index.json` 的 13 个上架名额。
+- **防无限重启/防占满盘**：安装脚本备份 `imu.txt` 和 `hmiroot.sh`，写 `FailureAction=none`，注入失败自动回滚原厂 AR；`cleanup_cache.sh` 清临时抓屏和过大日志，红绿灯临时 PNG 解码后立即删除、不落盘歌词/截图。
+- **验证状态如实**：歌词显示已实车验证；v81 圆形红绿灯徽标用粗体实心数字（解决七段数码管“1/8 断节”）实车可见；真实 CarLife 导航红绿灯抓取尚未实车验证（当时中控为普通地图，`light_capture --debug` 返回 `none`），文档已明确标注实验性并给自测步骤。
+- **车友入口**：根 `README.md` 顶部新增「2026-12-23 新增：HUD 歌词同步 / HUD 红绿灯倒计时」专区，`packages/README.md` 与 `CHECKSUMS.txt` 已同步更新。
+
 ## 2026-12-22（四次）— HyperCar 视频同款方法补全车友下载：支持安卓手机清单 + 最新 0.1.0.714 APK
 
 - **新增上游最新包**：下载并入库 `packages/hypercar/HyperCar-0.1.0.714-release.apk`，15,526,884 字节（14.81 MB），SHA-256 `a3bd9bedc30783b9fb43379e91a34590011420cb82f51820ab5a8385dc853a34`；`CHECKSUMS.txt` 已追加并通过校验。该版本接入高德车机版导航与车机定位，完善宝马仪表复用、切歌和入网恢复。

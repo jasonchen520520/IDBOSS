@@ -24,3 +24,5 @@ bf626cd97b3d742714afa9beeed23aa3b0195aa4c91a62777f9124acbbd0a789  vw-http-3001-n
 e3df9feac421024d29afce70fd4d13f5af5c9302abfec9ef423f226e52e03dd6  unverified/vw-id-lamp-panel-0.1.0.tar.gz
 c07f785d0fd6e2dbf84acf312ca21a85b00be4f495a93e84c8ff6575c97717f4  IDBOSS-1.1.zip
 164b130b443a59b0e5a3bc740b7f5dfcecfb73f6da8a0f049c63669feebd9121  hud-inject-1.0.tar.gz
+11e45a171c2c556e623046360a9a350730fbc3a913c49c4eb053fcb85fd577c2  hud-lyric-sync-0.1.0.tar.gz
+0c04017168b9388fd65fd5500e351a1f76806620e11601fc3abf739a5cd2b432  hud-traffic-light-hud-0.1.0.tar.gz

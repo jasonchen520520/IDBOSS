@@ -10,6 +10,25 @@
 
 ---
 
+## 2026-12-23 新增：HUD 歌词同步 / HUD 红绿灯倒计时（手动进阶，不进商店）
+
+**车友可以先看、先按文档自测，但不要当成商店一键插件**：这两套不是 IDBOSS 商店包，需要 root + SSH，**驻车操作**。歌词包已在 ID.4 CROZZ（3001）实车验证显示与回滚；红绿灯包是实验性，真实 CarLife 导航红绿灯抓取尚未实车验证。
+
+| 内容 | 方案 + 步骤 + 避坑 | 插件包 |
+|---|---|---|
+| HUD 歌词同步（CarPlay/CarLife 当前播放项投到 AR-HUD，不落盘截图） | [docs/HUD歌词同步-方案步骤与避坑.md](docs/HUD歌词同步-方案步骤与避坑.md) | [hud-lyric-sync-0.1.0.tar.gz](packages/hud-lyric-sync-0.1.0.tar.gz) |
+| HUD 红绿灯倒计时（截 CarLife 投屏画面 OCR，圆环+粗体数字） | [docs/HUD红绿灯倒计时-方案步骤与避坑.md](docs/HUD红绿灯倒计时-方案步骤与避坑.md) | [hud-traffic-light-hud-0.1.0.tar.gz](packages/hud-traffic-light-hud-0.1.0.tar.gz) |
+
+**先看三条红线再动手：**
+
+1. **防无限重启**：原厂 `arcreator.service` 是 `FailureAction=reboot-immediate`，安装脚本会改成 `none` 并在失败时自动回滚；不要删 `/vw/arcreator_override.conf`、`/vw/arcreator_install_override.sh` 和 `/vw/hmiroot.sh` 里的启动钩子。
+2. **防占满磁盘**：歌词只在内存，红绿灯截图 `解码后立即删`；`cleanup_cache.sh` 还会清临时 PNG 和过大日志。不要把测试截图存 `/data`。
+3. **按顺序装**：先装 `hud-lyric-sync`，看到 `INJECT_OK` 后，再装 `hud-traffic-light-hud`。
+
+这两套包**不改 `index.json`，不占商店 13 个上架插件名额**；等更多车友实车验证后再决定是否上架。
+
+---
+
 ## 车友从这里开始（从零安装）
 
 第一次装，按这个顺序，不用猜：

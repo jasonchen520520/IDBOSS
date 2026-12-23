@@ -1,0 +1,636 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/draw"
+	_ "image/jpeg"
+	_ "image/png"
+	"io"
+	"math"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+)
+
+type Light struct {
+	Color string
+	Sec   int
+	X, Y  int
+	R     int
+	score float64
+}
+
+func env(k, d string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return d
+}
+
+func envInt(k string, d int) int {
+	if v := os.Getenv(k); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return d
+}
+
+// roiRect parses HUD_CAPTURE_ROI="x,y,w,h" into a search region.
+func roiRect() image.Rectangle {
+	s := strings.TrimSpace(os.Getenv("HUD_CAPTURE_ROI"))
+	if s == "" {
+		return image.Rectangle{}
+	}
+	parts := strings.Split(s, ",")
+	if len(parts) != 4 {
+		return image.Rectangle{}
+	}
+	n := make([]int, 4)
+	for i, p := range parts {
+		v, err := strconv.Atoi(strings.TrimSpace(p))
+		if err != nil || v < 0 {
+			return image.Rectangle{}
+		}
+		n[i] = v
+	}
+	if n[2] <= 0 || n[3] <= 0 {
+		return image.Rectangle{}
+	}
+	return image.Rect(n[0], n[1], n[0]+n[2], n[1]+n[3])
+}
+
+type rgbImg struct {
+	pix  []uint8
+	w, h int
+}
+
+func loadRGBA(path string) (*rgbImg, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	img, _, err := image.Decode(f)
+	if err != nil {
+		return nil, err
+	}
+	b := img.Bounds()
+	rgba := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(rgba, rgba.Bounds(), img, b.Min, draw.Src)
+	return &rgbImg{pix: rgba.Pix, w: b.Dx(), h: b.Dy()}, nil
+}
+
+func (im *rgbImg) rgb(x, y int) (int, int, int) {
+	i := (y*im.w + x) * 4
+	return int(im.pix[i]), int(im.pix[i+1]), int(im.pix[i+2])
+}
+
+func colorMask(r, g, b int) byte {
+	// Filled traffic-light discs: red / green / yellow. Strict enough to
+	// reject grey map tiles, white roads and thin green route lines.
+	switch {
+	case r >= 135 && r-g >= 55 && r-b >= 55 && r >= g*3/2 && r >= b*3/2:
+		return 1
+	case g >= 105 && g-r >= 26 && g-b >= 50 && g >= r*5/4 && b <= g*3/5:
+		return 2
+	case r >= 170 && g >= 125 && b <= 115 && r-b >= 85 && g-b >= 50 && r-g <= 95:
+		return 3
+	}
+	return 0
+}
+
+func colorName(c byte) string {
+	switch c {
+	case 1:
+		return "red"
+	case 2:
+		return "green"
+	case 3:
+		return "yellow"
+	}
+	return ""
+}
+
+// isWhite returns true for the white digits inside a traffic-light disc.
+func isWhite(r, g, b int) bool {
+	mx, mn := r, r
+	if g > mx {
+		mx = g
+	}
+	if b > mx {
+		mx = b
+	}
+	if g < mn {
+		mn = g
+	}
+	if b < mn {
+		mn = b
+	}
+	return mn >= 195 && mx-mn <= 42
+}
+
+type component struct {
+	area             int
+	minX, maxX, minY, maxY int
+}
+
+func detectLights(im *rgbImg, roi image.Rectangle) []Light {
+	if roi.Empty() {
+		roi = image.Rect(0, 0, im.w, im.h)
+	}
+	roi = roi.Intersect(image.Rect(0, 0, im.w, im.h))
+	if roi.Empty() {
+		return nil
+	}
+	rw, rh := roi.Dx(), roi.Dy()
+	visited := make([]bool, rw*rh)
+	seenColor := make([]byte, rw*rh)
+	stack := make([]int, 0, 4096)
+	var cands []Light
+
+	for yy := 0; yy < rh; yy++ {
+		for xx := 0; xx < rw; xx++ {
+			idx := yy*rw + xx
+			if visited[idx] {
+				continue
+			}
+			r, g, b := im.rgb(roi.Min.X+xx, roi.Min.Y+yy)
+			c := colorMask(r, g, b)
+			if c == 0 {
+				visited[idx] = true
+				continue
+			}
+			// Flood fill this colored blob.
+			stack = stack[:0]
+			stack = append(stack, idx)
+			visited[idx] = true
+			seenColor[idx] = c
+			comp := component{area: 0, minX: xx, maxX: xx, minY: yy, maxY: yy}
+			for len(stack) > 0 {
+				cur := stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
+				cx, cy := cur%rw, cur/rw
+				comp.area++
+				if cx < comp.minX {
+					comp.minX = cx
+				}
+				if cx > comp.maxX {
+					comp.maxX = cx
+				}
+				if cy < comp.minY {
+					comp.minY = cy
+				}
+				if cy > comp.maxY {
+					comp.maxY = cy
+				}
+				for _, d := range [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+					nx, ny := cx+d[0], cy+d[1]
+					if nx < 0 || ny < 0 || nx >= rw || ny >= rh {
+						continue
+					}
+					ni := ny*rw + nx
+					if visited[ni] {
+						continue
+					}
+					// Allow mask color to be same or adjacent family (anti-alias).
+					nr, ng, nb := im.rgb(roi.Min.X+nx, roi.Min.Y+ny)
+					nc := colorMask(nr, ng, nb)
+					if nc != c {
+						continue
+					}
+					visited[ni] = true
+					seenColor[ni] = c
+					stack = append(stack, ni)
+				}
+			}
+			if comp.area < 80 {
+				continue
+			}
+			w := comp.maxX - comp.minX + 1
+			h := comp.maxY - comp.minY + 1
+			if w < 14 || h < 14 || w > 150 || h > 150 {
+				continue
+			}
+			ar := float64(w) / float64(h)
+			if ar < 0.68 || ar > 1.48 {
+				continue
+			}
+			fill := float64(comp.area) / float64(w*h)
+			if fill < 0.38 || fill > 0.92 {
+				continue
+			}
+			bx := roi.Min.X + (comp.minX+comp.maxX)/2
+			by := roi.Min.Y + (comp.minY+comp.maxY)/2
+			rad := (w + h) / 4
+
+			// Find white digit pixels inside the disc.
+			sec, whiteRatio, ok := readDigits(im, bx, by, rad)
+			if !ok || sec < 0 || sec > 999 {
+				continue
+			}
+			if whiteRatio < 0.015 || whiteRatio > 0.55 {
+				continue
+			}
+			// Circularity score: filled disc close to pi*r^2; prefer larger,
+			// crisper digits.
+			circ := float64(comp.area) / (math.Pi * float64(rad) * float64(rad))
+			if circ > 1.15 {
+				circ = 1.15
+			}
+			score := circ*2.0 + float64(rad)/100.0
+			if sec >= 1 {
+				score += 0.5
+			}
+			cands = append(cands, Light{Color: colorName(c), Sec: sec, X: bx, Y: by, R: rad, score: score})
+		}
+	}
+	// Sort descending by score (small slice, simple insertion sort).
+	for i := 1; i < len(cands); i++ {
+		for j := i; j > 0 && cands[j].score > cands[j-1].score; j-- {
+			cands[j], cands[j-1] = cands[j-1], cands[j]
+		}
+	}
+	return cands
+}
+
+// readDigits extracts the white digits inside a colored disc and OCRs them.
+// Returns the parsed number and white-pixel ratio inside the disc.
+func readDigits(im *rgbImg, cx, cy, rad int) (int, float64, bool) {
+	innerR := int(float64(rad) * 0.74)
+	if innerR < 5 {
+		return 0, 0, false
+	}
+	x0, x1 := cx-innerR, cx+innerR
+	y0, y1 := cy-innerR, cy+innerR
+	if x0 < 0 {
+		x0 = 0
+	}
+	if y0 < 0 {
+		y0 = 0
+	}
+	if x1 >= im.w {
+		x1 = im.w - 1
+	}
+	if y1 >= im.h {
+		y1 = im.h - 1
+	}
+	if x1 <= x0 || y1 <= y0 {
+		return 0, 0, false
+	}
+	mw, mh := x1-x0+1, y1-y0+1
+	mask := make([]bool, mw*mh)
+	whiteCount := 0
+	for y := y0; y <= y1; y++ {
+		for x := x0; x <= x1; x++ {
+			dx, dy := x-cx, y-cy
+			if dx*dx+dy*dy > innerR*innerR {
+				continue
+			}
+			r, g, b := im.rgb(x, y)
+			if isWhite(r, g, b) {
+				mask[(y-y0)*mw+(x-x0)] = true
+				whiteCount++
+			}
+		}
+	}
+	discArea := math.Pi * float64(innerR) * float64(innerR)
+	whiteRatio := float64(whiteCount) / discArea
+	if whiteCount < 10 {
+		return 0, whiteRatio, false
+	}
+
+	// Connected components of white pixels (8-neighbor).
+	vis := make([]bool, len(mask))
+	var boxes []component
+	stack := make([]int, 0, 256)
+	for i := 0; i < len(mask); i++ {
+		if !mask[i] || vis[i] {
+			continue
+		}
+		stack = stack[:0]
+		stack = append(stack, i)
+		vis[i] = true
+		comp := component{minX: mw, minY: mh, maxX: -1, maxY: -1}
+		for len(stack) > 0 {
+			cur := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			x, y := cur%mw, cur/mw
+			comp.area++
+			if x < comp.minX {
+				comp.minX = x
+			}
+			if x > comp.maxX {
+				comp.maxX = x
+			}
+			if y < comp.minY {
+				comp.minY = y
+			}
+			if y > comp.maxY {
+				comp.maxY = y
+			}
+			for dy := -1; dy <= 1; dy++ {
+				for dx := -1; dx <= 1; dx++ {
+					if dx == 0 && dy == 0 {
+						continue
+					}
+					nx, ny := x+dx, y+dy
+					if nx < 0 || ny < 0 || nx >= mw || ny >= mh {
+						continue
+					}
+					ni := ny*mw + nx
+					if mask[ni] && !vis[ni] {
+						vis[ni] = true
+						stack = append(stack, ni)
+					}
+				}
+			}
+		}
+		boxes = append(boxes, comp)
+	}
+	if len(boxes) == 0 {
+		return 0, whiteRatio, false
+	}
+	// Filter noise: keep components tall enough to be digits.
+	maxH := 0
+	for _, b := range boxes {
+		h := b.maxY - b.minY + 1
+		if h > maxH {
+			maxH = h
+		}
+	}
+	var digits []component
+	for _, b := range boxes {
+		h := b.maxY - b.minY + 1
+		w := b.maxX - b.minX + 1
+		if h < int(float64(maxH)*0.45) || h < 5 {
+			continue
+		}
+		if float64(w) > float64(h)*1.35 {
+			continue
+		}
+		if b.area < 6 {
+			continue
+		}
+		digits = append(digits, b)
+	}
+	if len(digits) == 0 {
+		return 0, whiteRatio, false
+	}
+	// Sort by left x.
+	for i := 1; i < len(digits); i++ {
+		for j := i; j > 0 && digits[j].minX < digits[j-1].minX; j-- {
+			digits[j], digits[j-1] = digits[j-1], digits[j]
+		}
+	}
+	// Merge boxes that overlap heavily in x (e.g. anti-aliased fragments).
+	var merged []component
+	for _, b := range digits {
+		if len(merged) == 0 {
+			merged = append(merged, b)
+			continue
+		}
+		p := &merged[len(merged)-1]
+		ox := minInt(p.maxX, b.maxX) - maxInt(p.minX, b.minX) + 1
+		minW := minInt(p.maxX-p.minX+1, b.maxX-b.minX+1)
+		if ox > 0 && float64(ox) > float64(minW)*0.7 {
+			if b.minX < p.minX {
+				p.minX = b.minX
+			}
+			if b.maxX > p.maxX {
+				p.maxX = b.maxX
+			}
+			if b.minY < p.minY {
+				p.minY = b.minY
+			}
+			if b.maxY > p.maxY {
+				p.maxY = b.maxY
+			}
+			p.area += b.area
+		} else {
+			merged = append(merged, b)
+		}
+	}
+	if len(merged) > 3 {
+		// Keep the three largest/tallest components.
+		for i := 1; i < len(merged); i++ {
+			for j := i; j > 0 && merged[j].area > merged[j-1].area; j-- {
+				merged[j], merged[j-1] = merged[j-1], merged[j]
+			}
+		}
+		merged = merged[:3]
+		for i := 1; i < len(merged); i++ {
+			for j := i; j > 0 && merged[j].minX < merged[j-1].minX; j-- {
+				merged[j], merged[j-1] = merged[j-1], merged[j]
+			}
+		}
+	}
+	if len(merged) == 0 || len(merged) > 3 {
+		return 0, whiteRatio, false
+	}
+
+	// OCR each digit box.
+	val := 0
+	for _, b := range merged {
+		d, ok := classifyDigit(mask, mw, mh, b)
+		if !ok {
+			return 0, whiteRatio, false
+		}
+		val = val*10 + d
+	}
+	return val, whiteRatio, true
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func main() {
+	if len(os.Args) >= 3 && os.Args[1] == "--once" {
+		runOnce(os.Args[2])
+		return
+	}
+	if len(os.Args) >= 3 && os.Args[1] == "--debug" {
+		runDebug(os.Args[2])
+		return
+	}
+	runLoop()
+}
+
+func runOnce(path string) {
+	im, err := loadRGBA(path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "load: %v\n", err)
+		os.Exit(2)
+	}
+	ls := detectLights(im, roiRect())
+	if len(ls) == 0 {
+		fmt.Println("none")
+		return
+	}
+	l := ls[0]
+	fmt.Printf("%s %d (%d,%d) r=%d score=%.2f\n", l.Color, l.Sec, l.X, l.Y, l.R, l.score)
+}
+
+func runDebug(path string) {
+	im, err := loadRGBA(path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "load: %v\n", err)
+		os.Exit(2)
+	}
+	ls := detectLights(im, roiRect())
+	if len(ls) == 0 {
+		fmt.Println("none")
+		return
+	}
+	for _, l := range ls {
+		fmt.Printf("%s %d (%d,%d) r=%d score=%.2f\n", l.Color, l.Sec, l.X, l.Y, l.R, l.score)
+	}
+}
+
+func postLight(api, color string, sec int) error {
+	body, _ := json.Marshal(map[string]interface{}{"color": color, "sec": sec})
+	client := &http.Client{Timeout: 800 * time.Millisecond}
+	resp, err := client.Post(api, "application/json", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, resp.Body)
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("http %d", resp.StatusCode)
+	}
+	return nil
+}
+
+func postClear(api string) {
+	client := &http.Client{Timeout: 800 * time.Millisecond}
+	resp, err := client.Post(api, "application/json", bytes.NewReader([]byte(`{"clear":true}`)))
+	if err == nil {
+		io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+	}
+}
+
+func runLoop() {
+	tmp := env("HUD_CAPTURE_TMP", "/dev/shm/hud_light_cap.png")
+	api := env("HUD_LIGHT_API", "http://127.0.0.1:8100/light")
+	offAPI := env("HUD_LIGHT_OFF_API", "http://127.0.0.1:8100/light/off")
+	interval := time.Duration(envInt("HUD_CAPTURE_INTERVAL_MS", 400)) * time.Millisecond
+	clearMS := envInt("HUD_CAPTURE_CLEAR_MS", 1500)
+	cmdTpl := env("HUD_CAPTURE_CMD", "LayerManagerControl dump screen 0 to %s")
+	debug := env("HUD_CAPTURE_DEBUG", "0") == "1"
+
+	// Single instance lock.
+	lockPath := tmp + ".lock"
+	lock, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0644)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "open lock: %v\n", err)
+		os.Exit(1)
+	}
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		fmt.Fprintln(os.Stderr, "another light_capture is already running")
+		os.Exit(0)
+	}
+	// Self-clean any stale frame left by a previous crash.
+	cleanupTmp := func() {
+		os.Remove(tmp)
+		os.Remove(tmp + ".tmp")
+	}
+	cleanupTmp()
+	defer func() {
+		cleanupTmp()
+		postClear(offAPI)
+		syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+		lock.Close()
+		os.Remove(lockPath)
+	}()
+
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
+
+	fmt.Printf("light_capture start tmp=%s interval=%s api=%s\n", tmp, interval, api)
+	lastOK := time.Time{}
+	noDetectSince := time.Time{}
+	for {
+		select {
+		case <-ctx.Done():
+			cleanupTmp()
+			return
+		default:
+		}
+		cleanupTmp()
+		cmdStr := fmt.Sprintf(cmdTpl, tmp)
+		cmd := exec.CommandContext(ctx, "sh", "-c", cmdStr)
+		cmd.Env = append(os.Environ(), "XDG_RUNTIME_DIR="+env("XDG_RUNTIME_DIR", "/run/platform/weston"))
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		err := cmd.Run()
+		if err != nil {
+			if debug {
+				fmt.Fprintf(os.Stderr, "capture err: %v %s\n", err, strings.TrimSpace(stderr.String()))
+			}
+			time.Sleep(interval)
+			continue
+		}
+		im, err := loadRGBA(tmp)
+		cleanupTmp() // delete immediately after decoding into memory
+		if err != nil {
+			if debug {
+				fmt.Fprintf(os.Stderr, "decode err: %v\n", err)
+			}
+			time.Sleep(interval)
+			continue
+		}
+		ls := detectLights(im, roiRect())
+		if len(ls) > 0 {
+			l := ls[0]
+			if debug {
+				fmt.Printf("%s %s %d (%d,%d) r=%d score=%.2f\n", time.Now().Format("15:04:05.000"), l.Color, l.Sec, l.X, l.Y, l.R, l.score)
+			}
+			if err := postLight(api, l.Color, l.Sec); err != nil {
+				if debug {
+					fmt.Fprintf(os.Stderr, "post err: %v\n", err)
+				}
+			} else {
+				lastOK = time.Now()
+			}
+			noDetectSince = time.Time{}
+		} else {
+			if noDetectSince.IsZero() {
+				noDetectSince = time.Now()
+			}
+			if !lastOK.IsZero() && time.Since(lastOK) >= time.Duration(clearMS)*time.Millisecond {
+				if !noDetectSince.IsZero() && time.Since(noDetectSince) >= time.Duration(clearMS)*time.Millisecond {
+					postClear(offAPI)
+					lastOK = time.Time{}
+					noDetectSince = time.Time{}
+				}
+			}
+		}
+		select {
+		case <-ctx.Done():
+			cleanupTmp()
+			return
+		case <-time.After(interval):
+		}
+	}
+}
