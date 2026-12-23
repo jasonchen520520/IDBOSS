@@ -18,6 +18,7 @@
 |---|---|---|
 | HUD 歌词同步（CarPlay/CarLife 当前播放项投到 AR-HUD，不落盘截图） | [docs/HUD歌词同步-方案步骤与避坑.md](docs/HUD歌词同步-方案步骤与避坑.md) | [hud-lyric-sync-0.1.0.tar.gz](packages/hud-lyric-sync-0.1.0.tar.gz) |
 | HUD 红绿灯倒计时（截 CarLife 投屏画面 OCR，圆环+粗体数字） | [docs/HUD红绿灯倒计时-方案步骤与避坑.md](docs/HUD红绿灯倒计时-方案步骤与避坑.md) | [hud-traffic-light-hud-0.1.0.tar.gz](packages/hud-traffic-light-hud-0.1.0.tar.gz) |
+| HUD 叠加层排查复盘（本轮踩坑、已判死限制、未闭环项） | [docs/HUD歌词叠加-排查复盘与未决项.md](docs/HUD歌词叠加-排查复盘与未决项.md) | — |
 
 **先看三条红线再动手：**
 
