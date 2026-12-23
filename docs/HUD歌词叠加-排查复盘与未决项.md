@@ -53,8 +53,9 @@
 - **状态**：🔶 根因尚未坐实，也没改。不要只凭日志 `RECT_LOAD` 在涨就判断画面一定画出来了，必须同时看实际绘图层数和实车 / 抓屏。
 - **2026-12-24 复发现场补充**：AR 服务 active running、probe so 在 maps 有 7 段、`LD_PRELOAD/HUD_MODE=overlay/HUD_SLEEP_PUMP=1` 环境变量齐全；daemon `/state` 有歌词文本、`/dev/shm/hud_rect.bin` 满帧（HUDR/seq26/count381/7632B）、无 `hud_off/hud_hold` 遮挡；CarLife sessions 非空、playbackState=playing。但 AR 进程约 7 分钟 CPU 仅约 0.3s、几乎静止；探针应写的启动/调用日志（现行源码写 `/tmp/hud_ar.log`，旧版可能写 `/tmp/hud_trace.log`、`/tmp/hud_perf.log`、`/dev/shm/hud_calls.log`）全部不存在，被拦截的 EGL swap 路径一次都没进。
   - **已排除**：probe so 架构为 aarch64（ELF machine 0xB7）、`install` 构造函数在代码段、`.init_array` 的 RELATIVE 重定位正确指向 `install(0x118b0)`、导出 `eglSwapBuffers/eglMakeCurrent/eglQuerySurface/nanosleep` 等符号、文件路径与执行权限正确、本体依赖清单无独立 `libEGL/libGLES`（图形调用走 `libmali.so.0.18.0`，进程 maps 已加载该库）。
-  - **未坐实**：constructor 为什么没留下启动日志。两种可能——① constructor 被执行了，但 `open("/tmp/...")` 被 SMACK/SELinux 拦掉（`fd<0` 静默返回）；② LD_PRELOAD 虽把 so 映射进 AR 进程，但本体调用走的是静态内嵌/其他解析路径，hook 没真正挂上，构造函数也未按预加载时机执行。下一步优先：用 `LD_DEBUG=1` 临时起一次 AR 看预加载是否生效、确认 probe 是否被挂到实际渲染的本体进程；再核对 SMACK 标签是否拦 probe 写 `/tmp`。重启 AR、重启 daemon 均无效；vm 无 clang / aarch64 sysroot，当晚无法现场重编 probe so。
-  - **勘误**：本轮曾怀疑“EGL 符号被静态链进本体导致 LD_PRELOAD 拦不住”，尚未在本体 `.dynsym` 上坐实（车机无 readelf，本体 14.4MB 未拉回分析），不要把该推断当成结论。
+  - **已坐实（ELF `.dynsym` 解析，本体 md5 `9855e70f…`，14.47MB）**：`eglSwapBuffers/eglMakeCurrent/eglGetDisplay/eglChooseConfig/glClear/glViewport/glEnable/glCreateShader/nanosleep` 等全部为 `SHN_UNDEF`（动态导入），没有一个是已定义内嵌符号。即 **EGL/GLES 符号走 PLT 动态链接，LD_PRELOAD 可以覆盖拦截，“静态链死、外挂接不上”的嫌疑排除**；图形实现由 `libmali.so.0.18.0` 提供。
+  - **未坐实**：constructor 为什么没留下启动日志。剩余可能——① constructor 被执行了，但 `open("/tmp/...")` 被 SMACK/SELinux 拦掉（`fd<0` 静默返回）；② LD_PRELOAD 虽把 so 映射进 AR 进程，但预加载/构造时机未生效，或 probe 挂到了非渲染进程。下一步优先：用 `LD_DEBUG=1` 临时起一次 AR 看预加载是否生效、确认 probe 是否被挂到实际渲染的本体进程；再核对 SMACK 标签是否拦 probe 写 `/tmp`。重启 AR、重启 daemon 均无效；vm 无 clang / aarch64 sysroot，当晚无法现场重编 probe so。
+  - **勘误**：本轮曾怀疑“EGL 符号被静态链进本体导致 LD_PRELOAD 拦不住”，已被 `.dynsym` 解析推翻——符号全为动态导入，不要保留该推断。
 
 ### 2.3 🔶 守护 watcher 起不来：锁文件描述符被子进程继承（根因已定位，修复未上车）
 
