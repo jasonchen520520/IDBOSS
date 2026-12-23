@@ -51,6 +51,7 @@
   2. `nanosleep` pump 路径：需要已捕获显示连接（`g_captured`）、拿到 pump 显示/表面/上下文，且当前线程等于渲染线程时，才 `make_current` 后绘制。
 - **推断**：矩形帧在不断加载（`RECT_LOAD` 在涨），但实际绘图层数几乎不涨，疑似 pump 路径画到了一个没有绑定有效 GL 表面的上下文上，帧没被合成到可见画面。
 - **状态**：🔶 根因尚未坐实，也没改。不要只凭日志 `RECT_LOAD` 在涨就判断画面一定画出来了，必须同时看实际绘图层数和实车 / 抓屏。
+- **2026-12-24 复发现场补充**：AR 服务 active running、probe so 在 maps 有 7 段、`LD_PRELOAD/HUD_MODE=overlay/HUD_SLEEP_PUMP=1` 环境变量齐全；daemon `/state` 有歌词文本、`/dev/shm/hud_rect.bin` 满帧（HUDR/seq26/count381/7632B）、无 `hud_off/hud_hold` 遮挡；CarLife sessions 非空、playbackState=playing。但 AR 进程约 7 分钟 CPU 仅约 0.3s、几乎静止；探针应写的 `/tmp/hud_trace.log`、`/tmp/hud_perf.log`、`/dev/shm/hud_calls.log` 全部不存在，说明被拦截的 EGL swap 路径一次都没进。AR maps 全量 `.so` 中没有 `libEGL.so`/`libGLESv2.so`，本体直链 `libmali.so`，本体二进制内含 `eglSwapBuffers/eglMakeCurrent` 符号字符串——即 EGL 符号可能被静态链接进本体，LD_PRELOAD 无法覆盖到静态符号，这是比“pump 表面绑定不对”更靠前的一个嫌疑点，下次优先核实。重启 AR 服务、重启 daemon 均无效；vm 无 clang / aarch64 sysroot，当晚无法现场重编 probe so。
 
 ### 2.3 🔶 守护 watcher 起不来：锁文件描述符被子进程继承（根因已定位，修复未上车）
 
