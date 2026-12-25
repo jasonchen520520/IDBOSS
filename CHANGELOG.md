@@ -1,3 +1,10 @@
+## 2026-12-25 — HUD 歌词同步 0.1.10：歌词亮度跟随原车 HUD 亮度（车机屏直接调）
+
+- **改动**：daemon 每 1.5 秒读原厂 `displaycontrol` 服务的 `hud` 显示对象亮度（0-100），映射到歌词亮度 0-255；新增 `POST /level?level=follow`（level=-2）和 `/state.hud_original`。用户在车机屏「车辆 → 内部 → 抬头显示 → 亮度」调原厂 HUD 亮度，歌词跟着变；原厂接口读不到时回退白天/夜间自动，不影响出词。
+- **实车状态**：车机已换 0.1.10 daemon（sha256 `04a4b8c9…80334`），`/state` 为 `level=-2, effective=255, hud_original=100`，歌词正常；原厂亮度滑条联动待实车拨动确认。旧 0.1.9 二进制备份在 `/data/local/hud/hud/hud_daemon.bak_0.1.9`。
+- **车机桌面图标**：找回原「控制台」图标来源——IDBOSS 的 `bench-console` 插件（1.0.3，运行时注入应用网格，重启即消失）。已在车机装回 `/data/idboss/plugins/bench-console` 并把 `autostart` 设为 `true`；`load.sh status` 为 `owned=true grid=true`，`idboss status` 显示运行/自启。包：`packages/bench-console-1.0.3.tar.gz`（原有，未改）。
+- **包**：`packages/hud-lyric-sync-0.1.10.tar.gz`，SHA-256 `01e5afa1e99ab04962110dc802924ec8a9544f24c648dfbda220bd65aad434d2`（保留 0.1.9 及更早包）。
+
 # 更新日志
 
 ## 2026-12-25 — IDBOSS 底座本车适配 + HUD 歌词 0.1.9 接入 IDBOSS + 亮度面板

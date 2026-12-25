@@ -292,10 +292,18 @@ func trafficLightRects(colName string, sec int, bx, by int) []rect {
 		minX, maxX := digits[0].x, digits[0].x+digits[0].w
 		minY, maxY := digits[0].y, digits[0].y+digits[0].h
 		for _, r := range digits[1:] {
-			if r.x < minX { minX = r.x }
-			if r.x+r.w > maxX { maxX = r.x+r.w }
-			if r.y < minY { minY = r.y }
-			if r.y+r.h > maxY { maxY = r.y+r.h }
+			if r.x < minX {
+				minX = r.x
+			}
+			if r.x+r.w > maxX {
+				maxX = r.x + r.w
+			}
+			if r.y < minY {
+				minY = r.y
+			}
+			if r.y+r.h > maxY {
+				maxY = r.y + r.h
+			}
 		}
 		dx := bx - (minX+maxX)/2
 		dy := by - (minY+maxY)/2
@@ -326,14 +334,30 @@ type appState struct {
 	Lyric   *lyricState  `json:"lyric"`
 	Lights  []lightState `json:"lights"`
 	Enabled bool         `json:"enabled"`
-	Level   int          `json:"level"` // -1=按白天/夜间自动；0-255=手动歌词亮度
+	Level   int          `json:"level"` // -2=跟随原厂HUD亮度；-1=按白天/夜间自动；0-255=手动歌词亮度
 }
 
 var (
 	mu    sync.Mutex
 	state = appState{Enabled: true, Level: -1, Lights: []lightState{}}
 	seq   uint32
+
+	// 原厂 HUD 屏幕亮度（来自车机 displaycontrol 服务，0-100，-1 表示还没读到）。
+	origMu     sync.RWMutex
+	origBright = -1
 )
+
+func getOrigBright() int {
+	origMu.RLock()
+	defer origMu.RUnlock()
+	return origBright
+}
+
+func setOrigBright(v int) {
+	origMu.Lock()
+	origBright = v
+	origMu.Unlock()
+}
 
 func nowMs() int64 { return time.Now().UnixNano() / int64(time.Millisecond) }
 
@@ -351,12 +375,90 @@ func lyricLevelNow() uint8 {
 	return 128
 }
 
-// effectiveLevel：手动覆盖优先；Level=-1 时回到白天/夜间自动。
+// effectiveLevel：手动覆盖优先；Level=-2 跟随原厂 HUD 亮度；Level=-1 时回到白天/夜间自动。
 func effectiveLevel() uint8 {
 	if state.Level >= 0 {
 		return uint8(clampInt(state.Level, 0, 255))
 	}
+	if state.Level == -2 {
+		if b := getOrigBright(); b >= 0 {
+			// 原厂亮度 0-100 线性映射到歌词 0-255
+			return uint8(clampInt((b*255+50)/100, 0, 255))
+		}
+	}
 	return lyricLevelNow()
+}
+
+// origBrightLoop 每 1.5 秒读一次车机原厂 HUD 亮度（displaycontrol 服务的 hud 显示对象）。
+// 用户在车机屏「车辆→内部→抬头显示→亮度」里调原厂亮度时，歌词亮度跟着变。
+// 原厂接口失败时保持上一次的值，不打断歌词输出。
+func origBrightLoop() {
+	cl := &http.Client{
+		Timeout:   1500 * time.Millisecond,
+		Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true},
+	}
+	base := ""
+	lastOK := time.Time{}
+	for {
+		if base == "" || time.Since(lastOK) > 60*time.Second {
+			if b := resolveDisplaycontrol(cl); b != "" {
+				base = b
+			}
+		}
+		if base != "" {
+			req, err := http.NewRequest("GET", base+"/displays/", nil)
+			if err == nil {
+				if resp, err := cl.Do(req); err == nil {
+					body, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+					resp.Body.Close()
+					var r struct {
+						Data []struct {
+							Name       string `json:"name"`
+							Brightness *int   `json:"brightness"`
+						} `json:"data"`
+					}
+					if json.Unmarshal(body, &r) == nil {
+						for _, d := range r.Data {
+							if d.Name == "hud" && d.Brightness != nil {
+								setOrigBright(clampInt(*d.Brightness, 0, 100))
+								lastOK = time.Now()
+								break
+							}
+						}
+					}
+				}
+			}
+		}
+		time.Sleep(1500 * time.Millisecond)
+	}
+}
+
+func resolveDisplaycontrol(cl *http.Client) string {
+	req, err := http.NewRequest("GET", "http://[::1]:80/?name=displaycontrol", nil)
+	if err != nil {
+		return ""
+	}
+	resp, err := cl.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 16*1024))
+	var r struct {
+		Data []struct {
+			Name string `json:"name"`
+			URI  string `json:"uri"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(body, &r) != nil {
+		return ""
+	}
+	for _, d := range r.Data {
+		if d.Name == "displaycontrol" && d.URI != "" {
+			return strings.TrimRight(d.URI, "/")
+		}
+	}
+	return ""
 }
 
 // loadPref 启动时读回开关/亮度偏好；文件缺失或损坏就用默认值，不报错。
@@ -968,21 +1070,24 @@ input[type=range]{width:100%;height:34px}
 <div class="card">
   <div class="row"><span>亮度</span><b id="lv">--</b></div>
   <input id="rg" type="range" min="0" max="255" step="1">
+  <button class="auto" onclick="followLevel()">跟随原车 HUD 亮度（车机屏可调）</button>
   <button class="auto" onclick="autoLevel()">回到自动（白天/夜间）</button>
 </div>
 <script>
-let S={enabled:false,level:-1,effective:128};
+let S={enabled:false,level:-1,effective:128,hud_original:-1};
 async function load(){try{let r=await fetch('/state');S=await r.json();render();}catch(e){}}
 function render(){
   document.getElementById('st').textContent=S.enabled?'已开启':'已关闭';
   let b=document.getElementById('btn');
   b.textContent=S.enabled?'关闭歌词':'开启歌词';
   b.className=S.enabled?'off':'on';
-  document.getElementById('lv').textContent=(S.level<0?'自动 ':'')+S.effective;
+  let pre=S.level===-2?'跟随原车 ('+(S.hud_original>=0?S.hud_original:'--')+') ':(S.level<0?'自动 ':'');
+  document.getElementById('lv').textContent=pre+S.effective;
   document.getElementById('rg').value=S.effective;
 }
 document.getElementById('btn').onclick=async()=>{await fetch('/toggle',{method:'POST'});load();};
 document.getElementById('rg').onchange=async(e)=>{await fetch('/level?level='+e.target.value,{method:'POST'});load();};
+async function followLevel(){await fetch('/level?level=follow',{method:'POST'});load();}
 async function autoLevel(){await fetch('/level?level=auto',{method:'POST'});load();}
 load();setInterval(load,1500);
 </script></body></html>`
@@ -1006,8 +1111,9 @@ func handle(w http.ResponseWriter, r *http.Request) {
 			eff := effectiveLevel()
 			b, _ := json.Marshal(struct {
 				*appState
-				Effective int `json:"effective"`
-			}{&state, int(eff)})
+				Effective   int `json:"effective"`
+				HUDOriginal int `json:"hud_original"`
+			}{&state, int(eff), getOrigBright()})
 			mu.Unlock()
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
 			w.Write(b)
@@ -1093,9 +1199,11 @@ func handle(w http.ResponseWriter, r *http.Request) {
 	case "/level":
 		lvl := -1
 		if d.Level != nil {
-			lvl = clampInt(*d.Level, -1, 255)
+			lvl = clampInt(*d.Level, -2, 255)
 		} else if q := r.URL.Query().Get("level"); q != "" {
-			if q == "auto" {
+			if q == "follow" {
+				lvl = -2
+			} else if q == "auto" {
 				lvl = -1
 			} else if n, err := strconv.Atoi(q); err == nil {
 				lvl = clampInt(n, 0, 255)
@@ -1211,6 +1319,7 @@ func main() {
 	}
 	go renderLoop()
 	go navLoop()
+	go origBrightLoop()
 	fmt.Printf("hud_daemon go :%d -> %s (glyph=%s)\n", httpPort, framePath, gp)
 	srv := &http.Server{Addr: fmt.Sprintf("0.0.0.0:%d", httpPort), Handler: http.HandlerFunc(handle)}
 	if err := srv.ListenAndServe(); err != nil {

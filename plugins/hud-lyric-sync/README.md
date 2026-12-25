@@ -1,13 +1,20 @@
-# HUD 歌词同步（hud-lyric-sync 0.1.9）
+# HUD 歌词同步（hud-lyric-sync 0.1.10）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：探针 build55（91,480B，md5 `558d66773f139090703d222d05bef4cb`）；daemon（sha256 `5b408569…06b7b`）；看守 v5；歌词主行 Y=440、红绿灯 X=560/Y=655/尺寸 46。
+> 核心件锁定：探针 build55（91,480B，md5 `558d66773f139090703d222d05bef4cb`）；daemon 0.1.10（sha256 `04a4b8c9…80334`）；看守 v5；歌词主行 Y=440、红绿灯 X=560/Y=655/尺寸 46。
 > 未上架 IDBOSS 商店，手动安装；须 root + SSH，**驻车 P 挡时操作**。
 
 把 CarLife 当前播放项（歌名/歌词行）和导航红绿灯倒计时投到原厂 AR-HUD 远场层，不落盘截图、不存歌词缓存。**不是逐字 LRC 歌词**，显示的是播放会话给的标题行。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/hud-lyric-sync-0.1.9.tar.gz`
+- 一键包：`packages/hud-lyric-sync-0.1.10.tar.gz`
+
+## 0.1.10 新增（车机屏调歌词亮度）
+
+- **跟随原车 HUD 亮度**：daemon 每 1.5 秒读车机原厂 `displaycontrol` 服务的 `hud` 显示对象亮度（0-100），按 `b×255/100` 映射到歌词亮度。用户在车机屏「车辆 → 内部 → 抬头显示 → 亮度」调原厂 HUD 亮度，歌词跟着变亮/变暗，无需手机。
+- **新接口/模式**：`POST /level?level=follow` 切到跟随原车（level=-2，落盘 `hud_pref.json`）；原 `level=auto`（白天/夜间自动）和 0-255 手动仍保留；`GET /state` 新增 `hud_original` 字段显示读到的原厂亮度。原厂接口读不到时自动回退白天/夜间，不影响歌词。
+- **实车验证**：`/state` 返回 `"level":-2,"effective":255,"hud_original":100`；歌词出词正常。原厂 HUD 亮度滑条变化联动需实车拨动滑条确认。
+- **包**：`packages/hud-lyric-sync-0.1.10.tar.gz`（仅 daemon 与源码/README 变化，其余与 0.1.9 相同）。
 
 ## 0.1.9 修复（重启后歌词不丢）
 
