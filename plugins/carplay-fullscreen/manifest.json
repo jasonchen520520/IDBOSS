@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "carplay-fullscreen",
-  "name": "CarPlay 全屏",
+  "name": "IDBOSS CarPlay 全屏",
   "version": "0.1.0",
   "supported_system_versions": [
     "3001"

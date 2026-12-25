@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "gaode-location-fix",
-  "name": "高德联网与定位修复",
+  "name": "IDBOSS 高德联网与定位修复",
   "version": "0.1.0",
   "supported_system_versions": [
     "2961",

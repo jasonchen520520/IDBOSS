@@ -6,19 +6,19 @@
 
 | 插件 | 版本 | 分类 | 验证状态 | 安装 | 操作流程 |
 |---|---|---|---|---|---|
-| [日夜自动模式](auto-day-night/README.md) | 0.2.6 | 系统 | ⚠️ 装过车未逐项验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [极智灯光联动](smartlight-agl/README.md) | 0.5.5 | 灯效 | ⚠️ 装过车未逐项验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [CarLife 白圆角描边去除](vw-id-carlife-white-border-fix/README.md) | 0.1.0 | 投屏 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [终端控制台](bench-console/README.md) | 1.0.3 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [CarLife 自动连接](carlife-autoconnect/README.md) | 0.1.2 | 投屏 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [方向盘按键增强](steering-key-enhance/README.md) | 1.0.1 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [OK 触摸重置里程](ok-trip-reset/README.md) | 0.1.0 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [电子声浪](nsport-studio/README.md) | 1.0.6 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [腾讯我的车定位弹窗修复](favw-tencent-mycar-fix/README.md) | 0.1.0 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [黑匣子](blackbox/README.md) | 1.0.1 | 诊断 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [高德联网与定位修复](gaode-location-fix/README.md) | 0.1.0 | 系统 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [CarPlay / CarLife 全屏 V2.2](carplay-carlife-fullscreen-v6/README.md) | 2.2 | 投屏 | ✅ 已实车验证 | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
-| [CarLife 全屏（元宝上游 0.1.2）](carlife-fullscreen/README.md) | 0.1.2 | 投屏 | ✅ 已实车验证 | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS 日夜自动模式](auto-day-night/README.md) | 0.2.6 | 系统 | ⚠️ 装过车未逐项验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS 极智灯光联动](smartlight-agl/README.md) | 0.5.5 | 灯效 | ⚠️ 装过车未逐项验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS CarLife 白圆角描边去除](vw-id-carlife-white-border-fix/README.md) | 0.1.0 | 投屏 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS 终端控制台](bench-console/README.md) | 1.0.3 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS CarLife 自动连接](carlife-autoconnect/README.md) | 0.1.2 | 投屏 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS 方向盘按键增强](steering-key-enhance/README.md) | 1.0.1 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS OK 触摸重置里程](ok-trip-reset/README.md) | 0.1.0 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS 电子声浪](nsport-studio/README.md) | 1.0.6 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS 腾讯我的车定位弹窗修复](favw-tencent-mycar-fix/README.md) | 0.1.0 | 操作 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS 黑匣子](blackbox/README.md) | 1.0.1 | 诊断 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS 高德联网与定位修复](gaode-location-fix/README.md) | 0.1.0 | 系统 | ❌ 未实车验证（用户确认上架） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS CarPlay / CarLife 全屏 V2.2](carplay-carlife-fullscreen-v6/README.md) | 2.2 | 投屏 | ✅ 已实车验证 | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
+| [IDBOSS CarLife 全屏（元宝上游 0.1.2）](carlife-fullscreen/README.md) | 0.1.2 | 投屏 | ✅ 已实车验证 | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
 | [IDBOSS 天气常驻卡片](weather-card-keepalive/README.md) | 1.0.0 | 系统 | ✅ 已实车验证（3001 / HCN1.1.153，重启后卡片自动出数据） | [index.json](../index.json) 在线安装 | [详细步骤](../docs/已上架插件操作流程.md) |
 
 > 两个全屏插件只能二选一启用，不能同时开。标「未实车验证 / 装过车未逐项验证」的 11 个是用户确认上架，装前先看各自 README 的坑和固件限制，固件不符的别装。
@@ -32,7 +32,7 @@
 
 ## 未上架验证档案（8 个，商店搜不到，不给车友装）
 
-- 未实车验证（8 个）：[全车侦察](recon/README.md)、[HUD 三件套](hud3/README.md)、[HUD 抬头显示](hud-frame/README.md)、[HUD 歌词条](hud-lyric/README.md)、[HUD 歌词·蓝牙](hud-lyric-bt/README.md)、[HUD 歌词·CarPlay](hud-lyric-cp/README.md)、[HUD 歌词·CarLife](hud-lyric-cl/README.md)、[灯光/车况 Web 控制台](vw-id-lamp-panel/README.md)
+- 未实车验证（8 个）：[IDBOSS 全车侦察](recon/README.md)、[IDBOSS HUD 三件套](hud3/README.md)、[IDBOSS HUD 抬头显示](hud-frame/README.md)、[IDBOSS HUD 歌词条](hud-lyric/README.md)、[IDBOSS HUD 歌词·蓝牙](hud-lyric-bt/README.md)、[IDBOSS HUD 歌词·CarPlay](hud-lyric-cp/README.md)、[IDBOSS HUD 歌词·CarLife](hud-lyric-cl/README.md)、[IDBOSS 灯光/车况 Web 控制台](vw-id-lamp-panel/README.md)
 
 这 8 个不在 `index.json`、不在底座 `catalog/plugins.tsv`，包在 `packages/unverified/` 只留档；每个的限制和坑见 [IDBOSS 上架规则与插件总表](../docs/插件能不能用总表.md) 及各自 README 顶部横幅。**HUD 注入底座只给这些未上架 HUD 验证用，当前上架插件不依赖，普通车友不用装。**
 

@@ -15,7 +15,7 @@
 | 内容 | 文档 | 包 |
 |---|---|---|
 | 本车 IDBOSS 底座（Web 控制台 8090/8091 + py311 运行时 + HUD 0.1.9 插件登记 + 8100 亮度面板） | [IDBOSS底座与HUD歌词插件接入-0.1.9.md](docs/IDBOSS底座与HUD歌词插件接入-0.1.9.md) | [idboss-deploy-3001.tar.gz](packages/idboss-deploy-3001.tar.gz) |
-| IDBOSS HUD 歌词同步 0.1.9 的 IDBOSS 插件登记包 | [plugins/hud-lyric-sync/idboss/README.md](plugins/hud-lyric-sync/idboss/README.md) | [hud-lyric-sync-0.1.9-idboss.tar.gz](packages/hud-lyric-sync-0.1.9-idboss.tar.gz) |
+| IDBOSS HUD 歌词同步 0.1.9 的 IDBOSS 插件登记包 | [IDBOSS plugins/hud-lyric-sync/idboss/README.md](plugins/hud-lyric-sync/idboss/README.md) | [hud-lyric-sync-0.1.9-idboss.tar.gz](packages/hud-lyric-sync-0.1.9-idboss.tar.gz) |
 
 - IDBOSS 是 Web 控制台，不是车机桌面图标；手机/电脑连车机热点后开 `http://<车机IP>:8091` 看插件，`http://<车机IP>:8100/panel` 调歌词亮度/开关。
 - 车机原厂语音不能加自定义亮度指令；最稳是手机浏览器面板「添加到主屏幕」。手机语音快捷方式打开 `/level?level=160` 仅作可选、未实车验证。
@@ -29,7 +29,7 @@
 
 | 内容 | 方案 + 步骤 + 避坑 | 插件包 |
 |---|---|---|
-| IDBOSS HUD 歌词同步 0.1.10（最新：新增车机屏原厂 HUD 亮度联动歌词亮度；含 0.1.9 重启自愈） | [plugins/hud-lyric-sync/README.md](plugins/hud-lyric-sync/README.md) | [hud-lyric-sync-0.1.10.tar.gz](packages/hud-lyric-sync-0.1.10.tar.gz) |
+| IDBOSS HUD 歌词同步 0.1.10（最新：新增车机屏原厂 HUD 亮度联动歌词亮度；含 0.1.9 重启自愈） | [IDBOSS plugins/hud-lyric-sync/README.md](plugins/hud-lyric-sync/README.md) | [hud-lyric-sync-0.1.10.tar.gz](packages/hud-lyric-sync-0.1.10.tar.gz) |
 | IDBOSS HUD 歌词同步 0.1.9（CarLife 当前播放项投到 AR-HUD，不落盘截图；含重启后播放中 AR 自愈与从零到上完整手册） | [docs/HUD歌词同步-方案步骤与避坑.md](docs/HUD歌词同步-方案步骤与避坑.md) | [hud-lyric-sync-0.1.9.tar.gz](packages/hud-lyric-sync-0.1.9.tar.gz) |
 | IDBOSS HUD 红绿灯倒计时（截 CarLife 投屏画面 OCR，圆环+粗体数字） | [docs/HUD红绿灯倒计时-方案步骤与避坑.md](docs/HUD红绿灯倒计时-方案步骤与避坑.md) | [hud-traffic-light-hud-0.1.0.tar.gz](packages/hud-traffic-light-hud-0.1.0.tar.gz) |
 | HUD 叠加层排查复盘（本轮踩坑、已判死限制、未闭环项） | [docs/HUD歌词叠加-排查复盘与未决项.md](docs/HUD歌词叠加-排查复盘与未决项.md) | — |
@@ -90,7 +90,7 @@ U 盘放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 
 **这里给一套车友收紧出来的 3001 联网补丁，但不是我们实车验证的，风险自担。**
 
-内容是「网关补丁 + 应用联网白名单管理器」单文件夹精简版，含一键安装、状态查询、换 DNS、一键回滚。用法与回退见 [plugins/vw-http-3001-net-suite](plugins/vw-http-3001-net-suite/README.md)，包在 [`packages/vw-http-3001-net-suite.tar.gz`](packages/vw-http-3001-net-suite.tar.gz)。
+内容是「网关补丁 + 应用联网白名单管理器」单文件夹精简版，含一键安装、状态查询、换 DNS、一键回滚。用法与回退见 [IDBOSS plugins/vw-http-3001-net-suite](plugins/vw-http-3001-net-suite/README.md)，包在 [`packages/vw-http-3001-net-suite.tar.gz`](packages/vw-http-3001-net-suite.tar.gz)。
 
 **上车前必须知道的四件事：**
 1. 它**直接改联网栈**（网关二进制 + 白名单拦截层），改错会把自己锁在外面、连不上网也连不进 SSH；
@@ -158,19 +158,19 @@ U 盘放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 
 | 插件 | 版本 | 验证状态 | 干什么 | 操作流程 |
 |---|---|---|---|---|
-| [日夜自动模式](plugins/auto-day-night/README.md) | 0.2.6 | ⚠️ 装过车未逐项验证（用户确认上架） | 跟随原厂日夜信号自动切主题，0.5 秒渐变、3 分钟冷却。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [极智灯光联动](plugins/smartlight-agl/README.md) | 0.5.5 | ⚠️ 装过车未逐项验证（用户确认上架） | 导航转弯时 ID.Light 灯带按车速提前提醒方向。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [CarLife 白圆角描边去除](plugins/vw-id-carlife-white-border-fix/README.md) | 0.1.0 | ❌ 未实车验证（用户确认上架） | 去掉 CarLife 投屏外圈白色圆角描边。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [终端控制台](plugins/bench-console/README.md) | 1.0.3 | ❌ 未实车验证（用户确认上架） | 应用网格加终端入口，USB 键盘在车机屏敲 shell 命令。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [CarLife 自动连接](plugins/carlife-autoconnect/README.md) | 0.1.2 | ❌ 未实车验证（用户确认上架） | 手机发起无线 CarLife 后车机自动请求连接，不用手点。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [方向盘按键增强](plugins/steering-key-enhance/README.md) | 1.0.1 | ❌ 未实车验证（用户确认上架） | 语音键接听/挂断来电，OK 键控制 CarLife 播放暂停。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [OK 触摸重置里程](plugins/ok-trip-reset/README.md) | 0.1.0 | ❌ 未实车验证（用户确认上架） | P 挡轻触 OK 约 2 秒抬手，清零自启动起或累计里程。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [电子声浪](plugins/nsport-studio/README.md) | 1.0.6 | ❌ 未实车验证（用户确认上架） | 电子声浪：音色/驾驶风格/音量/时长可调，虚拟转速挡位显示。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [腾讯我的车定位弹窗修复](plugins/favw-tencent-mycar-fix/README.md) | 0.1.0 | ❌ 未实车验证（用户确认上架） | 修微信发地点到车机后不弹窗、不提示。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [黑匣子](plugins/blackbox/README.md) | 1.0.1 | ❌ 未实车验证（用户确认上架） | 每 5 分钟记录车机状态，查入口消失与冷启动异常。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [高德联网与定位修复](plugins/gaode-location-fix/README.md) | 0.1.0 | ❌ 未实车验证（用户确认上架） | 诊断高德联网/定位，按配置低风险修复校时、GPS 权限和 DNS。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [CarPlay / CarLife 全屏 V2.2](plugins/carplay-carlife-fullscreen-v6/README.md) | 2.2 | ✅ 已实车验证 | 投屏铺满全屏，隐藏侧栏，宽度自适应不再抖动变形。 | [详细步骤](docs/已上架插件操作流程.md) |
-| [CarLife 全屏（元宝上游 0.1.2）](plugins/carlife-fullscreen/README.md) | 0.1.2 | ✅ 已实车验证 | 只用 CarLife 时可用的上游全屏旧版；新装优先选 V2.2 全屏。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS 日夜自动模式](plugins/auto-day-night/README.md) | 0.2.6 | ⚠️ 装过车未逐项验证（用户确认上架） | 跟随原厂日夜信号自动切主题，0.5 秒渐变、3 分钟冷却。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS 极智灯光联动](plugins/smartlight-agl/README.md) | 0.5.5 | ⚠️ 装过车未逐项验证（用户确认上架） | 导航转弯时 ID.Light 灯带按车速提前提醒方向。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS CarLife 白圆角描边去除](plugins/vw-id-carlife-white-border-fix/README.md) | 0.1.0 | ❌ 未实车验证（用户确认上架） | 去掉 CarLife 投屏外圈白色圆角描边。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS 终端控制台](plugins/bench-console/README.md) | 1.0.3 | ❌ 未实车验证（用户确认上架） | 应用网格加终端入口，USB 键盘在车机屏敲 shell 命令。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS CarLife 自动连接](plugins/carlife-autoconnect/README.md) | 0.1.2 | ❌ 未实车验证（用户确认上架） | 手机发起无线 CarLife 后车机自动请求连接，不用手点。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS 方向盘按键增强](plugins/steering-key-enhance/README.md) | 1.0.1 | ❌ 未实车验证（用户确认上架） | 语音键接听/挂断来电，OK 键控制 CarLife 播放暂停。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS OK 触摸重置里程](plugins/ok-trip-reset/README.md) | 0.1.0 | ❌ 未实车验证（用户确认上架） | P 挡轻触 OK 约 2 秒抬手，清零自启动起或累计里程。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS 电子声浪](plugins/nsport-studio/README.md) | 1.0.6 | ❌ 未实车验证（用户确认上架） | 电子声浪：音色/驾驶风格/音量/时长可调，虚拟转速挡位显示。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS 腾讯我的车定位弹窗修复](plugins/favw-tencent-mycar-fix/README.md) | 0.1.0 | ❌ 未实车验证（用户确认上架） | 修微信发地点到车机后不弹窗、不提示。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS 黑匣子](plugins/blackbox/README.md) | 1.0.1 | ❌ 未实车验证（用户确认上架） | 每 5 分钟记录车机状态，查入口消失与冷启动异常。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS 高德联网与定位修复](plugins/gaode-location-fix/README.md) | 0.1.0 | ❌ 未实车验证（用户确认上架） | 诊断高德联网/定位，按配置低风险修复校时、GPS 权限和 DNS。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS CarPlay / CarLife 全屏 V2.2](plugins/carplay-carlife-fullscreen-v6/README.md) | 2.2 | ✅ 已实车验证 | 投屏铺满全屏，隐藏侧栏，宽度自适应不再抖动变形。 | [详细步骤](docs/已上架插件操作流程.md) |
+| [IDBOSS CarLife 全屏（元宝上游 0.1.2）](plugins/carlife-fullscreen/README.md) | 0.1.2 | ✅ 已实车验证 | 只用 CarLife 时可用的上游全屏旧版；新装优先选 V2.2 全屏。 | [详细步骤](docs/已上架插件操作流程.md) |
 
 底座包是 [`packages/IDBOSS-1.1.zip`](packages/IDBOSS-1.1.zip)；上架插件包在 [`packages/`](packages/README.md)。
 

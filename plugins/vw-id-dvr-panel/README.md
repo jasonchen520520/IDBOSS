@@ -1,4 +1,4 @@
-# vw-id-dvr-panel（行车记录仪面板）
+# IDBOSS vw-id-dvr-panel（行车记录仪面板）
 
 ## 这个插件干什么用
 

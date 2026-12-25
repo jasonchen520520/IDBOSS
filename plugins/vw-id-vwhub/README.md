@@ -1,4 +1,4 @@
-# vw-id-vwhub（VW HUB 插件框架 + 原生车机页面）
+# IDBOSS vw-id-vwhub（VW HUB 插件框架 + 原生车机页面）
 
 ## 这个插件干什么用
 

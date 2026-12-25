@@ -1,4 +1,4 @@
-# vw-id-carlife-white-border-fix（CarLife 白圆角描边去除）
+# IDBOSS vw-id-carlife-white-border-fix（CarLife 白圆角描边去除）
 
 
 ## 这个插件干什么用

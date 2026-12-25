@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "blackbox",
-  "name": "黑匣子",
+  "name": "IDBOSS 黑匣子",
   "author": {
     "name": "IDBOSS"
   },

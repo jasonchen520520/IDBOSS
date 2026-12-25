@@ -54,7 +54,7 @@ HUD 注入底座 [`hud-inject-1.0.tar.gz`](hud-inject-1.0.tar.gz) 也只供未�
 | [hud-lyric-sync-0.1.8.tar.gz](hud-lyric-sync-0.1.8.tar.gz) | IDBOSS HUD 歌词同步 0.1.8（历史包） | 修复开机钩子不执行；仅留档。 |
 | [hud-lyric-sync-0.1.6.tar.gz](hud-lyric-sync-0.1.6.tar.gz) | IDBOSS HUD 歌词同步 0.1.6（历史包） | 首次补齐版，仅留档；新装用 0.1.7。 |
 | [hud-traffic-light-hud-0.1.0.tar.gz](hud-traffic-light-hud-0.1.0.tar.gz) | IDBOSS HUD 红绿灯倒计时（手动进阶包） | **未上架、不进商店、实验性**。依赖上面的歌词底座；真实 CarLife 导航红绿灯抓取未实车验证，先按 [HUD红绿灯倒计时-方案步骤与避坑](../docs/HUD红绿灯倒计时-方案步骤与避坑.md) 自测。 |
-| [vw-http-3001-net-suite.tar.gz](vw-http-3001-net-suite.tar.gz) | 3001 联网补丁 + 应用白名单管理 APK | **未实车验证、不是插件包**，无 manifest，不能由商店安装。按 [说明](../plugins/vw-http-3001-net-suite/README.md) 手动部署，改错会断网，风险高。 |
+| [vw-http-3001-net-suite.tar.gz](vw-http-3001-net-suite.tar.gz) | 3001 联网补丁 + 应用白名单管理 APK | **未实车验证、不是插件包**，无 manifest，不能由商店安装。按 [IDBOSS 说明](../plugins/vw-http-3001-net-suite/README.md) 手动部署，改错会断网，风险高。 |
 | [carplay-carlife-fullscreen-2.2.tar.gz](carplay-carlife-fullscreen-2.2.tar.gz) | V2.2 全屏手动旧版 | 只保留给 `/vw/carplay-fs` 手动部署对照；车友请用上架包 `carplay-carlife-fullscreen-v6-2.2.tar.gz`。 |
 | [carplay-fullscreen-0.1.0.tar.gz](carplay-fullscreen-0.1.0.tar.gz) | 旧 CarPlay 全屏 | 已被 V2.2 接替，不推荐安装。 |
 

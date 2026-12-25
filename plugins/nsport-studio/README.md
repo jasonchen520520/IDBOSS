@@ -1,4 +1,4 @@
-# N-SPORT STUDIO 电子声浪 nsport-studio
+# IDBOSS N-SPORT STUDIO 电子声浪 nsport-studio
 
 
 ## 状态：❌ 未实车验证（3001 音频未验）

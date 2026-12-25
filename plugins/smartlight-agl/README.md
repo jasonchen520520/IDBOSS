@@ -1,4 +1,4 @@
-# SmartLight 灯光精灵 smartlight-agl
+# IDBOSS SmartLight 灯光精灵 smartlight-agl
 
 
 ## 状态：⚠️ 已装上车，功能未逐项验证

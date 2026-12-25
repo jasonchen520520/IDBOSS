@@ -1,4 +1,4 @@
-# CarLife 全屏 v0.1.3-opt（性能修正版）
+# IDBOSS CarLife 全屏 v0.1.3-opt（性能修正版）
 
 ## 状态：❌ 未实车验证
 

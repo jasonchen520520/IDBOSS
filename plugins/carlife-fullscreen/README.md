@@ -1,4 +1,4 @@
-# CarLife 全屏（元宝上游 0.1.2）
+# IDBOSS CarLife 全屏（元宝上游 0.1.2）
 
 > **状态：✅ ID.4 CROZZ / 固件 3001 已实车验证 attach 成功，已上架 IDBOSS 商店。**
 > 只做 CarLife 投屏铺满，不管 CarPlay。只上架 2 个插件，这是其中之一；另一个是 CarPlay / CarLife 全屏 V2.2，两者只能二选一，不要同时启用。

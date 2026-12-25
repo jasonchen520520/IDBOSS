@@ -1,13 +1,28 @@
-# IDBOSS HUD 歌词同步（hud-lyric-sync 0.1.10）
+# IDBOSS HUD 歌词同步（hud-lyric-sync 0.1.11）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：探针 build55（91,480B，md5 `558d66773f139090703d222d05bef4cb`）；daemon 0.1.10（sha256 `04a4b8c9…80334`）；看守 v5；歌词主行 Y=440、红绿灯 X=560/Y=655/尺寸 46。
+> 核心件锁定：`libar_hud.so` build64（99,152B，sha256 `8f53b352…6b5c2`）；daemon 0.1.11 build64（7,536,792B，sha256 `ce9605a2…27100`）；看守 v5；歌词主行 Y=440、红绿灯 X=900/Y=620/尺寸 70（实心绿牌）。
 > 未上架 IDBOSS 商店，手动安装；须 root + SSH，**驻车 P 挡时操作**。
 
 把 CarLife 当前播放项（歌名/歌词行）和导航红绿灯倒计时投到原厂 AR-HUD 远场层，不落盘截图、不存歌词缓存。**不是逐字 LRC 歌词**，显示的是播放会话给的标题行。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/hud-lyric-sync-0.1.10.tar.gz`
+- 一键包：`packages/hud-lyric-sync-0.1.11.tar.gz`
+
+## 0.1.11 修复（徽标放到数表右侧被横贯黑带切断）
+
+- **现象**：红绿灯徽标挪到数表（`0 km/h`）同一行右侧后，玻璃上总有一条横着的黑带把 18 切成两半；徽标越靠近数表越明显，换个 y 也躲不开。
+- **根因（三处，都在我们自己的代码里，跟屏幕/硬件无关）**：
+  1. **主因：`libar_hud.so` 每帧擦整块并集 bbox。** overlay 模式下每次绘制前先 `clear_box(上一帧整块外框, a=0)`；`clear_box` 是 `glScissor + glClear`，**不做 alpha 混合**，a=0 也把 RGB 写成 0。这块外框从歌词行（Y≈400）一直罩到数表行（Y≈690），正好横跨徽标所在的那条带，擦完只重画字和绿牌，框里没被重画的像素就露成黑的 —— 看起来就是黑带切 18。
+  2. **启动黑块**：daemon 每次启动先连发 24 帧 `{x:100,y:150,w:940,h:340,a:0}`，同一个 `glClear` 路径，等于在屏幕中间盖一块 940×340 的黑板。
+  3. **band 裁切**：`/dev/shm/hud_band`（或 `HUD_BAND` 环境变量）一旦有值，`draw_rects()` 会把 band 区间内的矩形**整段裁掉**，非 overlay 模式还会把 band 外整屏刷黑 —— 正好横切。
+- **修复**：
+  - `ar_hud.c` 改成**逐条擦除**：只擦「上一帧有、这一帧没有了」的那几条矩形，并集 bbox 擦除彻底删掉；布局不变时一条都不擦。新增 `HUD_NOERASE=1` 可整关擦除。
+  - `band_refresh()` 默认直接返回 inactive，`HUD_NOBAND=1` 为默认值；要复现老行为才显式 `HUD_NOBAND=0`。
+  - daemon `HUD_START_CLEAR` 默认改 0；整宽歌词清屏带 `HUD_NO_CLEARBAND` 默认改 1（不再画 1120 宽的 a=0 带）。
+  - 红绿灯徽标仍为实心绿牌 chip（`HUD_LIGHT_STYLE=chip`），数字深色压在牌上，不会被自家的内填充看成"被切开"。
+- **验收要点**：`grep HUD_BUILD /tmp/hud_ar.log` 应为 `HUD_BUILD 64`；`ls /dev/shm | grep hud_band` 应为空；玻璃上 18 完整、四周无横黑带、无彩色碎条。
+- **包**：`packages/hud-lyric-sync-0.1.11.tar.gz`（daemon、`libar_hud.so`、`start_hud.sh`、`src/`、`idboss/manifest.json` 有变化，安装脚本与看守不变）。
 
 ## 0.1.10 新增（车机屏调歌词亮度）
 

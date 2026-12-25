@@ -1,4 +1,4 @@
-# 日夜自动模式 auto-day-night
+# IDBOSS 日夜自动模式 auto-day-night
 
 
 ## 状态：⚠️ 已装上车，功能未逐项验证

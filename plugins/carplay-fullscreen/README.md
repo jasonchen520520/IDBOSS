@@ -1,4 +1,4 @@
-# CarPlay 全屏 — 已被 v6 接替
+# IDBOSS CarPlay 全屏 — 已被 v6 接替
 
 本条目（0.1.0，元宝/YCY 结构壳，CarPlay 部分未实车验证）已由
 **[`plugins/carplay-carlife-fullscreen-v6`](../carplay-carlife-fullscreen-v6/README.md)** 接替。

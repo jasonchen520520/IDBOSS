@@ -1,4 +1,4 @@
-# OK 触摸重置里程 ok-trip-reset
+# IDBOSS OK 触摸重置里程 ok-trip-reset
 
 
 ## 状态：❌ 未实车验证

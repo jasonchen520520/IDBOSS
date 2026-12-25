@@ -1,4 +1,4 @@
-# 控制台 bench-console
+# IDBOSS 控制台 bench-console
 
 
 ## 状态：❌ 未实车验证

@@ -1,4 +1,4 @@
-# CarPlay / CarLife 全屏 V2.2（ID.4 CROZZ · 3001 · HCN1.1.153）
+# IDBOSS CarPlay / CarLife 全屏 V2.2（ID.4 CROZZ · 3001 · HCN1.1.153）
 
 > **状态：✅ 已实车验证，已上架 IDBOSS 商店。**
 > 适用：ID.4 CROZZ / 固件 3001 / HMI skin `HCN1.1.153` / 屏幕 1560×700。其他车型、固件不要装。

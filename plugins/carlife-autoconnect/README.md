@@ -1,4 +1,4 @@
-# CarLife 自动连接 carlife-autoconnect
+# IDBOSS CarLife 自动连接 carlife-autoconnect
 
 
 ## 状态：❌ 未实车验证
