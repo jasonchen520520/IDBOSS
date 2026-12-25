@@ -7,7 +7,8 @@ cd "$(dirname "$0")"
 # 交叉工具链 glibc 2.35 已把 libdl 并入 libc，直接 -ldl 会把 dlsym 记到 libc.so.6，
 # 车上报 "symbol dlsym version GLIBC_2.17 not defined in file libc.so.6"。
 # 链本地 sysroot 里 2.31 真实 libdl.so.2，使 NEEDED 落到 libdl.so.2。
-# daemon 固定用车机验证过的 v81（包内 hud_daemon，sha decdc754…7005），不在此重编。
+# daemon 本机可另编译：GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o ../hud_daemon .
+# 包内 hud_daemon 为实车验证版（sha256 5b408569…06b7b），装包直接用包内二进制。
 
 SYSROOT=./sysroot/aarch64-linux-gnu
 

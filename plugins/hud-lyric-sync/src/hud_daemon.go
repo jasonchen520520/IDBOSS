@@ -424,11 +424,9 @@ func compose() []rect {
 	ls := append([]lightState(nil), live...)
 	mu.Unlock()
 
-	// 中间带布局：红绿灯胶囊在左，歌词在右；没红绿灯时歌词单独居中铺满。
+	// 歌词位置固定：不再因红绿灯出现/消失而在 560/634 之间横向跳。
+	// 红绿灯在 Y=655 独立一行，与 Y=440 的歌词不重叠；light_capture 偶发误判也不影响歌词位置。
 	cx, fitW := 560, 1040
-	if len(ls) > 0 {
-		cx, fitW = 634, 760
-	}
 	var out []rect
 	// 每帧先把整条歌词带透明清一遍：换句时清掉旧字残影，避免两行字叠在一起闪。
 	if ly != nil && ly.Text != "" {
