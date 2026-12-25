@@ -73,7 +73,7 @@ done
 # 期望看到：fileman 运行、store 运行、hud-lyric-sync 运行
 ```
 
-- 电脑浏览器：`http://10.173.189.1:8091/` 能打开插件页，能看到「HUD 歌词同步（ID.4 3001）0.1.9」。
+- 电脑浏览器：`http://10.173.189.1:8091/` 能打开插件页，能看到「IDBOSS HUD 歌词同步（ID.4 3001）0.1.9」。
 - 手机连车机热点：`http://10.173.189.1:8100/panel` 能打开亮度面板。
 - 开机自启：`/lge/app_rw/wlan/boot-root.sh` 里同时保留 `IDBOSS-GUARD`、`IDBOSS-CFS`、`IDBOSS-HUD`、`IDBOSS-CORE` 钩子；`IDBOSS-CORE` 调 `/data/idboss/start-idboss.sh`。
 

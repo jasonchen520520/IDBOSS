@@ -1,4 +1,4 @@
-# HUD 红绿灯倒计时（hud-traffic-light-hud 0.1.0）
+# IDBOSS HUD 红绿灯倒计时（hud-traffic-light-hud 0.1.0）
 
 > 状态：**实验性**。HUD 圆形徽标/API/合成图 OCR 已验证；**真实 CarLife 导航红绿灯连续抓取未实车验证**（2026-12-23 本车未开导航，检测返回 `none`）。
 > 依赖 [`hud-lyric-sync`](../hud-lyric-sync/README.md) 底座，必须先装底座。未上架 IDBOSS 商店，手动安装。

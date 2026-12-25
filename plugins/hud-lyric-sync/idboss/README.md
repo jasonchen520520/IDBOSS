@@ -1,4 +1,4 @@
-# HUD 歌词同步（IDBOSS 插件入口）0.1.9
+# IDBOSS HUD 歌词同步（IDBOSS 插件入口）0.1.9
 
 - 插件 ID：`hud-lyric-sync`
 - 依赖：先安装 `hud-lyric-sync-0.1.9.tar.gz` 本体到 `/data/local/hud/`。

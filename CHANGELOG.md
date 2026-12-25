@@ -1,3 +1,8 @@
+## 2026-12-26 — 插件显示名统一加 IDBOSS 前缀
+
+- 今晚发布的 HUD 歌词同步/红绿灯等插件及包内 README、manifest 显示名统一改为 `IDBOSS HUD ...`；`hud-lyric-sync-0.1.9-idboss.tar.gz` 已重打包更新校验值。
+- 规则固定：以后每发布一个插件，显示名必须以 `IDBOSS ` 开头。
+
 ## 2026-12-25 — HUD 歌词同步 0.1.10：歌词亮度跟随原车 HUD 亮度（车机屏直接调）
 
 - **改动**：daemon 每 1.5 秒读原厂 `displaycontrol` 服务的 `hud` 显示对象亮度（0-100），映射到歌词亮度 0-255；新增 `POST /level?level=follow`（level=-2）和 `/state.hud_original`。用户在车机屏「车辆 → 内部 → 抬头显示 → 亮度」调原厂 HUD 亮度，歌词跟着变；原厂接口读不到时回退白天/夜间自动，不影响出词。

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "hud-lyric-sync",
-  "name": "HUD 歌词同步（ID.4 3001）",
+  "name": "IDBOSS HUD 歌词同步（ID.4 3001）",
   "version": "0.1.9",
   "cat": "显示",
   "type": "daemon",

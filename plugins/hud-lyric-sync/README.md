@@ -1,4 +1,4 @@
-# HUD 歌词同步（hud-lyric-sync 0.1.10）
+# IDBOSS HUD 歌词同步（hud-lyric-sync 0.1.10）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
 > 核心件锁定：探针 build55（91,480B，md5 `558d66773f139090703d222d05bef4cb`）；daemon 0.1.10（sha256 `04a4b8c9…80334`）；看守 v5；歌词主行 Y=440、红绿灯 X=560/Y=655/尺寸 46。

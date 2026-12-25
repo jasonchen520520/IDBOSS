@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "hud-lyric",
-  "name": "HUD 歌词条",
+  "name": "IDBOSS HUD 歌词条",
   "version": "0.2.0",
   "enabled": false,
   "autostart": false,
