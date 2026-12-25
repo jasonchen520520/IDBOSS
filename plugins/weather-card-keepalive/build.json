@@ -1,0 +1,58 @@
+{
+  "id": "weather-card-keepalive",
+  "name": "IDBOSS 天气常驻卡片",
+  "version": "1.0.0",
+  "supported_system_versions": [
+    "2961",
+    "2978",
+    "2995",
+    "3001"
+  ],
+  "verified_on": [
+    "3001 / HCN1.1.153 / ID.4 CROZZ"
+  ],
+  "compatibility": "shell-only（PSA/ICAS3 车机，不注入 Java、不改只读分区）",
+  "runtime_deps": [
+    "sh",
+    "curl",
+    "flock",
+    "iw",
+    "ip",
+    "nslookup",
+    "sed",
+    "awk",
+    "grep"
+  ],
+  "payload": {
+    "entrypoint": "weather_kick.sh",
+    "install_script": "install.sh",
+    "cleanup": "cleanup.sh",
+    "autostart_hook": "/lge/app_rw/wlan/boot-root.sh（exit 0 前插入 # >>> IDBOSS-WEATHER >>>）",
+    "state_dir": "/data/local/weather"
+  },
+  "interfaces": {
+    "androidcontrol": "http://[::1]:49703/androidcontrol/（appEntryPoints / appEntryTransactions / weatherTileInfos / informations）",
+    "displayintentcenter": "http://[::1]:49704/displayintentcenter/（entryPoints / displayIntents）",
+    "backend_probe": "https://hu-mod4.mosc.faw-vw.com"
+  },
+  "behavior": {
+    "watch_interval_sec": 20,
+    "wait_open_sec": 6,
+    "backoff_sec": [
+      30,
+      60,
+      120,
+      300,
+      600
+    ],
+    "restart_on_crash_sec": 10
+  },
+  "sources": {
+    "weather_kick.sh": "c277263733eada4296265c092817bbe3b3867648357db4b91f25dd170be4cd2d",
+    "install.sh": "e56ee13ef868af54b88c12cd3f86ff192a820beaf70f93a571aaa6c60be02e1c",
+    "cleanup.sh": "534eb1fbef5a6eabd21f5a4734044fde0b04b76190a7500739fb4fd6be43e5fd",
+    "manifest.json": "8179e85eabe7b31fbe52b3269e09aed8ba7119cd763d69889a773ffeb58bd0d7",
+    "README.md": "a0ef5f77b3d26336b6b33223d9c4b8572d63e6e76cf7757344a01d910028be56"
+  },
+  "notes": "纯 shell，不碰固件与原厂进程。只解决“开机首刷失败后再不重试 + 车机没默认路由/DNS 坏”导致的天气卡不出数；入口 UUID 运行时动态查。"
+}

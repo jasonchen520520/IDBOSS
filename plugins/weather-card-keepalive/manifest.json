@@ -1,17 +1,32 @@
 {
   "schema_version": 2,
   "id": "weather-card-keepalive",
-  "name": "天气卡片常驻",
+  "name": "IDBOSS 天气常驻卡片",
   "version": "1.0.0",
-  "supported_system_versions": ["2961", "2978", "2995", "3001"],
+  "supported_system_versions": [
+    "2961",
+    "2978",
+    "2995",
+    "3001"
+  ],
   "type": "script",
   "enabled": true,
   "autostart": true,
   "entrypoint": "weather_kick.sh",
   "install_script": "install.sh",
   "cleanup_entrypoint": "cleanup.sh",
-  "ready": { "type": "file", "file": "/data/local/weather/weather_kick.log", "stable_sec": 2 },
-  "restart": { "policy": "always", "max_retries": 0, "backoff_sec": [10] },
+  "ready": {
+    "type": "file",
+    "file": "/data/local/weather/weather_kick.log",
+    "stable_sec": 2
+  },
+  "restart": {
+    "policy": "always",
+    "max_retries": 0,
+    "backoff_sec": [
+      10
+    ]
+  },
   "start_timeout_sec": 30,
   "stop_timeout_sec": 15,
   "priority": 40,

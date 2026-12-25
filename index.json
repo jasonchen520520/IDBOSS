@@ -2,7 +2,7 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS",
-    "updated": "2026-12-22T22:30:00+08:00",
+    "updated": "2026-12-26T01:45:00+08:00",
     "token_required": false,
     "note": "IDBoss 公开市场清单：status=verified 为实车逐项验证通过；status=listed 为用户确认上架（验证状态见 verify 字段和插件 README/风险说明，固件不符的别装）。未上架的其余 8 个不在清单内。"
   },
@@ -358,6 +358,32 @@
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS/blob/main/plugins/carlife-fullscreen/README.md"
+    },
+    {
+      "id": "weather-card-keepalive",
+      "name": "IDBOSS 天气常驻卡片",
+      "cat": "系统",
+      "version": "1.0.0",
+      "type": "script",
+      "min_fw": "3001",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS/main/packages/weather-card-keepalive-1.0.0.tar.gz",
+      "sha256": "dd8708d5b4e95331234269ff6c4fbdc94c66358e6c8019df00e19db29b1a113c",
+      "size": 9233,
+      "desc": "上车不用手点，桌面天气卡自己出温度：开机先修车机网络（默认路由/DNS），再自动拉起天气 App 补数后回桌面。",
+      "function": "解决 ID.4 原厂缺陷：天气 App 开机首刷撞上网络未就绪即失败且不再重试，桌面卡片一直「天气应用程序不可用」，只有人点开 App 才有数据；同车还实测出「连着热点却没有默认路由、DNS 超时」。插件开机自愈网络，卡片无数据时自动「拉天气 → 等 6 秒 → 回桌面」，入口 UUID 运行时动态查，看守崩了 10 秒内重起。",
+      "guide": [
+        "准备：ID.4 CROZZ / 固件 3001 / HCN1.1.153 / 屏 1560×700，先装 IDBoss 底座并验收 SSH(22)+商店(8091)",
+        "车机浏览器 http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS 天气常驻卡片」→「在线安装」",
+        "回「插件」页「启用」（保持自启开启）；首次装完整车下电上电一次（禁止 systemctl restart vw-hmi）",
+        "验收：整车下电上电后不要手点天气，等 30~90 秒看桌面天气卡是否自己出温度（实车结果：南沙区 10°C）",
+        "SSH 复验：/bin/sh /data/local/weather/weather_kick.sh check 看四行（route / dns / net / tile）；日志 tail -f /data/local/weather/weather_kick.log",
+        "停用/卸载：商店「停用」→「卸载」；卸载会摘掉 boot-root.sh 里的开机钩子并还原 DNS 备份，之后回到原厂（需手点天气才出数）"
+      ],
+      "risk": "仅 ID.4 / 3001 / HCN1.1.153 实车验证，其他车型固件勿装。补数时天气界面会闪约 6 秒；仅在原 DNS 解析失败时改 /etc/resolv.conf（已备份，可还原）。不改固件、不杀原厂进程。禁止 systemctl stop/restart vw-hmi（会触发整车重启）。保留 SSH 退路。",
+      "status": "verified",
+      "download_count": 0,
+      "install_count": 0,
+      "homepage": "https://github.com/jasonchen520520/IDBOSS/blob/main/plugins/weather-card-keepalive/README.md"
     }
   ]
 }
