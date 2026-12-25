@@ -1,4 +1,4 @@
-# HUD 歌词同步（hud-lyric-sync 0.1.7）
+# HUD 歌词同步（hud-lyric-sync 0.1.8）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
 > 核心件锁定：探针 build55（91,480B，md5 `558d66773f139090703d222d05bef4cb`）；daemon（sha256 `5b408569…06b7b`）；看守 v4；歌词主行 Y=440、红绿灯 X=560/Y=655/尺寸 46。
@@ -7,9 +7,9 @@
 把 CarLife 当前播放项（歌名/歌词行）和导航红绿灯倒计时投到原厂 AR-HUD 远场层，不落盘截图、不存歌词缓存。**不是逐字 LRC 歌词**，显示的是播放会话给的标题行。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/hud-lyric-sync-0.1.7.tar.gz`
+- 一键包：`packages/hud-lyric-sync-0.1.8.tar.gz`
 
-## 0.1.7 修复
+## 0.1.8 修复
 
 - **歌词不再左右跳**：去掉红绿灯状态切换时把歌词中心从 560 挪到 634 的逻辑；歌词恒定居中在 X=560、宽 1040，红绿灯在 Y=655 下方独立显示。daemon sha256 `5b408569e00b…06b7b`（md5 `984ba1e48d074dac7c19c5999244b2e5`）。
 - 相对 0.1.6 其余内容不变（0.1.6 补齐项如下）。
@@ -25,7 +25,7 @@
 
 ```sh
 mkdir -p /tmp/hud-lyric-sync
-tar -xzf /tmp/hud-lyric-sync-0.1.7.tar.gz -C /tmp/hud-lyric-sync --strip-components=1
+tar -xzf /tmp/hud-lyric-sync-0.1.8.tar.gz -C /tmp/hud-lyric-sync --strip-components=1
 CONFIRM=YES sh /tmp/hud-lyric-sync/install.sh
 # 看到 INJECT_OK 即成功；失败自动回滚原厂 AR 与钩子
 ```
@@ -49,4 +49,4 @@ curl -s http://127.0.0.1:8100/state
 3. 探针锁定 build55，不要用重编的 build56dbg/62/63（读回自检/SEGV 已判坏）。
 4. 不要删 `/dev/shm/hud_rect.bin`；清屏靠写空帧。
 5. 看守只允许动我方 `hud_daemon`/`light_capture`，空闲时只读探测，**不得拉起任何东西/不碰 AR_Creator/不重启**。
-6. 红绿灯、亮度补丁（本包自动生成）、空白欢迎图、开机钩子都在 0.1.7 内；厂商 AR 二进制不随包分发，由本车原厂文件 4 字节打补丁得到。
+6. 红绿灯、亮度补丁（本包自动生成）、空白欢迎图、开机钩子都在 0.1.8 内；厂商 AR 二进制不随包分发，由本车原厂文件 4 字节打补丁得到。

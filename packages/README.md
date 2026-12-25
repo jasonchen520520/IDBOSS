@@ -46,7 +46,8 @@ HUD 注入底座 [`hud-inject-1.0.tar.gz`](hud-inject-1.0.tar.gz) 也只供未�
 
 | 文件 | 用途 | 说明 |
 |---|---|---|
-| [hud-lyric-sync-0.1.7.tar.gz](hud-lyric-sync-0.1.7.tar.gz) | **HUD 歌词同步 0.1.7 实车终态包（最新，原创）** | 在 0.1.6 基础上修复歌词随红绿灯误判左右跳（歌词固定 X=560/宽1040）；含 daemon（sha256 `5b408569…06b7b`）、探针 build55、看守 v4、亮度补丁生成、空白欢迎图、开机钩子、安装/卸载脚本与源码。SHA-256 `9f0fb390d4f99f0bf13e0a30542a85cd3e74c1c92a213e755e0264a05c1da5ad`。步骤见 [HUD歌词同步-方案步骤与避坑](../docs/HUD歌词同步-方案步骤与避坑.md)。 |
+| [hud-lyric-sync-0.1.7.tar.gz](hud-lyric-sync-0.1.7.tar.gz) | HUD 歌词同步 0.1.7（历史包） | 修复歌词横跳，仅留档。 |
+| [hud-lyric-sync-0.1.8.tar.gz](hud-lyric-sync-0.1.8.tar.gz) | **IDBOSS HUD 歌词同步插件 0.1.8 实车终态包（最新，原创）** | 修复开机钩子不执行导致原厂 ID/四框露出；歌词固定 X=560 不横跳；含全套脚本、补丁生成、空白欢迎图与源码。 |
 | [hud-lyric-sync-0.1.6.tar.gz](hud-lyric-sync-0.1.6.tar.gz) | HUD 歌词同步 0.1.6（历史包） | 首次补齐版，仅留档；新装用 0.1.7。 |
 | [hud-traffic-light-hud-0.1.0.tar.gz](hud-traffic-light-hud-0.1.0.tar.gz) | HUD 红绿灯倒计时（手动进阶包） | **未上架、不进商店、实验性**。依赖上面的歌词底座；真实 CarLife 导航红绿灯抓取未实车验证，先按 [HUD红绿灯倒计时-方案步骤与避坑](../docs/HUD红绿灯倒计时-方案步骤与避坑.md) 自测。 |
 | [vw-http-3001-net-suite.tar.gz](vw-http-3001-net-suite.tar.gz) | 3001 联网补丁 + 应用白名单管理 APK | **未实车验证、不是插件包**，无 manifest，不能由商店安装。按 [说明](../plugins/vw-http-3001-net-suite/README.md) 手动部署，改错会断网，风险高。 |

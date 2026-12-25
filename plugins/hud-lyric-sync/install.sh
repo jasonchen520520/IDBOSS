@@ -121,15 +121,27 @@ if ! grep -q '/data/local/hud/start_hud.sh' "$HMIROOT" 2>/dev/null; then
   rm -f "$HMIROOT.tmp_hud"
 fi
 
+# 7.4b HMI 启动时也拉起 boot_hud（与 boot-root 双保险，幂等）
+if [ -f "$HMIROOT" ] && ! grep -q '/data/local/hud/boot_hud.sh' "$HMIROOT" 2>/dev/null; then
+  awk '{print; if ($0 ~ /\/data\/local\/hud\/start_hud\.sh/ && !done) { print "nohup /bin/sh /data/local/hud/boot_hud.sh >>/data/local/hud/boot_hud.log 2>&1 </dev/null &"; done=1 }}' "$HMIROOT" > "$HMIROOT.tmp_hud2" && cat "$HMIROOT.tmp_hud2" > "$HMIROOT"
+  chmod 755 "$HMIROOT"
+  rm -f "$HMIROOT.tmp_hud2"
+fi
+
 # 7.5 黑欢迎图 bind + 开机钩子（等 /data 就绪后重挂 + 启动看守）
 WELCOME=/lge/app_ro/ar_creator/data/static_welcome/static_welcome_vw.png
 if [ -f "$WELCOME" ] && ! grep -q "static_welcome_vw.png" /proc/mounts 2>/dev/null; then
   mount --bind "$HUD/blank_welcome_1225x490.png" "$WELCOME" 2>/dev/null || true
 fi
 BOOTROOT=/lge/app_rw/wlan/boot-root.sh
+# 7.5a 清掉旧 CFS 禁用行的语法错误（`: disabled_cfs ( ... ) &` 会让 boot-root 在 HUD 钩子前报语法错误退出）
+if [ -f "$BOOTROOT" ] && grep -q '^: disabled_cfs (' "$BOOTROOT" 2>/dev/null; then
+  awk '{ if ($0 ~ /^: disabled_cfs \(/) print ": disabled_cfs"; else print }' "$BOOTROOT" > "$BOOTROOT.tmp_cfs" && cat "$BOOTROOT.tmp_cfs" > "$BOOTROOT"
+  rm -f "$BOOTROOT.tmp_cfs"
+fi
 if [ -f "$BOOTROOT" ] && ! grep -q 'IDBOSS-HUD' "$BOOTROOT" 2>/dev/null; then
   [ -f "$HUD/boot-root.sh.bak_before_hud" ] || cp -p "$BOOTROOT" "$HUD/boot-root.sh.bak_before_hud"
-  awk 'BEGIN{done=0} {if (!done && $0 ~ /^exit 0[[:space:]]*$/) {print "# >>> IDBOSS-HUD >>>"; print "( /bin/sh /data/local/hud/boot_hud.sh ) >>/data/local/hud/boot_hud.log 2>&1 &"; print "# <<< IDBOSS-HUD <<<"; done=1} print}' "$BOOTROOT" > "$BOOTROOT.tmp_hud"
+  awk 'BEGIN{done=0} {if (!done && $0 ~ /^exit 0[[:space:]]*$/) {print "# >>> IDBOSS-HUD >>>"; print "nohup /bin/sh /data/local/hud/boot_hud.sh >>/data/local/hud/boot_hud.log 2>&1 </dev/null &"; print "# <<< IDBOSS-HUD <<<"; done=1} print}' "$BOOTROOT" > "$BOOTROOT.tmp_hud"
   if sh -n "$BOOTROOT.tmp_hud" 2>/dev/null; then cat "$BOOTROOT.tmp_hud" > "$BOOTROOT"; chmod 755 "$BOOTROOT"; fi
   rm -f "$BOOTROOT.tmp_hud"
 fi

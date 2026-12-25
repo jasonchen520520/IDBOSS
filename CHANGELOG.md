@@ -1,5 +1,12 @@
 # 更新日志
 
+## 2026-12-25 — IDBOSS HUD 歌词同步插件 0.1.8：修复开机钩子不执行
+
+- **现象**：车机重启后原厂 ID 字和四个角框露出；无歌词，AR 启动失败后 HUD 不显示；看守未开机自启。
+- **根因**：`/lge/app_rw/wlan/boot-root.sh` 第 114 行禁用 CFS 写成了 `: disabled_cfs ( sleep 25; ... ) &`，是无效 shell 语法，脚本执行到此处报错退出，后面的 `IDBOSS-HUD` 钩子从不执行。
+- **修复**：改为合法空操作 `: disabled_cfs`；HUD 钩子改 `nohup ... </dev/null &` 防父进程退出被杀；`/vw/hmiroot.sh` 增加 `boot_hud.sh` 双保险（重启/恢复都会重挂空白欢迎图和启看守）；`install.sh` 自动清掉该语法错误并写入双保险。已在车上即时修复并验证 `sh -n` 通过、空白图 bind 生效、AR 探针在线。
+- **包**：`packages/hud-lyric-sync-0.1.8.tar.gz`，SHA-256 `6b540e262001442a0499d102f033f3a0f17cab3735e056ab7236aba26e120eac`。
+
 ## 2026-12-25 — hud-lyric-sync 0.1.7：修复歌词横向跳动
 
 - **现象**：实车播放 songs 时，歌词先显示在左侧，过一会儿往右跳一截。
