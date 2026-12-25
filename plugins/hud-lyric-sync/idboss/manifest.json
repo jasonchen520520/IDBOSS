@@ -1,0 +1,20 @@
+{
+  "schema_version": 2,
+  "id": "hud-lyric-sync",
+  "name": "HUD 歌词同步（ID.4 3001）",
+  "version": "0.1.9",
+  "cat": "显示",
+  "type": "daemon",
+  "enabled": true,
+  "autostart": true,
+  "run": "/bin/sh /data/idboss/plugins/hud-lyric-sync/run.sh",
+  "match": "hud_watcher.sh",
+  "start_timeout_sec": 15,
+  "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 叠加 CarLife 歌词与红绿灯倒计时（0.1.9 看守 v5：播放中受控自愈 AR、停车断开自动清屏、重启后可恢复）。",
+  "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153；依赖 /data/local/hud 已安装 hud-lyric-sync 0.1.9 本体；禁止整机重启。",
+  "guide": [
+    "确认车机已安装 hud-lyric-sync 0.1.9 本体（/data/local/hud/hud_watcher.sh 存在）。",
+    "IDBOSS 插件页启用本插件；状态显示运行即与 HUD 歌词看守对接。",
+    "亮度/开关可在手机或车机浏览器打开 http://<车机IP>:8100/panel 调整。"
+  ]
+}

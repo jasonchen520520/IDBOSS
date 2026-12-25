@@ -1,5 +1,13 @@
 # 更新日志
 
+## 2026-12-25 — IDBOSS 底座本车适配 + HUD 歌词 0.1.9 接入 IDBOSS + 亮度面板
+
+- **装了什么**：IDBOSS 1.1 底座装到 `/data/idboss`（`idboss.sh`、`idboss`、`fileman.py` 8090、`store.py` 8091、`watchdog.sh`、`web/index.html`），`boot-root.sh` 追加 `IDBOSS-CORE` 钩子；HUD 歌词 0.1.9 以 `hud-lyric-sync` 插件登记（`idboss status` 显示运行）。
+- **为什么带 py311**：车机自带 Python2.7 是裁剪版，缺 `json/shutil/cgi/socket/threading` 等，8090/8091 起不来；改为 `/data/idboss/py311/bin/python3`（3.11.18 standalone），manifest、`idboss.sh`、`idboss` 同步切过去。
+- **已修适配坑**：BusyBox tar 不支持 `--strip-components`；`HTTPServer.server_bind` 调 `getfqdn` 卡 10 秒已绕过；插件市场首次远程拉取被 DNS 卡 13 秒已缩超时+300 秒冷却；`start-idboss.sh` 子串判断误判已改为直接拉起靠 flock 单实例；按精确 cmdline 杀进程避免误杀 ssh shell。
+- **亮度**：`hud_daemon` 监听 `0.0.0.0:8100`，已验证 `http://<车机IP>:8100/panel` 可开关/滑条调亮度/回自动；电脑直连 `10.173.189.1:8090/8091/8100` 全部 200。车机原厂语音不能加自定义指令，中控触摸面板不可行；手机浏览器面板为推荐方案。
+- **包**：`packages/idboss-deploy-3001.tar.gz` SHA-256 `34d347fd8065d8456a7ab55f95691a42cc493bfff554c92a7f958306467d7208`；`packages/hud-lyric-sync-0.1.9-idboss.tar.gz` SHA-256 `92f925ede3d022ce5f2710467bf746b1243d5a3ef7ace17aef98876f05fb2e8d`。文档：[docs/IDBOSS底座与HUD歌词插件接入-0.1.9.md](docs/IDBOSS底座与HUD歌词插件接入-0.1.9.md)。
+
 ## 2026-12-25 — IDBOSS HUD 歌词同步插件 0.1.9：重启后 CarLife 播放自动恢复歌词
 
 - **现象**：车机重启后进入 CarLife 播放歌曲，歌词不显示；日志确认 `arcreator.service` 开机约 9 秒因原厂 `std::stod` 异常退出，状态 `failed`、`MainPID=0`。`hud_daemon` 正常出词、看守已发 `/on`，但 AR 渲染进程未启动，旧看守又明确不碰 AR，导致一直无歌词。

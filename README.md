@@ -10,6 +10,19 @@
 
 ---
 
+## 2026-12-25 新增：IDBOSS 底座本车适配 + HUD 歌词 0.1.9 接入 IDBOSS + 亮度控制
+
+| 内容 | 文档 | 包 |
+|---|---|---|
+| 本车 IDBOSS 底座（Web 控制台 8090/8091 + py311 运行时 + HUD 0.1.9 插件登记 + 8100 亮度面板） | [IDBOSS底座与HUD歌词插件接入-0.1.9.md](docs/IDBOSS底座与HUD歌词插件接入-0.1.9.md) | [idboss-deploy-3001.tar.gz](packages/idboss-deploy-3001.tar.gz) |
+| HUD 歌词 0.1.9 的 IDBOSS 插件登记包 | [plugins/hud-lyric-sync/idboss/README.md](plugins/hud-lyric-sync/idboss/README.md) | [hud-lyric-sync-0.1.9-idboss.tar.gz](packages/hud-lyric-sync-0.1.9-idboss.tar.gz) |
+
+- IDBOSS 是 Web 控制台，不是车机桌面图标；手机/电脑连车机热点后开 `http://<车机IP>:8091` 看插件，`http://<车机IP>:8100/panel` 调歌词亮度/开关。
+- 车机原厂语音不能加自定义亮度指令；最稳是手机浏览器面板「添加到主屏幕」。手机语音快捷方式打开 `/level?level=160` 仅作可选、未实车验证。
+- 本车实测：`idboss status` 显示 `hud-lyric-sync 运行`、`fileman 运行`、`store 运行`；电脑直连 8090/8091/8100 均 200。
+
+---
+
 ## 2026-12-23 新增：HUD 歌词同步 / HUD 红绿灯倒计时（手动进阶，不进商店）
 
 **车友可以先看、先按文档自测，但不要当成商店一键插件**：这两套不是 IDBOSS 商店包，需要 root + SSH，**驻车操作**。歌词包已在 ID.4 CROZZ（3001）实车验证显示与回滚；红绿灯包是实验性，真实 CarLife 导航红绿灯抓取尚未实车验证。
