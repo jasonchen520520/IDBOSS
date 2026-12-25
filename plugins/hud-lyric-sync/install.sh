@@ -18,7 +18,7 @@ HMIROOT_BAK=$HUD/hmiroot.sh.orig
 UNIT=/run/systemd/system/arcreator.service.d/override.conf
 STAMP=$(date +%Y%m%d_%H%M%S)
 
-for f in hud_daemon libar_hud.so start_hud.sh stop_hud.sh cleanup_cache.sh ar_start_wait.sh; do
+for f in hud_daemon libar_hud.so start_hud.sh stop_hud.sh cleanup_cache.sh ar_start_wait.sh hud_watcher.sh hud_doctor.sh boot_hud.sh blank_welcome_1225x490.png patch_ar_creator.py; do
   [ -s "$SRC/$f" ] || { echo "缺少文件：$f"; exit 1; }
 done
 
@@ -39,10 +39,15 @@ if [ -f "$DAEMON_DIR/hud_daemon" ]; then
   cat "$SRC/start_hud.sh" > "$HUD/start_hud.sh"
   cat "$SRC/stop_hud.sh" > "$HUD/stop_hud.sh"
   cat "$SRC/cleanup_cache.sh" > "$HUD/cleanup_cache.sh"
+  cat "$SRC/hud_watcher.sh" > "$HUD/hud_watcher.sh"
+  cat "$SRC/hud_doctor.sh" > "$HUD/hud_doctor.sh"
+  cat "$SRC/boot_hud.sh" > "$HUD/boot_hud.sh"
+  cat "$SRC/blank_welcome_1225x490.png" > "$HUD/blank_welcome_1225x490.png"
+  cat "$SRC/patch_ar_creator.py" > "$HUD/patch_ar_creator.py"
 else
   echo "DAEMON_COPY_FAIL"; exit 1
 fi
-chmod 755 "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$HUD/cleanup_cache.sh"
+chmod 755 "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$HUD/cleanup_cache.sh" "$HUD/hud_watcher.sh" "$HUD/hud_doctor.sh" "$HUD/boot_hud.sh" "$HUD/patch_ar_creator.py"
 
 # 3. 备份原厂 imu.txt（只备份一次）
 if [ ! -f "$BACKUP" ]; then
@@ -62,6 +67,17 @@ fi
 chmod 755 "$SO"
 [ "$(wc -c < "$SRC/libar_hud.so")" = "$(wc -c < "$SO")" ] || { echo "SO_COPY_FAIL"; exit 1; }
 
+# 4.5 安装/生成保留欢迎画面亮度的补丁本体（不上传厂商二进制，从本车原厂 4 字节打补丁）
+PATCHED=$HUD/AR_Creator_realcar_keep_welcome_brightness
+FACTORY=/lge/app_ro/ar_creator/AR_Creator
+if [ -f "$SRC/AR_Creator_realcar_keep_welcome_brightness" ]; then
+  cat "$SRC/AR_Creator_realcar_keep_welcome_brightness" > "$PATCHED"
+  chmod 755 "$PATCHED"
+elif [ ! -f "$PATCHED" ] || [ "$(md5sum "$PATCHED" 2>/dev/null | awk '{print $1}')" != "9855e70fcbc2a71a8e8864bfa9ac5803" ]; then
+  python "$SRC/patch_ar_creator.py" "$FACTORY" "$PATCHED" || { echo "AR_PATCH_FAIL"; exit 1; }
+fi
+[ "$(md5sum "$PATCHED" 2>/dev/null | awk '{print $1}')" = "9855e70fcbc2a71a8e8864bfa9ac5803" ] || { echo "AR_PATCH_MD5_FAIL"; exit 1; }
+
 # 5. 写 imu.txt 包装（用 cat 覆写保留 SMACK）
 cat > "$IMU" <<'EOF'
 #!/bin/sh
@@ -71,7 +87,7 @@ export HUD_SLEEP_PUMP=1
 cd /lge/app_ro/ar_creator || exit 1
 export ARC_ICAS3_VARIANT_ID="$(cat /sys/devices/platform/common_gpio_default/variant_id)"
 . ./config.env
-exec ./AR_Creator "$SET_MODE"
+exec /data/local/hud/AR_Creator_realcar_keep_welcome_brightness "$SET_MODE"
 EOF
 chmod 755 "$IMU"
 
@@ -100,9 +116,22 @@ sh /vw/arcreator_install_override.sh
 
 # 7. HMI 启动钩子：只插一次，幂等
 if ! grep -q '/data/local/hud/start_hud.sh' "$HMIROOT" 2>/dev/null; then
-  awk 'NR==1{print; print "/bin/sh /vw/arcreator_install_override.sh >/tmp/ar_override.log 2>&1 &"; print "/bin/sh /data/local/hud/start_hud.sh >/tmp/hud_start.log 2>&1 &"; next} {print}' "$HMIROOT" > "$HMIROOT.tmp_hud" && cat "$HMIROOT.tmp_hud" > "$HMIROOT"
+  awk 'NR==1{print; print "/bin/sh /vw/arcreator_install_override.sh >/tmp/ar_override.log 2>&1 &"; print "/bin/sh /data/local/hud/start_hud.sh >/tmp/hud_start.log 2>&1 &"; print "/bin/sh /data/local/hud/hud_watcher.sh >/tmp/hud_watcher.log 2>&1 &"; next} {print}' "$HMIROOT" > "$HMIROOT.tmp_hud" && cat "$HMIROOT.tmp_hud" > "$HMIROOT"
   chmod 755 "$HMIROOT"
   rm -f "$HMIROOT.tmp_hud"
+fi
+
+# 7.5 黑欢迎图 bind + 开机钩子（等 /data 就绪后重挂 + 启动看守）
+WELCOME=/lge/app_ro/ar_creator/data/static_welcome/static_welcome_vw.png
+if [ -f "$WELCOME" ] && ! grep -q "static_welcome_vw.png" /proc/mounts 2>/dev/null; then
+  mount --bind "$HUD/blank_welcome_1225x490.png" "$WELCOME" 2>/dev/null || true
+fi
+BOOTROOT=/lge/app_rw/wlan/boot-root.sh
+if [ -f "$BOOTROOT" ] && ! grep -q 'IDBOSS-HUD' "$BOOTROOT" 2>/dev/null; then
+  [ -f "$HUD/boot-root.sh.bak_before_hud" ] || cp -p "$BOOTROOT" "$HUD/boot-root.sh.bak_before_hud"
+  awk 'BEGIN{done=0} {if (!done && $0 ~ /^exit 0[[:space:]]*$/) {print "# >>> IDBOSS-HUD >>>"; print "( /bin/sh /data/local/hud/boot_hud.sh ) >>/data/local/hud/boot_hud.log 2>&1 &"; print "# <<< IDBOSS-HUD <<<"; done=1} print}' "$BOOTROOT" > "$BOOTROOT.tmp_hud"
+  if sh -n "$BOOTROOT.tmp_hud" 2>/dev/null; then cat "$BOOTROOT.tmp_hud" > "$BOOTROOT"; chmod 755 "$BOOTROOT"; fi
+  rm -f "$BOOTROOT.tmp_hud"
 fi
 
 # 8. 重启 AR 服务并验收注入
@@ -116,6 +145,10 @@ while [ $i -lt 25 ]; do
   pid=$(systemctl show -p MainPID --value arcreator.service 2>/dev/null)
   if [ -n "$pid" ] && grep -Fq "libar_probe.so" "/proc/$pid/maps" 2>/dev/null; then
     "$HUD/start_hud.sh"
+    wrun=0; for p in /proc/[0-9]*; do [ -r "$p/cmdline" ] && tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -Fq "hud_watcher.sh" && wrun=1; done
+    if [ -x "$HUD/hud_watcher.sh" ] && [ "$wrun" = "0" ]; then
+      nohup "$HUD/hud_watcher.sh" >/tmp/hud_watcher.log 2>&1 &
+    fi
     ok=1
     break
   fi
@@ -134,8 +167,16 @@ fi
 
 # 失败自动回滚，避免车机停在异常状态
 echo "INJECT_FAIL，自动恢复原厂启动..."
+for p in /proc/[0-9]*; do [ -r "$p/cmdline" ] && tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -Fq "hud_watcher.sh" && kill "${p#/proc/}" 2>/dev/null || true; done
+for p in $(pidof light_capture 2>/dev/null); do kill "$p" 2>/dev/null || true; done
 for p in $(pidof hud_daemon 2>/dev/null); do kill "$p" 2>/dev/null || true; done
 rm -f "$UNIT" /vw/arcreator_override.conf
+# 同时撤掉本次加的开机 HUD 钩子，避免回滚后开机还拉起看守
+if [ -f /lge/app_rw/wlan/boot-root.sh ] && grep -q 'IDBOSS-HUD' /lge/app_rw/wlan/boot-root.sh 2>/dev/null; then
+  awk '/# >>> IDBOSS-HUD >>>/{skip=1} /# <<< IDBOSS-HUD <<</{skip=0;next} !skip{print}' /lge/app_rw/wlan/boot-root.sh > /lge/app_rw/wlan/boot-root.sh.tmp_hud
+  sh -n /lge/app_rw/wlan/boot-root.sh.tmp_hud 2>/dev/null && cat /lge/app_rw/wlan/boot-root.sh.tmp_hud > /lge/app_rw/wlan/boot-root.sh
+  rm -f /lge/app_rw/wlan/boot-root.sh.tmp_hud
+fi
 [ -f "$HMIROOT_BAK" ] && cat "$HMIROOT_BAK" > "$HMIROOT" && chmod 755 "$HMIROOT"
 if [ -f "$BACKUP" ]; then cat "$BACKUP" > "$IMU"; chmod 644 "$IMU"; fi
 systemctl daemon-reload

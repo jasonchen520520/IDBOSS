@@ -1,5 +1,30 @@
 # 更新日志
 
+## 2026-12-25 — hud-lyric-sync 0.1.6：实车终态一键包 + 从零到上完整手册
+
+- **版本**：`hud-lyric-sync 0.1.6`（ID.4 CROZZ 3001 / HMI HCN1.1.153 / 1560×700 / 原厂 AR-HUD 实车终态；替代不完整的 0.1.5）。
+- **一键包**：`packages/hud-lyric-sync-0.1.6.tar.gz`，SHA-256 `9fbc3e01425b0d7902733e48f269d52c416bfedefe273fdf3e8b9b8263ad8e7e`；包含歌词 daemon（sha256 `decdc754…7005`）、探针 build55（md5 `558d6677…`）、看守 v4、`boot_hud.sh`、`cleanup_cache.sh`、空白欢迎图（md5 `759f6c33…`）、`patch_ar_creator.py`、安装/卸载脚本、Go/C 源码与字体。
+- **补齐的缺口**：安装自动用本车原厂 `AR_Creator` 打 4 字节补丁生成保留欢迎亮度本体（md5 `9855e70f…`）；自动 bind 空白欢迎图并在 `boot-root.sh` 写入 `IDBOSS-HUD` 开机钩子；`uninstall.sh` 同步撤钩子、卸欢迎图；`start_hud.sh` 采用终值（歌词 Y=440、红绿灯 560/655/46）且不再自动 `/on`。
+- **完整手册**：重写 `docs/HUD歌词同步-方案步骤与避坑.md`，从 root/U盘/SSH/ADB 说明、备份、安装、红绿灯、参数、自动启停、验收、文件指纹到大坑清单和完整性核查。
+- **原创声明**：本套探针/daemon/脚本/文档为项目原创，仅用于个人车辆研究与备份。
+- **待实车闭环**：断开清屏生成 `hud_rect_empty.bin`、整机重启后的自启全流程；CarPlay 未验证；红绿灯新版二进制未入包（车上现有可用）。
+
+## 2026-12-25 — hud-lyric-sync 0.1.2：探针加固（build60，未上车）
+
+- **路径③句柄级拦截**：探针补导出 `dlsym`/`dlopen`/`dlclose`/`dlerror`，本体若自己 `dlopen+dlsym` 取 swap 函数，也能把 swap/GetProcAddress/MakeCurrent 换回我方包装；内部取真函数走静态 `real_dlsym`，不绕回导出钩子自递归。
+- **取真函数去自咬**：GLES/EGL 函数解析改 `RTLD_NEXT` + `dlvsym` 版本标签兜底（2.34/2.2.5/2.0/2.17），去掉 `RTLD_DEFAULT`（会先命中自己导出 hook 递归）；`dlopen` 用 `RTLD_NOLOAD` 兜底。
+- **稳健性**：加线程重入 Guard（我方内部 GL/EGL 调用重入钩子直接走真函数）；`clear_box` 等 GL 入口补空判，真函数为 NULL 不调空指针；分层日志 `INIT / FIRST_SWAP / DLSYM_HOOK`，便于上车区分"没进进程 / 没被调 / 路径没拦到"。
+- **构建**：aarch64 交叉编译通过；包内 `libar_hud.so` sha256 `c3e1939c…50a30`，`hud_daemon` sha256 `0b1ec411…e8890`；`sh -n` 全过、LF 换行。
+- **未闭环（上车复验）**：探针是否真接上 AR 渲染路径、自动链是否回落原厂、SMACK/AT_SECURE 是否剥预加载、双进程是否挂错，仍须上车跑 `hud_doctor.sh` 看 maps/environ/线程/wchan；本包不改动既有成功态画法。
+
+## 2026-12-24 — hud-lyric-sync 0.1.1：投放看守准入/清屏 + 一键复验脚本（修复未上车）
+
+- **新增 `hud_watcher.sh` 投放看守**：连上手机会话才拉起后台，断开连续 2 轮确认后先写空帧再停后台，其他时间不强拉；准入只看会话端点 data 非空，不靠常驻进程名；锁 fd9 在 fork 子进程前关闭，修掉旧看守子进程继承锁、新看守抢不到锁的毛病。
+- **新增 `hud_doctor.sh` 一键复验**：进程/探针 maps/FailureAction/二进制 sha256/帧刷新/急停残留/imu.txt/空帧备份/准入端点原始响应/黑图 bind/自动链回落/第二套注入残留，逐项 PASS/WARN/FAIL 汇总；探针检查枚举全部 AR_Creator 进程（不只 MainPID），逐 pid 打 maps/environ/线程数/wchan，便于区分双进程挂错与自动链回落。
+- **修帧文件残留**：`start_hud.sh`/`stop_hud.sh`/`uninstall.sh` 不再删 `/dev/shm/hud_rect.bin`（探针仍映射旧内存，删了会挂住最后一句）；停后台前先 POST `/off` 写空帧；watchdog/灯端/daemon 统一纳入停止与卸载流程。
+- **安装链**：`install.sh` 装看守并由 hmiroot 钩子开机拉起；注入失败回滚一并停看守。包内二进制仍为实车验证版（daemon v82 `decdc754…7005`、light `08be34d3…6b92`、探针 so `558d6677…`），未重编。
+- **未闭环（上车复验）**：探针钩子是否真接上报送路径、车上 build55 与 vm 源码 build59 版本差异、熄火再上车完整循环、黑图 bind 持久化、真实路口灯色 OCR，均待实车确认，见 HUD 成功复现手册第 9 节。
+
 ## 2026-12-24 — 新增 HUD 叠加层排查复盘：已确认坑、已判死限制与未闭环项
 
 - **新增复盘文档**：[`docs/HUD歌词叠加-排查复盘与未决项.md`](docs/HUD歌词叠加-排查复盘与未决项.md)，记录 12-24 实车排查的分层定位顺序、本轮问题与状态分级，不重复两篇方案文档的安装步骤。
