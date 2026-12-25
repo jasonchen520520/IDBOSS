@@ -1,5 +1,12 @@
 # 更新日志
 
+## 2026-12-25 — IDBOSS HUD 歌词同步插件 0.1.9：重启后 CarLife 播放自动恢复歌词
+
+- **现象**：车机重启后进入 CarLife 播放歌曲，歌词不显示；日志确认 `arcreator.service` 开机约 9 秒因原厂 `std::stod` 异常退出，状态 `failed`、`MainPID=0`。`hud_daemon` 正常出词、看守已发 `/on`，但 AR 渲染进程未启动，旧看守又明确不碰 AR，导致一直无歌词。
+- **修复**：看守 v5 增加受控自愈——只在 CarLife 会话存在且 `playbackState=playing` 时检查 AR 状态；若 `arcreator.service` 为 `failed`/`inactive`、且 `FailureAction=none`，才重启该单服务。20 秒冷却、连续播放最多 5 次；暂停或断开 CarLife 重置。未连 CarLife/暂停时空闲循环仍只读探测，绝不重启 AR；不重启 `vw-hmi`、不做整机重启。
+- **实测**：播放中 `systemctl stop arcreator.service` 模拟失效，看守 2 秒内拉起，日志记录“CarLife 播放中但 AR=inactive → 受控重启 arcreator.service #1”，随后 `HUD_RECT_LOAD/SWAP` 正常、歌词恢复同步；未播放/断开路径不进入重启逻辑。
+- **包**：`packages/hud-lyric-sync-0.1.9.tar.gz`，SHA-256 `ef84fe5357a2d4c95731952abff8902a82d90b96f426b341c336035672af5f9b`（保留 0.1.7、0.1.8 历史包；0.1.9 仅更新看守脚本与服务端热替换，daemon/探针/亮度补丁/空白欢迎图指纹不变）。`hud_watcher.sh` 6,504 B，md5 `c875bd0e0b51d0d03679c5a98675477e`。
+
 ## 2026-12-25 — IDBOSS HUD 歌词同步插件 0.1.8：修复开机钩子不执行
 
 - **现象**：车机重启后原厂 ID 字和四个角框露出；无歌词，AR 启动失败后 HUD 不显示；看守未开机自启。

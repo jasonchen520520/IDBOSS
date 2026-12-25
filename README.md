@@ -16,7 +16,7 @@
 
 | 内容 | 方案 + 步骤 + 避坑 | 插件包 |
 |---|---|---|
-| HUD 歌词同步 0.1.8（CarLife 当前播放项投到 AR-HUD，不落盘截图；含从零到上完整手册） | [docs/HUD歌词同步-方案步骤与避坑.md](docs/HUD歌词同步-方案步骤与避坑.md) | [hud-lyric-sync-0.1.8.tar.gz](packages/hud-lyric-sync-0.1.8.tar.gz) |
+| HUD 歌词同步 0.1.9（CarLife 当前播放项投到 AR-HUD，不落盘截图；含重启后播放中 AR 自愈与从零到上完整手册） | [docs/HUD歌词同步-方案步骤与避坑.md](docs/HUD歌词同步-方案步骤与避坑.md) | [hud-lyric-sync-0.1.9.tar.gz](packages/hud-lyric-sync-0.1.9.tar.gz) |
 | HUD 红绿灯倒计时（截 CarLife 投屏画面 OCR，圆环+粗体数字） | [docs/HUD红绿灯倒计时-方案步骤与避坑.md](docs/HUD红绿灯倒计时-方案步骤与避坑.md) | [hud-traffic-light-hud-0.1.0.tar.gz](packages/hud-traffic-light-hud-0.1.0.tar.gz) |
 | HUD 叠加层排查复盘（本轮踩坑、已判死限制、未闭环项） | [docs/HUD歌词叠加-排查复盘与未决项.md](docs/HUD歌词叠加-排查复盘与未决项.md) | — |
 

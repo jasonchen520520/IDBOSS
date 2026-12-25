@@ -3,7 +3,7 @@
 #   1) 等 /lge/app_ro 就绪后把空白欢迎图重新挂上（bind 挂载重启不保留）；
 #   2) 清一次旧缓存；
 #   3) 启动 HUD 看守（它自己只看 CarLife 会话，没会话什么都不拉）。
-# 不碰 AR_Creator / 任何原厂服务。
+# boot_hud 自己不碰 AR_Creator / 任何原厂服务；AR 自愈由看守在 CarLife 播放中按需做。
 D=/data/local/hud
 LOG=$D/boot_hud.log
 TGT=/lge/app_ro/ar_creator/data/static_welcome/static_welcome_vw.png

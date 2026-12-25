@@ -37,7 +37,7 @@
 - **对照实验**：切回原厂本体后同样抛 `stod`，过一会又自行 active；切回补丁版，帧率表现相同。
 - **结论**：`stod` 原厂版和补丁版都偶发，**和那 4 字节补丁无关**；触发更像启动时序 / 数据未就绪时的偶发解析失败。
 - **现状**：服务 override 是 `FailureAction=none`、`Restart=no`，崩了**不会自动拉起**，要人工重启 AR。崩溃转储落在 `/var/lib/nav/coredump/`，尚未做栈分析定位是哪段字符串转数字失败。
-- **状态**：🔶 未根治、未加自愈。下次上车若再遇到 AR 起不来，先看 `arcreator.service` 状态和 coredump，再判断是 `stod` 还是注入问题。
+- **状态**：🔶 原厂二进制 `stod` 触发点尚未定位，但 **0.1.9 已加受控自愈**：看守 v5 只在 CarLife 已连且 `playbackState=playing`、AR 为 `failed/inactive` 且 `FailureAction=none` 时重启 `arcreator.service` 单服务（20 秒冷却、最多 5 次）；未播放/断开绝不拉，不重启 `vw-hmi`/整机。播放中模拟停 AR 已实测 2 秒拉起并恢复叠加帧。
 
 ### 2.2 🔶 叠加层合成帧率极低，歌词时有时无
 

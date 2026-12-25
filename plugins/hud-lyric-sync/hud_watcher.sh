@@ -1,10 +1,12 @@
 #!/bin/sh
-# HUD 歌词/红绿灯投放看守 v4（2026-12-25）
-# 只做三件事：
+# HUD 歌词/红绿灯投放看守 v5（2026-12-25）
+# 做四件事：
 #   1) 手机 CarLife 会话连上时，按需拉起我方 hud_daemon / light_capture 并开启投放；
 #   2) 会话断开时，先发全透明空帧清屏，再停掉我方后台并清 HUD 临时缓存；
-#   3) 没连 CarLife/没放歌的空闲时间只做只读探测，绝不拉起任何东西，绝不动原厂服务。
-# 红线：只允许启停我方自己的 hud_daemon / light_capture；不碰 AR_Creator、不碰任何系统服务、不做整机操作。
+#   3) 仅在「CarLife 已连且 playbackState=playing」时，若 AR 服务不是 active/activating，
+#      才受控重启 arcreator.service（先确认 FailureAction=none，单服务重启，绝不 reboot）；
+#   4) 没连 CarLife/没放歌的空闲时间只做只读探测，绝不拉起任何东西，绝不动原厂服务。
+# 红线：除播放中自愈 AR 单服务外，只启停我方 hud_daemon / light_capture；不重启 vw-hmi、不做整机操作。
 # 空帧文件 /dev/shm/hud_rect.bin 永不删除（AR 探针还映射着它），只覆盖为 0 矩形空帧。
 set -u
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -20,6 +22,8 @@ INTERVAL=2
 MAXFAIL=5
 DISCONNECT_ROUNDS=2
 GRACE=15
+MAX_AR_ATTEMPTS=5
+AR_COOLDOWN=20
 
 exec 9>"$LOCK"
 flock -n 9 || exit 0
@@ -55,6 +59,49 @@ phone_connected(){
     *'"connectionState":"connected"'*|*'"connectionState":"connecting"'*) return 0 ;;
   esac
   return 1
+}
+
+# 只读判断：CarLife 当前是否真的在播放歌曲（不是仅连接/暂停）
+phone_playing(){
+  se=$(curl -s --max-time 2 http://[::1]:49533/smartphoneintegration/smartphoneIntegrationSessions/ 2>/dev/null)
+  case "$se" in
+    *'"playbackState":"playing"'*) return 0 ;;
+  esac
+  return 1
+}
+
+# 受控自愈 AR 单服务：只在 CarLife 播放中调用，绝不触发整机重启
+ar_guard(){
+  now=$(date +%s 2>/dev/null || echo 0)
+  st=$(systemctl is-active arcreator.service 2>/dev/null || true)
+  case "$st" in
+    active|activating|deactivating|reloading)
+      ar_gaveup=0
+      return 0
+      ;;
+  esac
+  if [ "$ar_gaveup" = "1" ]; then
+    return 0
+  fi
+  if [ "$ar_attempts" -ge "$MAX_AR_ATTEMPTS" ]; then
+    ar_gaveup=1
+    log "AR=$st 已连续重启 ${MAX_AR_ATTEMPTS} 次仍未恢复，暂停重试（等暂停播放/断开 CarLife 后再重置）"
+    return 0
+  fi
+  if [ $((now - ar_last_try)) -lt "$AR_COOLDOWN" ]; then
+    return 0
+  fi
+  fa=$(systemctl show arcreator.service -p FailureAction --value 2>/dev/null | head -n 1 | tr -d ' \r\n')
+  if [ "$fa" != "none" ]; then
+    ar_gaveup=1
+    log "安全拦截：AR FailureAction=$fa（不是 none），拒绝重启以免触发整机重启"
+    return 0
+  fi
+  ar_attempts=$((ar_attempts + 1))
+  ar_last_try=$now
+  log "CarLife 播放中但 AR=$st → 受控重启 arcreator.service #$ar_attempts"
+  systemctl reset-failed arcreator.service >>"$LOG" 2>&1
+  systemctl restart arcreator.service >>"$LOG" 2>&1
 }
 
 # 写全透明空帧：优先让 daemon /off 自己写（内部会把 enabled 关掉并清歌词/灯），
@@ -94,9 +141,10 @@ cleanup_and_exit(){
 }
 trap 'cleanup_and_exit' TERM INT
 
-log "watcher v4 start"
+log "watcher v5 start"
 sleep "$GRACE"
 fd=0; fc=0; dis=0; was_on=0
+ar_attempts=0; ar_last_try=0; ar_gaveup=0
 
 while true; do
   if phone_connected; then
@@ -129,8 +177,14 @@ while true; do
         fd=0; fc=0
       fi
     fi
+    if phone_playing; then
+      ar_guard
+    else
+      ar_attempts=0; ar_gaveup=0
+    fi
   else
     fd=0; fc=0; was_on=0
+    ar_attempts=0; ar_gaveup=0
     dis=$((dis+1))
     if [ "$dis" -ge "$DISCONNECT_ROUNDS" ]; then
       if alive hud_daemon || alive light_capture; then

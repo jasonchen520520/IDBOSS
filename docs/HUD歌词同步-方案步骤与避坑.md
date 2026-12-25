@@ -8,14 +8,14 @@
 
 ## 0. 先给结论：齐不齐？
 
-- **车上现在跑的这套：齐，正在运行。** 探针、daemon、看守 v4、亮度补丁本体、空白欢迎图、开机钩子全部在位，指纹见第 10 节。
-- **原来的仓库一键包 0.1.5：不齐，直接拿去重装会出问题。** 缺 6 样：① 最关键的“保留欢迎亮度”补丁本体；② 空白欢迎图和它的开机重挂脚本；③ 开机 `boot-root.sh` 钩子；④ 终版参数（0.1.5 里是旧坐标 Y=450、灯 X=880/64）；⑤ 看守是旧版不是 v4；⑥ 卸载不清理开机钩子。
-- **已补齐：** 仓库已改成 **hud-lyric-sync 0.1.8**，包含上述所有脚本、参数、空白图和“从本车原厂 AR_Creator 自动打 4 字节补丁”的脚本；新包位置：`IDBOSS-repo/packages/hud-lyric-sync-0.1.8.tar.gz`。
+- **车上现在跑的这套：齐，正在运行。** 探针、daemon、看守 v5、亮度补丁本体、空白欢迎图、开机钩子全部在位，指纹见第 10 节。
+- **原来的仓库一键包 0.1.5：不齐，直接拿去重装会出问题。** 缺 6 样：① 最关键的“保留欢迎亮度”补丁本体；② 空白欢迎图和它的开机重挂脚本；③ 开机 `boot-root.sh` 钩子；④ 终版参数（0.1.5 里是旧坐标 Y=450、灯 X=880/64）；⑤ 看守是旧版（不是 v5）；⑥ 卸载不清理开机钩子。
+- **已补齐：** 仓库已改成 **hud-lyric-sync 0.1.9**，包含上述所有脚本、参数、空白图、“从本车原厂 AR_Creator 自动打 4 字节补丁”的脚本，以及 CarLife 播放中 AR 崩溃自愈；新包位置：`IDBOSS-repo/packages/hud-lyric-sync-0.1.9.tar.gz`。
 - **仍要如实说明的缺口（不影响本次使用）：**
   1. 厂商 `AR_Creator` 原文件不随包分发，用本车原厂文件现场打 4 字节补丁生成（已实车验证能生成同一 MD5）。
-  2. 红绿灯新版二进制（车上 9,945,909 字节）没打进 0.1.8，仓库红绿灯包仍是旧版 0.1.0；车上现有可直接用，重装需以车上现文件或 `lc_v2` 源码为准。
+  2. 红绿灯新版二进制（车上 9,945,909 字节）没打进 0.1.9，仓库红绿灯包仍是旧版 0.1.0；车上现有可直接用，重装需以车上现文件或 `lc_v2` 源码为准。
   3. ADB 不是本方案必需；当前车只对外开 22（SSH）和 4445（裸 shell），5555 ADB 没开。
-  4. “整机重启后再上车”这一轮还没在实车亲眼验证；看守 v4 部署后还没发生过一次真正断开会话清屏（空帧备份文件 `hud_rect_empty.bin` 目前还没生成）。下次上车按第 9 节跑一遍就闭环。
+  4. 车机重启后歌词恢复已查实：原厂 `AR_Creator` 开机约 9 秒会偶发 `std::stod` 异常退出，0.1.9 看守会在「CarLife 已连且正在播放」时受控重启 `arcreator.service` 单服务（已用停止 AR 模拟实测 2 秒拉起）；未连 CarLife/暂停时绝不重启。完整「重启→连 CarLife→放歌」实车闭环仍建议下次上车按第 9 节确认。断开清屏的空帧备份 `hud_rect_empty.bin` 同样待下次断开会话确认。
   5. CarPlay 未验证；只验证了安卓 CarLife。
 
 ---
@@ -44,8 +44,9 @@ AR-HUD 上看到歌词 / 圆形红绿灯
 CarLife 导航画面 → light_capture 每 0.4 秒截中控屏识别 → POST /light → daemon
 
 自动启停：
-hud_watcher.sh v4 每 2 秒只读查 CarLife 会话
+hud_watcher.sh v5 每 2 秒只读查 CarLife 会话
    连上 → 拉起 daemon/light_capture → POST /on
+   播放中且 AR 服务 failed → 校验 FailureAction=none 后重启 arcreator.service 单服务
    断开两轮 → 写全透明空帧清屏 → 停后台 → 清缓存
 ```
 
@@ -76,7 +77,7 @@ hud_watcher.sh v4 每 2 秒只读查 CarLife 会话
 |---|---|---|
 | IDBoss 底座 | 仓库 `IDBOSS-repo/packages/idboss-deploy-3001.tar.gz` 或文档里的 `IDBOSS-1.1.zip` | 提供 root 提权、SSH、持久化；**第一次必须** |
 | SSH 私钥/公钥 | 笔记本 `%USERPROFILE%\.ssh\id4_ed25519` 和 `.pub` | 免密登录车机 |
-| HUD 歌词一键包 | 仓库 `packages/hud-lyric-sync-0.1.8.tar.gz`（插件目录 `plugins/hud-lyric-sync/`） | 装歌词/看守/开机自启 |
+| HUD 歌词一键包 | 仓库 `packages/hud-lyric-sync-0.1.9.tar.gz`（插件目录 `plugins/hud-lyric-sync/`） | 装歌词/看守/开机自启 |
 | 红绿灯包 | 车上已有；仓库 `plugins/hud-traffic-light-hud`（旧版 0.1.0） | 可选，红绿灯倒计时 |
 | 交叉编译环境（只在要重编时用） | 云电脑 `/opt/go/bin/go`（Go 1.23）、zig 或 aarch64 交叉 gcc、Python 3 | 编 daemon/探针；正常安装不需要 |
 | 手机 CarLife | 安卓手机应用 | 放歌、导航 |
@@ -217,14 +218,14 @@ cp -p /lge/app_ro/ar_creator/data/static_welcome/static_welcome_vw.png /data/loc
 
 ---
 
-## 5. 第三步：安装 HUD 歌词主程序（0.1.8 一键包）
+## 5. 第三步：安装 HUD 歌词主程序（0.1.9 一键包）
 
 ### 5.1 传到车机
 
 方式一（scp 能用时）：
 
 ```sh
-scp -i C:\Users\Administrator\.ssh\id4_ed25519 packages\hud-lyric-sync-0.1.8.tar.gz root@10.173.189.1:/tmp/
+scp -i C:\Users\Administrator\.ssh\id4_ed25519 packages\hud-lyric-sync-0.1.9.tar.gz root@10.173.189.1:/tmp/
 ```
 
 方式二（scp 被拒时的实际做法）：本地转 base64 用 SSH 传，或从云电脑取下载链接在车机 `wget`（车机在同网段时才通）。实际维护中常用：
@@ -234,16 +235,16 @@ scp -i C:\Users\Administrator\.ssh\id4_ed25519 packages\hud-lyric-sync-0.1.8.tar
 
 ```sh
 mkdir -p /tmp/hud-lyric-sync
-tar -xzf /tmp/hud-lyric-sync-0.1.8.tar.gz -C /tmp/hud-lyric-sync --strip-components=1
+tar -xzf /tmp/hud-lyric-sync-0.1.9.tar.gz -C /tmp/hud-lyric-sync --strip-components=1
 CONFIRM=YES sh /tmp/hud-lyric-sync/install.sh
 ```
 
 看到 **`INJECT_OK daemon_pid=...`** 即成功。失败会输出 `INJECT_FAIL` 并自动回滚原厂 AR、imu、hmiroot、开机钩子，不会让车停在启动循环里；此时保留 `/tmp/ar_override.log` 和 `/data/local/hud/backup_<时间>/` 再排查。
 
-### 5.3 0.1.8 脚本实际做的事（核对用）
+### 5.3 0.1.9 脚本实际做的事（核对用）
 
 1. 停旧 HUD 后台；旧文件备份到 `/data/local/hud/backup_<时间>/`；
-2. 铺 `hud_daemon`（sha256 `5b408569…06b7b`）、`start_hud.sh`（终值 Y=440、灯 560/655/46）、`stop_hud.sh`、`cleanup_cache.sh`、`hud_watcher.sh`（v4）、`hud_doctor.sh`、`boot_hud.sh`、`patch_ar_creator.py`、`blank_welcome_1225x490.png`；
+2. 铺 `hud_daemon`（sha256 `5b408569…06b7b`）、`start_hud.sh`（终值 Y=440、灯 560/655/46）、`stop_hud.sh`、`cleanup_cache.sh`、`hud_watcher.sh`（v5）、`hud_doctor.sh`、`boot_hud.sh`、`patch_ar_creator.py`、`blank_welcome_1225x490.png`；
 3. 备份原厂 `imu.txt`、`/vw/hmiroot.sh`（只首次）；
 4. 把 build55 探针铺到 `/data/lge/ar_creator/imu/libar_probe.so`；
 5. **生成补丁本体**：包目录若自带 `AR_Creator_realcar_keep_welcome_brightness` 就复制；否则用 `patch_ar_creator.py` 对 `/lge/app_ro/ar_creator/AR_Creator` 在偏移 `0xE01C8` 把 4 字节 `54 D4 0D 94` 改成 `1F 20 03 D5`（BL→NOP，即保留欢迎画面亮度），校验 md5 必须为 `9855e70fcbc2a71a8e8864bfa9ac5803`；
@@ -310,16 +311,16 @@ CONFIRM=YES sh /tmp/hud-lyric-sync/install.sh
 1. `/lge/app_rw/wlan/boot-root.sh`（开机 root 钩子）末尾有：
    ```sh
    # >>> IDBOSS-HUD >>>
-   ( /bin/sh /data/local/hud/boot_hud.sh ) >>/data/local/hud/boot_hud.log 2>&1 &
+   nohup /bin/sh /data/local/hud/boot_hud.sh >>/data/local/hud/boot_hud.log 2>&1 </dev/null &
    # <<< IDBOSS-HUD <<<
    ```
    `boot_hud.sh`：等 `/data` 挂好（最多 30 秒）→ 等欢迎图出现（最多 90 秒）→ 若没挂空白图就 `mount --bind` → 清一次旧缓存 → 没有看守就后台启动 `hud_watcher.sh`。
 2. `/vw/hmiroot.sh` 开头有 HUD 启动行：重装 `arcreator` 的 override、执行 `start_hud.sh`（幂等，已有进程就退出）。
 
-### 8.2 看守 v4（`hud_watcher.sh`，md5 `b820bc1da5b942b7ee80d139fe1d8097`）
+### 8.2 看守 v5（`hud_watcher.sh`，6,504 B，md5 `c875bd0e0b51d0d03679c5a98675477e`）
 
 - 单实例锁：`/data/local/hud/hud_watcher.lock`（flock fd9；拉子进程前 `9>&-` 关锁 fd，防子进程继承锁）。
-- 启动后先等 `GRACE=15` 秒；之后每 2 秒只读探测（**不拉任何东西**）：
+- 启动后先等 `GRACE=15` 秒；之后每 2 秒只读探测：
   - `http://[::1]:49533/smartphoneintegration/phoneInstances/` 的 `data` 非空，或
   - `.../smartphoneIntegrationSessions/` 的 `data` 非空，或
   - `http://127.0.0.1:49531/phoneconnectionmanager/services/` 出现 `connected`/`connecting`。
@@ -327,19 +328,25 @@ CONFIRM=YES sh /tmp/hud-lyric-sync/install.sh
   - 没有 `hud_daemon` 就调用 `start_hud.sh` 拉起（单个进程最多重试 `MAXFAIL=5` 次，成功即清零）；
   - 没有 `light_capture` 就调用 `start_light_capture.sh`；
   - 之前没开投放就 `POST /on`，并记日志“会话已连 → 投放开启”。
+- 播放中 AR 自愈（0.1.9 新增，解决重启后无歌词）：
+  - 只有同时满足「CarLife 会话在 + `smartphoneIntegrationSessions` 里 `playbackState":"playing"`」才进入 AR 检查；未播放/暂停/断开直接跳过。
+  - 检查 `systemctl is-active arcreator.service`；只有 `failed`/`inactive` 这类非运行状态才处理，`active/activating/deactivating/reloading` 不动。
+  - 重启前必须核对 `systemctl show arcreator.service -p FailureAction --value` 为 `none`；不是 `none` 就记“安全拦截”并拒绝重启，防止触发原厂 `reboot-immediate`。
+  - 满足条件才执行 `systemctl reset-failed arcreator.service` + `systemctl restart arcreator.service`（只动 AR 单服务）；20 秒冷却，连续播放最多 5 次，暂停或断开 CarLife 后次数清零。日志写“CarLife 播放中但 AR=… → 受控重启 arcreator.service #N”。
+  - 实测：播放中 `systemctl stop arcreator.service` 模拟崩溃，看守 2 秒内拉起，随后 `HUD_RECT_LOAD`/`HUD_RECT_SWAP` 正常、歌词恢复同步。
 - 没连（手机断开/没开 CarLife）：连续 `DISCONNECT_ROUNDS=2` 轮确认后：
   1. `POST /off` 写全透明空帧，把空帧保存到 `/data/local/hud/hud_rect_empty.bin`；
   2. 再用 `cat 空帧 > /dev/shm/hud_rect.bin` 回填一次（保证探针收到新序号、擦掉上一块画面）；
   3. 杀掉 `light_capture`、`hud_daemon`（先普通 kill，1 秒后还在才 kill -9）；
   4. 再回填空帧一次，清 `/dev/shm/hud_rect.bin.tmp`，执行 `cleanup_cache.sh`；记日志“会话断开 → 已清屏、停后台、清缓存”。
-- 看守的边界（硬红线）：**只允许启停我方 `hud_daemon` / `light_capture`；绝不碰 `AR_Creator`、绝不碰任何系统服务、不重启、不强拉车机**。没连 CarLife 的空闲时间只做只读 HTTP 查询，不拉起任何我方后台。
-- 因此不会导致车机无限重启：AR 服务崩了也不会触发整车重启（`FailureAction=none`），看守也不会去重启 AR。
+- 看守的边界（硬红线）：除「CarLife 播放中 + AR 非运行 + `FailureAction=none`」这一条受控路径外，只允许启停我方 `hud_daemon` / `light_capture`；没连 CarLife/没放歌时只做只读 HTTP 查询，**不拉起任何东西、不碰 AR、不碰其他系统服务**；**永不重启 `vw-hmi`、永不做整机重启**。
+- 为什么不会无限重启：AR 单服务已被 override 成 `FailureAction=none`（且看守重启前再次校验），即使 AR 又崩也只停在 failed，不会触发整车重启；每次播放最多自动拉 5 次，20 秒冷却，不会死循环强拉。
 
 ### 8.3 关于“下车锁车自动清理”
 
 - 实际触发点是 **CarLife 会话断开**：手机断开/退出 CarLife 后，看守 2 轮确认（约 4 秒）加上清屏/停进程/清缓存动作，通常十几秒内把歌词和灯清掉，并清理临时截图/大日志。
 - 锁车熄火后车机下电，HUD 本身会灭；下次上电由 `boot_hud.sh` 先清一次旧缓存、重挂空白欢迎图、再启看守。
-- **验证状态要说明**：这段逻辑已部署（核对时看守 v4 进程在跑，日志有“watcher v4 start / 会话已连 → 投放开启”），但截至核对时 `hud_rect_empty.bin` 还没生成，说明部署后还没真正发生过一次断开会话清屏；整机重启后的自启也没实车验证过。下次上车务必按第 9 节做一次断开+重启验收。
+- **验证状态要说明**：这段逻辑已部署（核对时看守 v5 进程在跑，日志有“watcher v5 start / 会话已连 → 投放开启”）；播放中 AR 失效自愈已实测。断开会话清屏（生成 `hud_rect_empty.bin`）和完整整机重启→连 CarLife 放歌仍建议下次上车按第 9 节再确认一遍。
 
 ---
 
@@ -393,7 +400,7 @@ curl -s http://127.0.0.1:8100/state
 | `/data/lge/ar_creator/imu/imu.txt` | 323 B | 预加载探针 + exec 补丁本体 |
 | `/data/local/hud/hud/hud_daemon` | 7,536,792 B，sha256 `5b408569…06b7b`，md5 `984ba1e48d074dac7c19c5999244b2e5` | Go 歌词/圆灯后台（v81） |
 | `/data/local/hud/light_capture` | 9,945,909 B，sha256 `e05127df57bde8ddd2ab05963d1de7525ede2fc9c206623ca019fb07e7486f53` | 抓屏识别红绿灯 |
-| `/data/local/hud/hud_watcher.sh` | 4,612 B，md5 `b820bc1da5b942b7ee80d139fe1d8097` | 看守 v4 |
+| `/data/local/hud/hud_watcher.sh` | 6,504 B，md5 `c875bd0e0b51d0d03679c5a98675477e` | 看守 v5（会话投放/清屏 + 播放中 AR 自愈） |
 | `/data/local/hud/cleanup_cache.sh` | 791 B，md5 `ad3c9737927cf37f3c35414ac42411f3` | 清缓存 |
 | `/data/local/hud/boot_hud.sh` | 1,137 B，md5 `12b89bdb0ddf76fa4e38945dabf1e4eb` | 开机挂空欢迎图+启看守 |
 | `/data/local/hud/start_hud.sh` | 809 B，md5 `ad1700d311e0d8460060e09a7c71331f` | 启动 daemon |
@@ -433,7 +440,7 @@ curl -s http://127.0.0.1:8100/state
 | `plugins/hud-lyric-sync/patch_ar_creator.py` | 从本车原厂 AR 生成亮度补丁本体（4 字节，已实车验证可生成同 MD5） |
 | `plugins/hud-lyric-sync/blank_welcome_1225x490.png` | 车上同款空白欢迎图（3442B，md5 759f…） |
 | `plugins/hud-lyric-sync/boot_hud.sh` / `start_hud.sh` / `stop_hud.sh` / `cleanup_cache.sh` / `hud_watcher.sh` / `hud_doctor.sh` / `install.sh` / `uninstall.sh` / `ar_start_wait.sh` | 运行与安装脚本 |
-| `packages/hud-lyric-sync-0.1.8.tar.gz` | 补齐后的一键包 |
+| `packages/hud-lyric-sync-0.1.9.tar.gz` | 补齐后的一键包 |
 | `plugins/hud-traffic-light-hud/` | 红绿灯插件旧版 0.1.0（含源码 src/main.go、ocr.go；车上新版源码见 `38458067998301698/HUD_RESEARCH_20261223/lc_v2/`） |
 | `docs/HUD歌词同步-方案步骤与避坑.md` | 本手册仓库副本 |
 
@@ -464,15 +471,15 @@ curl -s http://127.0.0.1:8100/state
 11. **不要删 `/dev/shm/hud_rect.bin`**：探针映射着它，删文件会挂住最后一句；清屏只能写空帧（`/off` 或 `cat hud_rect_empty.bin >`）。
 12. **断开清屏顺序**：先 `/off` 写空帧 → 再停 daemon，顺序反了最后一帧会留在 HUD。
 13. **看守锁 fd 不能被继承**：`hud_watcher.sh` 拉子进程前必须 `9>&-`，否则新看守抢不到锁直接退出；改脚本别删。
-14. **空闲绝不能拉车机**：看守无会话时只读 HTTP；不要任何脚本去 restart AR、不要碰系统服务、不要循环拉起；这就是防“无限重启/强拉车机”的底线。
-15. **看守的 `was_on` 与 start_hud 的 `/on`**：0.1.8 的 `start_hud.sh` 不再自动 `/on`，由看守会话连上后发；如果自己手动加回 `/on`，可能出现断开清屏后又被打开、残留最后一句。
+14. **空闲绝不能拉车机**：看守无会话/未播放时只读 HTTP，不要任何脚本去 restart AR、不要碰系统服务、不要循环拉起；只有 0.1.9 看守在「CarLife 播放中 + AR failed/inactive + FailureAction=none」时允许受控重启 `arcreator.service` 单服务（20 秒冷却、最多 5 次），且永不重启 `vw-hmi`/整机。
+15. **看守的 `was_on` 与 start_hud 的 `/on`**：0.1.9 的 `start_hud.sh` 不再自动 `/on`，由看守会话连上后发；如果自己手动加回 `/on`，可能出现断开清屏后又被打开、残留最后一句。
 16. **坐标不要回到旧值**：`HUD_LYRIC_MAIN_Y=450` 会被底部截成残条；实车终值是 `440`。红绿灯是 `X=560/Y=655/尺寸46`（不是旧包 880/64）。
 17. **歌词不能塞近景车速表**：原厂近景是独立硬件层，没有注入入口；只能走 AR 远场层（约 10 米），硬挪会错位/重影。
 18. **红绿灯不是 CAN**：靠截中控屏 OCR；普通地图页/后台导航/倒车影像/弹窗遮挡时识别不到是正常；有约 0.4 秒延迟；抓屏临时 PNG 用完即删。
 19. **不要同时装多套 HUD 注入**：`hud-inject`、旧 `hud-lyric-bt/cp/cl` 会抢 `/dev/shm/hud_rect.bin`、`imu.txt`、8100 端口；只留一套。
 20. **`/data` 只有约 1GB**：不要把截图、旧安装包堆 `/data`；测试文件放 `/tmp` 并当场删；`cleanup_cache.sh` 会清临时抓屏/大日志，不动帧文件和设置。
-21. **“锁车自动清”靠断开+下电，不是门锁监听**：实际逻辑是 CarLife 会话断开触发清屏停后台；熄火下电 HUD 自然灭，下次开机 `boot_hud.sh` 清缓存+挂空欢迎图+启看守。整机这一轮目前还没实车验证，下次上车要按第 9 节验证。
-22. **控制面接口**：daemon 自带 `http://127.0.0.1:8100/panel` 网页和 `/on` `/off` `/toggle` `/level` `/lyric` `/light` 接口；如果车上另有中控下拉开关/亮度条，它调用的是同一套 8100 接口，不属于 0.1.8 包安装内容，重装系统后需要单独恢复。
+21. **“锁车自动清”靠断开+下电，不是门锁监听**：实际逻辑是 CarLife 会话断开触发清屏停后台；熄火下电 HUD 自然灭，下次开机 `boot_hud.sh` 清缓存+挂空欢迎图+启看守 v5（播放中按需自愈 AR）。完整重启→连 CarLife 放歌一轮仍建议下次按第 9 节确认。
+22. **控制面接口**：daemon 自带 `http://127.0.0.1:8100/panel` 网页和 `/on` `/off` `/toggle` `/level` `/lyric` `/light` 接口；如果车上另有中控下拉开关/亮度条，它调用的是同一套 8100 接口，不属于 0.1.9 包安装内容，重装系统后需要单独恢复。
 
 ---
 
@@ -526,27 +533,28 @@ systemctl restart arcreator.service
 | 第一次 root 方法 | 齐 | U 盘+Type-C 有线键盘+Ctrl+Alt+F1+空密码 root+IDBoss install/addkey |
 | SSH 方法/密钥/热点 IP | 齐 | 生成密钥、addkey、连 My VW、10.173.189.1、4445 兜底、Windows 跳板命令 |
 | ADB | 说明清楚 | 非必需；当前车未开 5555；要 ADB 另走联网套件 hook.sh --adb |
-| 安装流程 | 齐 | 0.1.8 install.sh 一键：铺文件、生成补丁本体、写 imu/override/hmiroot/boot-root、挂空白欢迎图、重启 AR、验收 |
+| 安装流程 | 齐 | 0.1.9 install.sh 一键：铺文件、生成补丁本体、写 imu/override/hmiroot/boot-root、挂空白欢迎图、重启 AR、验收 |
 | 亮度补丁 | 齐（脚本生成） | 4 字节 BL→NOP，实车验证生成 md5 9855e70f…；不随包分发厂商原文件 |
 | 空白欢迎图/隐藏原厂欢迎 ID | 齐 | 3442B 空白图进包；安装时立即 bind + boot_hud 开机重挂 |
 | 歌词主程序/字体/源码 | 齐 | daemon 二进制（sha 5b408569…）、Go 源码、字体、build.sh 在仓库 |
 | 探针源码/稳定二进制 | 齐（锁定 build55） | 稳定二进制 md5 558d… 在仓库/包内；重编版源码也在但不要替换 |
 | 红绿灯抓取 | 车上齐，仓库包旧 | 车上 9,945,909B sha e051… 已运行；仓库 0.1.0 旧包别覆盖；新版源码在 `HUD_RESEARCH_20261223/lc_v2` |
-| 自动启停/锁车清残留 | 代码齐，实车整轮待验 | watcher v4 + boot_hud + 双开机钩子已部署；断开清屏/重启自启下次上车验证 |
+| 自动启停/锁车清残留 | 代码齐，部分实测 | watcher v5 + boot_hud + 双开机钩子已部署；播放中 AR 失效自愈已实测，断开清屏/完整重启后放歌下次上车确认 |
 | 配置终值 | 齐 | Y=440、灯 560/655/46、HUD_BITMAP=0、亮度 255/128 |
 | 避坑 | 齐 | 本手册第 11 节 22 条 |
 | 回滚/卸载 | 齐 | stop_hud、touch hud_off、uninstall.sh（会清 boot-root 钩子、卸空白图）、手动回 imu.orig |
 | 其他插件说明 | 齐 | 全屏/防重启守护/自动连接与歌词解耦，单独列出 |
 
-**一句话：车上这套是齐的、能用的；仓库 0.1.5 已过时，已升级为 0.1.8 补齐。剩下只有两件要下次上车验收：断开清屏生成空帧、整机重启后的自启。**
+**一句话：车上这套是齐的、能用的；仓库已升级到 0.1.9。重启后无歌词的根因（原厂 AR 偶发 stod 崩、旧看守不拉）已用“播放中受控自愈 AR 单服务”补上并实测；剩下断开清屏空帧和完整重启后放歌下次上车再确认。**
 
 ---
 
-## 14. 版本变更（0.1.5 → 0.1.6 → 0.1.8）
+## 14. 版本变更（0.1.5 → 0.1.6 → 0.1.8 → 0.1.9）
 
+- **0.1.9 重启后歌词恢复**：车机重启后进入 CarLife 放歌，现场查实 `arcreator.service` 开机约 9 秒因原厂 `std::stod` 异常退出（failed/MainPID=0），daemon 有词、看守发了 `/on`，但 AR 渲染进程没起来。看守 v5 新增受控自愈：仅在 CarLife 已连且 `playbackState=playing`、AR 为 failed/inactive、`FailureAction=none` 时重启 `arcreator.service` 单服务（20 秒冷却、最多 5 次；暂停/断开重置）；未播放绝不拉。实测播放中停止 AR 后 2 秒自动拉起并恢复叠加帧。
 - **0.1.8 开机钩子修复**：旧 `boot-root.sh` 里禁用 CFS 的行 `: disabled_cfs ( ... ) &` 是语法错误，导致后面的 HUD 钩子永远执行不到（重启后空白欢迎图不重挂、看守不启动，原厂 ID/四框露出）。已改为合法空操作 `: disabled_cfs`；HUD 钩子改 `nohup ... </dev/null &`；`/vw/hmiroot.sh` 增加 `boot_hud.sh` 双保险；`install.sh` 同样处理。
 - 安装包新增 `boot_hud.sh`、`blank_welcome_1225x490.png`、`patch_ar_creator.py`；
 - `install.sh` 自动生成补丁本体并校验 md5、绑定空白欢迎图、写 `boot-root.sh` 的 `IDBOSS-HUD` 钩子；失败回滚会一起撤掉钩子；
 - `uninstall.sh` 补上移除 `IDBOSS-HUD` 钩子、卸载空白欢迎图；
 - `start_hud.sh` 改用实车终值（Y=440 / 灯 X=560 Y=655 尺寸46）并去掉自动 `/on`；
-- 包内看守为 v4、清理脚本为终版。
+- 0.1.8 包内看守为 v4、清理脚本为终版；0.1.9 起看守升级为 v5（含播放中 AR 自愈）。
