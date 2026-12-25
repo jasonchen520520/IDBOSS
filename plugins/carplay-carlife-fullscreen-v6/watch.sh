@@ -483,6 +483,14 @@ while true; do
   fi
   surface=$(foreground_surface "$vis") && want=full || want=factory
   read -r cur <"$STATE" 2>/dev/null
+  # V2.6: surface stays visible on the App-Connect hub too, so when we think we
+  # are full ask the view tree whether the hub page is what is actually on
+  # screen; if so fall through to the normal leave/factory path at once.
+  if [ "$want" = "full" ] && [ "$cur" = "full" ] && probe_daemon; then
+    case "$PLINE" in
+      *reason=hub*) want=factory; surface="" ;;
+    esac
+  fi
 
   # Just booted (or the HMI just restarted): the desktop is already factory, so
   # do not pay a cold attach for a no-op. Confirm it once the daemon is up.
