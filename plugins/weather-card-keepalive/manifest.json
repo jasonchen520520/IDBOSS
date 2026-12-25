@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "id": "weather-card-keepalive",
+  "name": "天气卡片常驻",
+  "version": "1.0.0",
+  "supported_system_versions": ["2961", "2978", "2995", "3001"],
+  "type": "script",
+  "enabled": true,
+  "autostart": true,
+  "entrypoint": "weather_kick.sh",
+  "install_script": "install.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "ready": { "type": "file", "file": "/data/local/weather/weather_kick.log", "stable_sec": 2 },
+  "restart": { "policy": "always", "max_retries": 0, "backoff_sec": [10] },
+  "start_timeout_sec": 30,
+  "stop_timeout_sec": 15,
+  "priority": 40,
+  "cat": "车机系统",
+  "desc": "上车不用手点，桌面天气卡自己出温度：开机先修车机网络（默认路由/DNS），再自动“拉起天气 App→等推数→回桌面”补数，全程不碰固件。",
+  "function": [
+    "开机自愈：无默认路由时按热点 BSSID 反查真实网关自动补路由；DNS 解析失败时改写 resolv.conf（有备份）",
+    "卡片无数据时自动拉起天气 App，等 6 秒取到数据后回桌面（入口 UUID 运行时动态查，重启不失效）",
+    "看守崩溃/被杀后 10 秒内自动重起；flock 单实例防双开"
+  ],
+  "risk": "补数时天气界面会闪约 6 秒；会改 /etc/resolv.conf（仅当原 DNS 坏，已备份可还原）；不改固件、不杀原厂进程"
+}
