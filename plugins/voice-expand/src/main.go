@@ -23,7 +23,7 @@ import (
 	"unicode"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 type Rule struct {
 	Intent string   `json:"intent"`
@@ -53,6 +53,7 @@ type App struct {
 	hudURL   string
 	regURL   string
 	rsiBin   string
+	rsi      *rsiClient
 	logger   *log.Logger
 	client   *http.Client
 	mu       sync.Mutex
@@ -69,6 +70,8 @@ func main() {
 		hudURL    = flag.String("hud", "http://127.0.0.1:8100", "hud_daemon base URL")
 		regURL    = flag.String("registry", "http://[::1]:80", "RSI registry base URL")
 		rsiBin    = flag.String("rsi-subscribe", "/lge/app_ro/bin/rsi-subscribe", "rsi-subscribe binary")
+		rsiSend   = flag.String("rsi-send", "/lge/app_ro/bin/rsi-send", "rsi-send binary")
+		rsiReg    = flag.String("rsi-registry", "http://[::1]:80", "RSI service registry base URL")
 		logPath   = flag.String("log", "", "log file path (empty = stdout only)")
 		pidPath   = flag.String("pidfile", "", "pid file path")
 		listen    = flag.String("listen", "127.0.0.1:8102", "local status HTTP listen")
@@ -128,6 +131,7 @@ func main() {
 		hudURL:   strings.TrimRight(*hudURL, "/"),
 		regURL:   strings.TrimRight(*regURL, "/"),
 		rsiBin:   *rsiBin,
+		rsi:      newRSIClient(*rsiSend, *rsiReg),
 		logger:   logger,
 		client:   client,
 		lastSeen: map[string]time.Time{},
@@ -202,16 +206,49 @@ func loadConfig(path string) (Config, error) {
 
 func builtinRules() []Rule {
 	return []Rule{
-		{Intent: "lyric.on", Words: []string{"打开歌词", "开启歌词", "显示歌词", "把歌词打开", "把歌词显示", "歌词打开", "歌词显示", "歌词出来", "我要看歌词", "打开hud歌词", "显示hud歌词"}},
-		{Intent: "lyric.off", Words: []string{"关闭歌词", "关歌词", "关掉歌词", "把歌词关掉", "把歌词关了", "不要歌词", "隐藏歌词", "去掉歌词", "歌词关掉", "歌词隐藏", "关闭hud歌词", "关掉hud歌词"}},
-		{Intent: "lyric.brighter", Words: []string{"歌词亮一点", "歌词调亮", "把歌词调亮", "歌词太暗", "歌词太暗了", "歌词暗了", "歌词不够亮", "歌词清楚点", "歌词清晰点", "歌词亮点", "歌词亮些", "调亮歌词", "歌词亮度高一点"}},
-		{Intent: "lyric.dimmer", Words: []string{"歌词暗一点", "歌词暗点", "歌词调暗", "把歌词调暗", "歌词太亮", "歌词太亮了", "歌词刺眼", "歌词太刺眼", "歌词暗些", "调暗歌词", "歌词亮度低一点"}},
+		{Intent: "lyric.on", Words: []string{"打开歌词", "开启歌词", "显示歌词", "把歌词打开", "把歌词显示", "歌词打开", "歌词显示", "歌词出来", "我要看歌词", "打开hud歌词", "显示hud歌词", "把歌词打开吧", "显示歌词吧", "歌词放出来", "帮我开歌词", "打开歌词显示"}},
+		{Intent: "lyric.off", Words: []string{"关闭歌词", "关歌词", "关掉歌词", "把歌词关掉", "把歌词关了", "不要歌词", "隐藏歌词", "去掉歌词", "歌词关掉", "歌词隐藏", "关闭hud歌词", "关掉hud歌词", "把歌词关了吧", "别显示歌词了", "歌词别显示了", "把歌词隐藏", "关掉歌词显示"}},
+		{Intent: "lyric.brighter", Words: []string{"歌词亮一点", "歌词调亮", "把歌词调亮", "歌词太暗", "歌词太暗了", "歌词暗了", "歌词不够亮", "歌词清楚点", "歌词清晰点", "歌词亮点", "歌词亮些", "调亮歌词", "歌词亮度高一点", "歌词看不清", "歌词太淡", "歌词字太淡", "歌词不亮", "歌词不够清楚", "歌词再亮点", "歌词字太暗"}},
+		{Intent: "lyric.dimmer", Words: []string{"歌词暗一点", "歌词暗点", "歌词调暗", "把歌词调暗", "歌词太亮", "歌词太亮了", "歌词刺眼", "歌词太刺眼", "歌词暗些", "调暗歌词", "歌词亮度低一点", "歌词刺眼睛", "歌词太亮刺眼", "歌词字太亮"}},
 		{Intent: "lyric.auto", Words: []string{"歌词自动亮度", "歌词亮度自动", "歌词恢复自动", "歌词自动"}},
 		{Intent: "lyric.max", Words: []string{"歌词最亮", "歌词亮度最大", "歌词调到最亮"}},
 		{Intent: "lyric.min", Words: []string{"歌词最暗", "歌词调到最暗"}},
+		{Intent: "sunblind.open", Words: []string{"打开遮阳帘", "开启遮阳帘", "遮阳帘打开", "把遮阳帘打开", "把帘子打开", "打开帘子", "拉开遮阳帘", "遮阳帘拉开", "遮阳帘开一下", "天窗遮阳帘打开", "遮阳帘升起来", "把天窗帘打开", "打开天窗帘"}},
+		{Intent: "sunblind.close", Words: []string{"关闭遮阳帘", "关遮阳帘", "把遮阳帘关上", "把遮阳帘关掉", "遮阳帘关闭", "把帘子关上", "关上帘子", "拉上遮阳帘", "遮阳帘拉上", "遮阳帘合上", "太晒了", "晒死了", "太阳太晒了", "太阳太毒了", "天窗遮阳帘关闭", "把天窗帘关上", "关天窗帘", "光太强了"}},
+		{Intent: "sunblind.half", Words: []string{"遮阳帘开一半", "遮阳帘一半", "遮阳帘半开", "遮阳帘开一半就行", "遮阳帘打开一半", "遮阳帘调到一半", "帘子开一半", "遮阳帘50%", "天窗帘开一半"}},
+		{Intent: "media.next", Words: []string{"下一首", "下一曲", "下一首歌", "换一首", "换首歌", "换歌", "切歌", "切下一首", "不想听这首", "跳过这首", "下一首吧", "来下一首"}},
+		{Intent: "media.prev", Words: []string{"上一首", "上一曲", "前一首", "切回上一首", "回到上一首", "上一首歌", "再来上一首"}},
+		{Intent: "media.pause", Words: []string{"暂停", "暂停播放", "暂停音乐", "暂停一下", "别放了", "停一下音乐"}},
+		{Intent: "media.play", Words: []string{"继续播放", "继续放", "接着放", "接着播放", "恢复播放", "继续放歌"}},
+		{Intent: "media.playpause", Words: []string{"播放暂停"}},
+		{Intent: "volume.up", Words: []string{"听不清", "听不见", "声音太小了", "声音太小", "声音听不见", "音量太小了", "声音不够大", "太小声了"}},
+		{Intent: "volume.down", Words: []string{"太吵了", "吵死了", "声音太大了", "声音太吵了", "声音有点大", "太吵"}},
+		{Intent: "volume.mute", Words: []string{"静音", "把声音关掉", "关闭声音", "不要声音", "静音一下"}},
+		{Intent: "volume.unmute", Words: []string{"取消静音", "打开声音", "恢复声音", "声音打开", "把声音开开"}},
+		{Intent: "ac.on", Words: []string{"打开空调", "开启空调", "开空调", "空调打开", "把空调打开", "空调开一下", "空调开开", "开一下空调"}},
+		{Intent: "ac.off", Words: []string{"关闭空调", "关空调", "把空调关掉", "把空调关了", "空调关闭", "空调关掉", "关掉空调", "空调关一下"}},
+		{Intent: "defrost.front.on", Words: []string{"前挡除雾", "打开前挡除雾", "前挡风玻璃起雾", "前面起雾了", "前挡看不清了", "前挡风玻璃看不清了", "打开前风窗除雾", "前风挡除雾", "前挡玻璃起雾了", "挡风玻璃起雾了"}},
+		{Intent: "defrost.front.off", Words: []string{"关闭前挡除雾", "关掉前挡除雾", "关闭前风窗除雾", "前挡除雾关掉"}},
+		{Intent: "defrost.rear.on", Words: []string{"后窗加热", "打开后窗加热", "后窗除霜", "打开后风窗除霜", "后窗起雾了", "后挡起雾了", "后挡风玻璃起雾", "后窗玻璃起雾"}},
+		{Intent: "defrost.rear.off", Words: []string{"关闭后窗加热", "关掉后窗加热", "关闭后窗除霜", "后挡加热关掉"}},
+		{Intent: "defrost.max.on", Words: []string{"前挡最大除雾", "最大除雾", "前挡风玻璃完全看不清", "全车除雾"}},
+		{Intent: "defrost.max.off", Words: []string{"关闭最大除雾", "关掉最大除雾"}},
+		{Intent: "recirc.on", Words: []string{"打开内循环", "开内循环", "内循环打开", "内循环开一下", "开一下内循环"}},
+		{Intent: "recirc.off", Words: []string{"关闭内循环", "关内循环", "外循环", "打开外循环", "外循环打开", "切到外循环"}},
+		{Intent: "steering.on", Words: []string{"打开方向盘加热", "方向盘加热打开", "开方向盘加热", "方向盘冻手", "方向盘加热开一下", "方向盘太冷了"}},
+		{Intent: "steering.off", Words: []string{"关闭方向盘加热", "方向盘加热关闭", "关方向盘加热", "关掉方向盘加热", "方向盘加热关掉"}},
+		{Intent: "seat.left.heating.on", Words: []string{"打开座椅加热", "座椅加热打开", "开座椅加热", "座椅加热开一下", "座椅加热"}},
+		{Intent: "seat.left.heating.off", Words: []string{"关闭座椅加热", "关座椅加热", "关掉座椅加热", "座椅加热关掉", "座椅加热关了"}},
+		{Intent: "seat.right.heating.on", Words: []string{"副驾座椅加热", "打开副驾座椅加热", "副驾座椅加热打开", "副驾座椅加热开一下"}},
+		{Intent: "seat.right.heating.off", Words: []string{"关闭副驾座椅加热", "关副驾座椅加热", "副驾座椅加热关掉", "副驾座椅加热关了"}},
+		{Intent: "seat.left.ventilation.on", Words: []string{"打开座椅通风", "座椅通风", "座椅通风开一下"}},
+		{Intent: "seat.left.ventilation.off", Words: []string{"关闭座椅通风", "关座椅通风", "座椅通风关掉"}},
+		{Intent: "seat.right.ventilation.on", Words: []string{"副驾座椅通风", "打开副驾座椅通风"}},
+		{Intent: "seat.right.ventilation.off", Words: []string{"关闭副驾座椅通风", "副驾座椅通风关掉"}},
+		{Intent: "ambient.on", Words: []string{"打开氛围灯", "开氛围灯", "氛围灯打开", "氛围灯开一下", "氛围灯亮起来", "开一下氛围灯"}},
+		{Intent: "ambient.off", Words: []string{"关闭氛围灯", "关氛围灯", "氛围灯关闭", "氛围灯光关掉", "氛围灯关掉", "氛围灯灭了"}},
 	}
 }
-
 func (a *App) serveStatus(addr string) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/state", func(w http.ResponseWriter, r *http.Request) {
@@ -299,7 +336,7 @@ func (a *App) processText(raw, source string) Event {
 	a.lastSeen[n] = now
 	a.mu.Unlock()
 
-	m := a.match(raw)
+	m := a.resolve(raw)
 	if m.Intent == "" {
 		ev.Result = "no-match"
 		a.record(ev)
@@ -308,7 +345,7 @@ func (a *App) processText(raw, source string) Event {
 	}
 	ev.Intent = m.Intent
 	ev.Score = m.Score
-	action, result := a.execute(m.Intent)
+	action, result := a.execute(m)
 	ev.Action = action
 	ev.Result = result
 	a.record(ev)
@@ -330,6 +367,7 @@ type matchResult struct {
 	Intent string
 	Word   string
 	Score  int
+	Arg    string
 }
 
 func (a *App) match(raw string) matchResult {
@@ -388,41 +426,6 @@ func (a *App) match(raw string) matchResult {
 		return matchResult{}
 	}
 	return best
-}
-
-func (a *App) execute(intent string) (string, string) {
-	switch intent {
-	case "lyric.on":
-		return "hud /on", a.hudPost("/on")
-	case "lyric.off":
-		return "hud /off", a.hudPost("/off")
-	case "lyric.auto":
-		return "hud /level?level=auto", a.hudPost("/level?level=auto")
-	case "lyric.max":
-		return "hud /level?level=255", a.hudPost("/level?level=255")
-	case "lyric.min":
-		return "hud /level?level=0", a.hudPost("/level?level=0")
-	case "lyric.brighter", "lyric.dimmer":
-		cur, err := a.hudEffective()
-		if err != nil {
-			return "hud state", "err " + err.Error()
-		}
-		step := a.cfg.BrightStep
-		next := cur + step
-		if intent == "lyric.dimmer" {
-			next = cur - step
-		}
-		if next < 0 {
-			next = 0
-		}
-		if next > 255 {
-			next = 255
-		}
-		res := a.hudPost("/level?level=" + strconv.Itoa(next))
-		return fmt.Sprintf("hud /level?level=%d (from %d)", next, cur), res
-	default:
-		return "", "unknown intent"
-	}
 }
 
 func (a *App) hudPost(path string) string {

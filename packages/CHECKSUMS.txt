@@ -36,3 +36,4 @@ ffab00e2dbd99d8710707f0dd3564fee51450bce82d8961c5f5bc684c4c46c99  idboss-deploy-
 dd8708d5b4e95331234269ff6c4fbdc94c66358e6c8019df00e19db29b1a113c  weather-card-keepalive-1.0.0.tar.gz
 3f8d0877b336de449d071aafde5b2775b4e1f7433dcabc462f4d767faafdb708  IDBOSS-HUD同步红绿灯倒计时-0.1.11.tar.gz
 339f23144e7f64d29b03a6d9233f523aa6c070aeaa823f96daecc0e4a8f0fa12  voice-expand-0.1.0.tar.gz
+9cf40f02fa732d484e602d7151c8513f617e29d1e749ea64fe9cd08f9f252750  voice-expand-0.2.0.tar.gz
