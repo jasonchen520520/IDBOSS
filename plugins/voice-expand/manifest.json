@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "voice-expand",
+  "name": "IDBOSS 语音扩展包",
+  "version": "0.1.0",
+  "supported_system_versions": [
+    "3001"
+  ],
+  "type": "daemon",
+  "enabled": true,
+  "autostart": true,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "ready": {
+    "type": "file",
+    "stable_sec": 2
+  },
+  "restart": {
+    "policy": "never",
+    "max_retries": 0,
+    "backoff_sec": []
+  },
+  "start_timeout_sec": 15,
+  "stop_timeout_sec": 10,
+  "priority": 40
+}

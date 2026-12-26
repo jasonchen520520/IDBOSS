@@ -34,3 +34,5 @@ ffab00e2dbd99d8710707f0dd3564fee51450bce82d8961c5f5bc684c4c46c99  idboss-deploy-
 21e7f0af7b8f0aef17dc6872fb8427966cd911668bfdc1b9d6f82cba9c72e8bf  hud-lyric-sync-0.1.9-idboss.tar.gz
 9575b7b645b97b6ecfac1956a6b877c9c04c31e8a0068e85426c5dfa3104474b  hud-lyric-sync-0.1.10.tar.gz
 dd8708d5b4e95331234269ff6c4fbdc94c66358e6c8019df00e19db29b1a113c  weather-card-keepalive-1.0.0.tar.gz
+3f8d0877b336de449d071aafde5b2775b4e1f7433dcabc462f4d767faafdb708  IDBOSS-HUD同步红绿灯倒计时-0.1.11.tar.gz
+339f23144e7f64d29b03a6d9233f523aa6c070aeaa823f96daecc0e4a8f0fa12  voice-expand-0.1.0.tar.gz

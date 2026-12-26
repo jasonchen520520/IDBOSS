@@ -2,7 +2,7 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS",
-    "updated": "2026-12-26T01:45:00+08:00",
+    "updated": "2026-12-26T09:00:00+08:00",
     "token_required": false,
     "note": "IDBoss 公开市场清单：status=verified 为实车逐项验证通过；status=listed 为用户确认上架（验证状态见 verify 字段和插件 README/风险说明，固件不符的别装）。未上架的其余 8 个不在清单内。"
   },
@@ -384,6 +384,33 @@
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS/blob/main/plugins/weather-card-keepalive/README.md"
+    },
+    {
+      "id": "voice-expand",
+      "name": "IDBOSS 语音扩展包",
+      "cat": "语音",
+      "version": "0.1.0",
+      "type": "daemon",
+      "min_fw": "3001",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS/main/packages/voice-expand-0.1.0.tar.gz",
+      "sha256": "339f23144e7f64d29b03a6d9233f523aa6c070aeaa823f96daecc0e4a8f0fa12",
+      "size": 2382746,
+      "desc": "旁听原厂语音识别原文，用车机语音控制 AR-HUD 歌词开关、调亮、调暗、自动/最亮；不抢麦克风、不改原厂词表。",
+      "function": "识别到含「歌词」的口令后调用本机 hud_daemon（127.0.0.1:8100）：打开/关闭歌词、亮度 ±32、自动亮度、最亮/最暗。",
+      "guide": [
+        "核对固件：仅 ID.4 CROZZ 3001 / HCN1.1.153；需已装好 IDBoss 底座和 hud-lyric-sync（HUD 歌词本体，8100 在跑）。",
+        "车机浏览器打开 http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS 语音扩展包」→「在线安装」→「启用」。",
+        "只读验收：curl -s http://127.0.0.1:8102/state；或 curl 'http://127.0.0.1:8102/test?text=歌词亮一点' 看 HUD 亮度是否变化。",
+        "实车用「你好大众」唤醒原厂语音，说「打开歌词 / 关闭歌词 / 歌词亮一点 / 歌词暗一点 / 歌词自动亮度 / 歌词最亮」；连 CarLife 时不要用方向盘语音键（可能唤手机助手）。",
+        "日志在 /data/idboss/plugins/voice-expand/data/voice-expand.log；能看到 text=\"...\" 行说明已听到原厂识别原文。",
+        "停用/卸载：idboss stop voice-expand && idboss off voice-expand 后删 /data/idboss/plugins/voice-expand；不要动 hud-lyric-sync 本体。"
+      ],
+      "risk": "【已上架（用户确认）；验证状态：未实车验证】首版只支持歌词开关/亮度；rsi-subscribe 在 3001 上是否可执行未实测，失败会自动降级轮询。连 CarLife 时语音键可能唤手机助手，必须用「你好大众」。不抢麦克风、不改原厂系统。",
+      "status": "listed",
+      "download_count": 0,
+      "install_count": 0,
+      "homepage": "https://github.com/jasonchen520520/IDBOSS/blob/main/plugins/voice-expand/README.md",
+      "verify": "unverified"
     }
   ]
 }
