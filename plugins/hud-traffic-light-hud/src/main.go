@@ -140,7 +140,7 @@ func isWhite(r, g, b int) bool {
 }
 
 type component struct {
-	area             int
+	area                   int
 	minX, maxX, minY, maxY int
 }
 
@@ -521,6 +521,46 @@ func postLight(api, color string, sec int) error {
 	return nil
 }
 
+// ---------------- 截屏落盘保护（0.1.12） ----------------
+// 原则：截图只存在内存盘 /dev/shm，同一文件名覆盖写；每帧解完立刻删；
+// 启动、每 N 帧、退出各扫一遍残留；内存盘余量不足时自动清场并暂停抓屏。
+const capFilePrefix = "hud_light_cap"
+
+func shmDir() string { return "/dev/shm" }
+
+// sweepFrames 删除 /dev/shm 下所有本程序可能留下的截图文件（保留锁文件）。
+func sweepFrames() int {
+	d := shmDir()
+	ents, err := os.ReadDir(d)
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for _, e := range ents {
+		name := e.Name()
+		if !strings.HasPrefix(name, capFilePrefix) && !strings.HasPrefix(name, "hud_cap_") {
+			continue
+		}
+		if strings.HasSuffix(name, ".lock") {
+			continue
+		}
+		if err := os.Remove(d + "/" + name); err == nil {
+			n++
+		}
+	}
+	return n
+}
+
+// shmAvailMB 返回 /dev/shm 可用与总量（MB）。失败返回 -1。
+func shmAvailMB() (int, int) {
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(shmDir(), &st); err != nil {
+		return -1, -1
+	}
+	bs := uint64(st.Bsize)
+	return int(uint64(st.Bavail) * bs / 1048576), int(uint64(st.Blocks) * bs / 1048576)
+}
+
 func postClear(api string) {
 	client := &http.Client{Timeout: 800 * time.Millisecond}
 	resp, err := client.Post(api, "application/json", bytes.NewReader([]byte(`{"clear":true}`)))
@@ -550,12 +590,16 @@ func runLoop() {
 		fmt.Fprintln(os.Stderr, "another light_capture is already running")
 		os.Exit(0)
 	}
-	// Self-clean any stale frame left by a previous crash.
+	// Self-clean any stale frame left by a previous crash / kill -9.
 	cleanupTmp := func() {
 		os.Remove(tmp)
 		os.Remove(tmp + ".tmp")
+		sweepFrames()
 	}
 	cleanupTmp()
+	if free, total := shmAvailMB(); free >= 0 {
+		fmt.Printf("shm guard: %dMB free / %dMB total, 截图不落盘\n", free, total)
+	}
 	defer func() {
 		cleanupTmp()
 		postClear(offAPI)
@@ -570,6 +614,8 @@ func runLoop() {
 	fmt.Printf("light_capture start tmp=%s interval=%s api=%s\n", tmp, interval, api)
 	lastOK := time.Time{}
 	noDetectSince := time.Time{}
+	frames := 0
+	errStreak := 0
 	for {
 		select {
 		case <-ctx.Done():
@@ -577,6 +623,21 @@ func runLoop() {
 			return
 		default:
 		}
+		// 每 25 帧（约 10 秒）巡检一次：清残留 + 看内存盘余量。
+		if frames%25 == 0 {
+			sweepFrames()
+			if free, _ := shmAvailMB(); free >= 0 && free < 8 {
+				cleanupTmp()
+				fmt.Fprintf(os.Stderr, "shm low (%dMB free), 已清图并暂停 2s\n", free)
+				select {
+				case <-ctx.Done():
+					cleanupTmp()
+					return
+				case <-time.After(2 * time.Second):
+				}
+			}
+		}
+		frames++
 		cleanupTmp()
 		cmdStr := fmt.Sprintf(cmdTpl, tmp)
 		cmd := exec.CommandContext(ctx, "sh", "-c", cmdStr)
@@ -585,12 +646,22 @@ func runLoop() {
 		cmd.Stderr = &stderr
 		err := cmd.Run()
 		if err != nil {
+			errStreak++
 			if debug {
 				fmt.Fprintf(os.Stderr, "capture err: %v %s\n", err, strings.TrimSpace(stderr.String()))
+			}
+			cleanupTmp()
+			if errStreak >= 10 {
+				// 连续失败别硬刷屏幕和磁盘，歇 3 秒再来。
+				cleanupTmp()
+				time.Sleep(3 * time.Second)
+				errStreak = 0
+				continue
 			}
 			time.Sleep(interval)
 			continue
 		}
+		errStreak = 0
 		im, err := loadRGBA(tmp)
 		cleanupTmp() // delete immediately after decoding into memory
 		if err != nil {

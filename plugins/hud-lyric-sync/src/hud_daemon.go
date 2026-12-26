@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -50,6 +51,10 @@ var (
 	lightX     = envInt("HUD_LIGHT_X", 165)
 	lightY     = envInt("HUD_LIGHT_Y", -1) // -1=自动对齐歌词墨迹中线
 	lightSize  = envInt("HUD_LIGHT_SIZE", 68)
+	lightStretch = envInt("HUD_LIGHT_STRETCH", 100)
+	lightStyle   = envStr("HUD_LIGHT_STYLE", "ring")
+	lightTest    = envInt("HUD_LIGHT_TEST", 0)
+	noClearBand  = envInt("HUD_NO_CLEARBAND", 1) // 近区纵向压扁补偿百分比，100=不补
 	// Bitmap mode capsule position in logical (pre-flip) 1120x780 coords.
 	// Default: logical center (935,274) -> final surface center (935,506),
 	// i.e. middle visible band right side, above the near-field speed/limit strip.
@@ -73,6 +78,13 @@ func clampInt(v, lo, hi int) int {
 		return hi
 	}
 	return v
+}
+
+func envStr(k, d string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return d
 }
 
 func envInt(k string, d int) int {
@@ -269,11 +281,49 @@ func trafficLightRects(colName string, sec int, bx, by int) []rect {
 	if size < 48 {
 		size = 48
 	}
-	if size > 96 {
-		size = 96
+	if size > 240 {
+		size = 240
 	}
 	R := size / 2
 	var out []rect
+	if strings.EqualFold(lightStyle, "chip") {
+		if sec < 0 {
+			sec = 0
+		}
+		if sec > 99 {
+			sec = 99
+		}
+		w := size + size/2
+		out := roundRectRects(bx, by, w, size, size/5, p.ring)
+		dg := lineToRects(strconv.Itoa(sec), bx, by, size-22, size-26, colorOf(8, 34, 18))
+		if len(dg) > 0 {
+			minX, maxX := dg[0].x, dg[0].x+dg[0].w
+			minY, maxY := dg[0].y, dg[0].y+dg[0].h
+			for _, r := range dg[1:] {
+				if r.x < minX {
+					minX = r.x
+				}
+				if r.x+r.w > maxX {
+					maxX = r.x + r.w
+				}
+				if r.y < minY {
+					minY = r.y
+				}
+				if r.y+r.h > maxY {
+					maxY = r.y + r.h
+				}
+			}
+			dx := bx - (minX+maxX)/2
+			dy := by - (minY+maxY)/2
+			for i := range dg {
+				dg[i].x += dx
+				dg[i].y += dy
+			}
+			out = append(out, dg...)
+		}
+		return out
+	}
+
 	out = append(out, discRects(bx, by, R+4, p.glow0, 255)...)
 	out = append(out, discRects(bx, by, R+2, p.glow1, 255)...)
 	out = append(out, discRects(bx, by, R, p.ring, 255)...)
@@ -328,6 +378,7 @@ type lightState struct {
 	Color string `json:"color"`
 	Sec   int    `json:"sec"`
 	TS    int64  `json:"ts"`
+	Src   string `json:"src,omitempty"` // capture=抓屏识别 / nav=CarLife 导航接口 / api=外部推送
 }
 
 type appState struct {
@@ -532,7 +583,9 @@ func compose() []rect {
 	var out []rect
 	// 每帧先把整条歌词带透明清一遍：换句时清掉旧字残影，避免两行字叠在一起闪。
 	if ly != nil && ly.Text != "" {
-		out = append(out, rect{x: 0, y: lyricMainY - 40, w: 1120, h: lyricBoxH + 80, r: 0, g: 0, b: 0, a: 0})
+		if noClearBand == 0 {
+			out = append(out, rect{x: 0, y: lyricMainY - 40, w: 1120, h: lyricBoxH + 80, r: 0, g: 0, b: 0, a: 0})
+		}
 		main, next := ly.Text, ""
 		if showNext {
 			next = ly.Next
@@ -547,8 +600,34 @@ func compose() []rect {
 	if lightY >= 0 {
 		lightCY = lightY
 	}
+	if lightTest == 1 {
+		for i, yy := range []int{540, 580, 620, 660, 700, 740} {
+			cc := colorOf(44, 232, 120)
+			if i%2 == 1 {
+				cc = colorOf(255, 205, 68)
+			}
+			out = append(out, roundRectRects(lightX, yy, 26, 20, 4, cc)...)
+		}
+		if len(out) > maxRects {
+			out = out[:maxRects]
+		}
+		return out
+	}
 	if len(ls) > 0 {
-		out = append(out, trafficLightRects(ls[0].Color, ls[0].Sec, lightX, lightCY)...)
+		lr := trafficLightRects(ls[0].Color, ls[0].Sec, lightX, lightCY)
+		if lightStretch > 0 && lightStretch != 100 {
+			k := float64(lightStretch) / 100.0
+			for i := range lr {
+				ny := lightCY + int(float64(lr[i].y-lightCY)*k+0.5)
+				nh := int(float64(lr[i].h)*k + 0.5)
+				if nh < 1 {
+					nh = 1
+				}
+				lr[i].y = ny
+				lr[i].h = nh
+			}
+		}
+		out = append(out, lr...)
 	}
 	if len(out) > maxRects {
 		out = out[:maxRects]
@@ -835,7 +914,7 @@ func renderLoop() {
 	var lastKey string
 	// 启动瞬间先发一阵“透明清屏块”，把上一个版本残留在两个交换缓冲里的旧字清掉。
 	// 矩形通道只擦上一帧自己画过的区域，布局挪动后旧位置的字不会被自动擦除。
-	if env("HUD_START_CLEAR", "1") == "1" {
+	if env("HUD_START_CLEAR", "0") == "1" {
 		clr := []rect{{x: 100, y: 150, w: 940, h: 340, r: 0, g: 0, b: 0, a: 0}}
 		for i := 0; i < 24; i++ {
 			if _, _, err := writeFrame(framePath, clr); err == nil {
@@ -889,6 +968,17 @@ func httpGetBody(url string) ([]byte, error) {
 var navLast = map[string]string{}
 
 func logNav(name string, body []byte) {
+	// 0.2.1：导航日志自带上限，超过 256KB 只留尾部 100 行，绝不让它把 /tmp 或 /data 涨爆。
+	const navLogMax = 256 << 10
+	if fi, err := os.Stat(navLogPath); err == nil && fi.Size() > navLogMax {
+		if b, err := os.ReadFile(navLogPath); err == nil {
+			lines := strings.Split(string(b), "\n")
+			if len(lines) > 100 {
+				lines = lines[len(lines)-100:]
+			}
+			os.WriteFile(navLogPath, []byte(strings.Join(lines, "\n")), 0644)
+		}
+	}
 	f, err := os.OpenFile(navLogPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
 	if err != nil {
 		return
@@ -1010,6 +1100,52 @@ func extractLights(body []byte) []lightState {
 	return uniq
 }
 
+// ---------------- 导航活动探测（0.2.2，借鉴 jackyyc/id-traffic-external-phone） ----------------
+// 车机自带两个只读接口能看出"导航是不是在进行"：
+//   1337   /navinterface/guidanceInformation?$fields=guidanceActive
+//   49501  /guidance/drivingContexts?$fields=activeRoute&$expand=0
+// 只在导航时抓屏，平时完全不抓，避免车机空转一卡一卡。
+var (
+	navActiveMs   int64 // 最近一次判定"在导航"的时刻（unix ms）
+	navProbeOkMs  int64 // 最近一次接口有响应（说明这两个接口在本车可用）
+)
+
+func navActiveLoop() {
+	if env("HUD_NAV_PROBE", "1") != "1" {
+		return
+	}
+	type probe struct{ port, path string }
+	probes := []probe{
+		{"1337", "/navinterface/guidanceInformation?$fields=guidanceActive"},
+		{"49501", "/guidance/drivingContexts?$fields=activeRoute&$expand=0"},
+	}
+	for {
+		active, ok := false, false
+		for _, p := range probes {
+			body, err := httpGetBody("http://[::1]:" + p.port + p.path)
+			if err != nil {
+				continue
+			}
+			ok = true
+			txt := strings.ToLower(string(body))
+			if p.port == "1337" && strings.Contains(txt, "\"guidanceactive\":true") {
+				active = true
+			}
+			if p.port == "49501" && strings.Contains(txt, "\"activeroute\":{") {
+				active = true
+			}
+		}
+		now := nowMs()
+		if ok {
+			atomic.StoreInt64(&navProbeOkMs, now)
+		}
+		if active {
+			atomic.StoreInt64(&navActiveMs, now)
+		}
+		time.Sleep(10 * time.Second)
+	}
+}
+
 func navLoop() {
 	urls := map[string]string{
 		"ctx": "http://[::1]:49533/simplenavigation/drivingContexts/",
@@ -1037,6 +1173,7 @@ func navLoop() {
 				now := nowMs()
 				for i := range ls {
 					ls[i].TS = now
+					ls[i].Src = "nav"
 				}
 				mu.Lock()
 				state.Lights = ls
@@ -1172,7 +1309,7 @@ func handle(w http.ResponseWriter, r *http.Request) {
 			if c == "" {
 				c = "red"
 			}
-			state.Lights = []lightState{{Color: c, Sec: d.Sec, TS: now}}
+			state.Lights = []lightState{{Color: c, Sec: d.Sec, TS: now, Src: "api"}}
 		}
 		mu.Unlock()
 	case "/on":
@@ -1319,6 +1456,8 @@ func main() {
 	}
 	go renderLoop()
 	go navLoop()
+	go navActiveLoop()
+	go captureLoop()
 	go origBrightLoop()
 	fmt.Printf("hud_daemon go :%d -> %s (glyph=%s)\n", httpPort, framePath, gp)
 	srv := &http.Server{Addr: fmt.Sprintf("0.0.0.0:%d", httpPort), Handler: http.HandlerFunc(handle)}

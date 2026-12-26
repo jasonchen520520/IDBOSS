@@ -23,6 +23,10 @@ for f in hud_daemon libar_hud.so start_hud.sh stop_hud.sh cleanup_cache.sh ar_st
 done
 
 mkdir -p "$HUD" "$DAEMON_DIR" "$HUD/backup_$STAMP"
+# 0.2.0：清掉 0.1.x 时代的独立抓屏组件（已并入 daemon）
+for p in $(pidof light_capture 2>/dev/null); do kill "$p" 2>/dev/null || true; done
+rm -f /data/local/hud/light_capture /data/local/hud/start_light_capture.sh /data/local/hud/stop_light_capture.sh
+rm -f /dev/shm/hud_light_cap* /dev/shm/hud_cap_*
 
 # 1. 停旧服务并备份旧文件
 if [ -x "$HUD/stop_hud.sh" ]; then
@@ -32,7 +36,7 @@ for f in "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$DAEMON_DIR/hud_daemon" "$HUD/c
   [ -f "$f" ] && cp -p "$f" "$HUD/backup_$STAMP/" 2>/dev/null || true
 done
 
-# 2. 安装 hud_daemon（v81：圆形红绿灯徽标 + 粗体实心数字）
+# 2. 安装 hud_daemon（0.2.0：歌词 + 抓屏识灯单进程，实心绿牌 + 逐条擦除）
 cat "$SRC/hud_daemon" > "$DAEMON_DIR/hud_daemon"
 chmod 755 "$DAEMON_DIR/hud_daemon"
 if [ -f "$DAEMON_DIR/hud_daemon" ]; then

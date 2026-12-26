@@ -1,13 +1,51 @@
-# IDBOSS HUD 歌词同步（hud-lyric-sync 0.1.11）
+# IDBOSS HUD 同步红绿灯倒计时（0.2.2）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：`libar_hud.so` build64（99,152B，sha256 `8f53b352…6b5c2`）；daemon 0.1.11 build64（7,536,792B，sha256 `ce9605a2…27100`）；看守 v5；歌词主行 Y=440、红绿灯 X=900/Y=620/尺寸 70（实心绿牌）。
+> 核心件锁定：`libar_hud.so` build64（99,152B，sha256 `8f53b352…6b5c2`）；daemon 0.2.2（内含抓屏识灯+导航门控，7,798,936B，sha256 `395978dc…6f95`）；看守 v5；歌词主行 Y=440、红绿灯 X=900/Y=620/尺寸 70（实心绿牌）。
 > 未上架 IDBOSS 商店，手动安装；须 root + SSH，**驻车 P 挡时操作**。
 
 把 CarLife 当前播放项（歌名/歌词行）和导航红绿灯倒计时投到原厂 AR-HUD 远场层，不落盘截图、不存歌词缓存。**不是逐字 LRC 歌词**，显示的是播放会话给的标题行。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/hud-lyric-sync-0.1.11.tar.gz`
+- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.2.tar.gz`
+
+## 参考与致谢
+
+- 导航门控用到的三个车机只读接口（`1337` guidanceActive、`49501` guidance/drivingContexts、`49533` smartphoneintegration）与 `rsi-send /drivingstate/vehicleDynamics/` 驻车判定，参考 [`jackyyc/id-traffic-external-phone`](https://github.com/jackyyc/id-traffic-external-phone) 的公开资料；该仓库无 LICENSE，**本插件只调用车机系统接口，未复制其代码**。
+- root / 持久化钩子的做法与 [`vw-id-headunit-lab/icas3-agl-root`](https://github.com/vw-id-headunit-lab/icas3-agl-root)（MIT）互为印证。
+- 更多外部开源项目与可用插件清单见 [docs/外部开源参考与可用插件清单.md](../../docs/外部开源参考与可用插件清单.md)。
+
+## 0.2.2：只在导航时抓屏（扒 jackyyc 仓库学来的）
+
+车机自带两个只读接口能判断"导航是不是在进行"：
+
+- `1337 /navinterface/guidanceInformation?$fields=guidanceActive`
+- `49501 /guidance/drivingContexts?$fields=activeRoute&$expand=0`
+
+结论：**没在导航就完全不抓屏**（每 2 秒只做一次空转判断，几乎零占用）；一旦导航开始，自动恢复抓屏。接口在本车不存在时自动放行（fail-open），不会把功能弄死。开关 `HUD_CAPTURE_NAV_GATE=0` 可关，`HUD_CAPTURE_NAV_IDLE_MS` 调"多久没导航算空闲"（默认 90 秒）。
+
+## 0.2.1：防拉爆 / 防卡顿 / 防撑爆（三条红线）
+
+| 红线 | 做法 |
+| --- | --- |
+| 不能拉爆、不能无限重启 | AR 服务已锁 `FailureAction=none`，`.so` 崩了 systemd 不会反复拉起；看守 `hud_watcher` 每个会话最多拉 daemon 5 次，超了就不拉；AR 自愈最多 5 次、每次隔 20 秒，且重启前先校验 `FailureAction=none`，不是 none 直接拒；**全程只 doing 单服务 restart，绝不 reboot、绝不碰 vw-hmi** |
+| 不能一卡一卡 | 抓屏默认 600ms 一次（原 400ms）；截屏子进程 `nice -n 19` 让原厂 HMI/导航先跑；连续 30 帧看不到灯自动降到 1200ms，一看到灯立刻回 600ms；单帧耗时超 1.5 倍间隔就把间隔翻倍（上限 2 秒）；开机先热身 5 秒再抓；实测 x86 单帧 24ms（含截屏进程），车机按更慢算也不会占满一核 |
+| 不能把盘撑爆 | 截图只走 `/dev/shm` 且每帧即删；`hud.log` 启动前压到 512KB、`cleanup_cache` 超 512KB 截断；导航日志 `hud_nav.log` 自己限制 256KB 只留尾部 100 行；安装备份目录只留最近 2 个、旧二进制各留 1 个 |
+
+## 0.2.0：两套源码合并成一个包、一个进程
+
+**以前是两个包两套源码**：`hud-lyric-sync`（歌词 + 画灯）和 `hud-traffic-light-hud`（独立进程 `light_capture` 抓屏识灯）。装车要装两次，字体 TTF 各带一份，两个进程各自维护状态、各自加锁。0.2.0 合并成一套：
+
+| 合并项 | 做法 |
+| --- | --- |
+| 抓屏识灯 | 原 `light_capture` 的识别代码整体并入 daemon（`capture.go` + `capture_ocr.go`），作为 daemon 内一个 goroutine，不再单独起进程 |
+| 传数据 | 原来抓屏进程走 HTTP POST `/light`，现在是进程内直写状态，少一次网络和一次 JSON 序列化 |
+| 字体 | 只保留 `bitmap.go` 里的一份内嵌 TTF，识别模板复用同一份 `fontData`，包里少 1.5MB |
+| 截图落盘保护 | 0.1.12 那套（只在 /dev/shm、每帧即删、每 25 帧扫残留、余量 <8MB 暂停、连续 10 次失败歇 3 秒）原样保留在 daemon 里 |
+| 状态来源 | 新增 `src` 字段区分 `capture`（抓屏）/ `nav`（CarLife 导航接口）/ `api`（外部推送）。规则：**外部来的灯优先**，抓屏只在没灯、灯过期、或上一条也是抓屏时才写；抓屏“看不到灯”只清自己放的灯，不会把导航送来的灯抹掉 |
+| 清理 | 新版 `start_hud.sh` / `install.sh` 会先 kill 掉旧 `light_capture`、删它的脚本和 `/dev/shm` 残留图，不留双进程 |
+
+合并后自测（x86 版同一份源码，喂合成图）：抓屏稳定输出 `capture red 18`，状态里 `src=capture`；外部 POST 绿灯 30 秒时抓屏不抢，4 秒过期后自动接管；全程 `/dev/shm` 只剩 `.lock`，无截图残留。
 
 ## 0.1.11 修复（徽标放到数表右侧被横贯黑带切断）
 
@@ -22,7 +60,7 @@
   - daemon `HUD_START_CLEAR` 默认改 0；整宽歌词清屏带 `HUD_NO_CLEARBAND` 默认改 1（不再画 1120 宽的 a=0 带）。
   - 红绿灯徽标仍为实心绿牌 chip（`HUD_LIGHT_STYLE=chip`），数字深色压在牌上，不会被自家的内填充看成"被切开"。
 - **验收要点**：`grep HUD_BUILD /tmp/hud_ar.log` 应为 `HUD_BUILD 64`；`ls /dev/shm | grep hud_band` 应为空；玻璃上 18 完整、四周无横黑带、无彩色碎条。
-- **包**：`packages/hud-lyric-sync-0.1.11.tar.gz`（daemon、`libar_hud.so`、`start_hud.sh`、`src/`、`idboss/manifest.json` 有变化，安装脚本与看守不变）。
+- **包**：`packages/IDBOSS-HUD同步红绿灯倒计时-0.1.11.tar.gz`（daemon、`libar_hud.so`、`start_hud.sh`、`src/`、`idboss/manifest.json` 有变化，安装脚本与看守不变）。
 
 ## 0.1.10 新增（车机屏调歌词亮度）
 

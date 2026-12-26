@@ -19,9 +19,9 @@ var fontData []byte
 const gridW, gridH = 16, 24
 
 type digitTemplate struct {
-	d           int
-	grid        []float64
-	aspect      float64
+	d            int
+	grid         []float64
+	aspect       float64
 	centerOfMass float64
 }
 

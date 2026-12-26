@@ -1,0 +1,10 @@
+{
+  "agent_ping_url": "http://127.0.0.1:8098/ping",
+  "agent_ready_timeout_sec": 30,
+  "hmi_cmdline_match": "de.vw.mib.MIBMain",
+  "max_restarts": 3,
+  "restart_window_sec": 300,
+  "min_restart_interval_sec": 60,
+  "poll_interval_sec": 2,
+  "quarantine_file": "/data/idboss/state/quarantine"
+}

@@ -1,6 +1,6 @@
 #!/bin/sh
 # ID.4 HUD 红绿灯倒计时安装（需先装 hud-lyric-sync）
-# 不会重启 arcreator；安装完屏幕有 CarLife 导航红绿灯时每秒约 2.5 次抓屏识别。
+# 0.1.12：不落盘截图，内存盘用完即删；不会重启 arcreator。
 set -e
 [ "$(id -u)" = "0" ] || { echo "需要 root 权限"; exit 1; }
 SRC=$(cd "$(dirname "$0")" && pwd)

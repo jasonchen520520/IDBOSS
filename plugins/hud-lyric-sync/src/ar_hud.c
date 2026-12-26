@@ -40,6 +40,7 @@ static EGLBoolean (*real_swap)(EGLDisplay, EGLSurface);
 static EGLBoolean (*real_query)(EGLDisplay, EGLSurface, EGLint, EGLint *);
 static EGLSurface g_surface;
 static int g_sw, g_sh;
+static int g_noerase;
 static EGLBoolean (*real_swap_damage)(EGLDisplay, EGLSurface, EGLint *, EGLint);
 static EGLBoolean (*real_swap_khr)(EGLDisplay, EGLSurface, EGLint *, EGLint);
 static void *(*real_get_proc)(const char *);
@@ -349,6 +350,7 @@ static int draw_frame_letterboxed(void) {
 
 __attribute__((constructor)) static void install(void) {
     if (getenv("HUD_SLEEP_PUMP")) g_sleep_pump = 1;
+    if (getenv("HUD_NOERASE") && strcmp(getenv("HUD_NOERASE"), "0") != 0) g_noerase = 1;
     const char *pump = getenv("HUD_PUMP");
     const char *mode = getenv("HUD_MODE");
     g_overlay = (!mode || strstr(mode, "overlay")) ? 1 : 0;
@@ -358,16 +360,23 @@ __attribute__((constructor)) static void install(void) {
         g_pump_total = cap ? atol(cap) : 3000;
         dprintf(2, "HUD_PUMP on extra=%d cap=%ld\n", g_pump, g_pump_total);
     }
-    dprintf(2, "HUD_BUILD 59 pump=%d overlay=%d\n", g_pump, g_overlay);
+    dprintf(2, "HUD_BUILD 64 pump=%d overlay=%d\n", g_pump, g_overlay);
     dbglog("INIT build58 pid=%d pump=%d overlay=%d sleep=%d\n", getpid(), g_pump, g_overlay, g_sleep_pump);
     g_ready = 1;
 }
 
 /* ---- rect-list frame channel: /dev/shm/hud_rect.bin -------------------- */
 struct rect_entry { int x, y, w, h; unsigned char r, g, b, a; };
+#define MAX_PREV_RECTS 2048
 static struct rect_entry *g_rects; static unsigned g_rect_count, g_rect_seq;
 static int g_erase_valid, g_ex, g_ey, g_ew, g_eh;
 static int g_pumping, g_pump_had;
+/* build64: 只擦上一帧真正消失的矩形，绝不再擦整块并集 bbox。
+   bbox 擦除会在车上糊出一整条黑带（glClear 不混合，a=0 也写黑），
+   把数表右侧的倒计时切成两半。 */
+static struct rect_entry g_prev[MAX_PREV_RECTS];
+static unsigned g_prev_count;
+static int g_prev_valid;
 
 static int rect_refresh(void) {
     static unsigned last_seq;
@@ -482,8 +491,30 @@ static int draw_rects(void) {
             glClear(GL_COLOR_BUFFER_BIT);
         }
         g_erase_valid = 0;
-    } else if (g_erase_valid) {
-        clear_box(g_ex, g_ey, g_ew, g_eh, 0.f, 0.f, 0.f, 0.f);
+    } else if (overlay && !g_noerase && g_prev_valid) {
+        /* build64: 逐条擦「上一帧有、这一帧没有」的矩形。
+           以前是擦整块并集 bbox，那会把歌词行到倒计时之间整片刷黑，
+           车上看起来就是一条横贯黑带把 18 切开。 */
+        for (unsigned i = 0; i < g_prev_count; ++i) {
+            const struct rect_entry *p = &g_prev[i];
+            int kx = (int) (p->x * sx), ky = (int) (p->y * sy);
+            int kw = (int) (p->w * sx), kh = (int) (p->h * sy);
+            ky = g_sh - (ky + kh);
+            if (kx < 0) { kw += kx; kx = 0; }
+            if (ky < 0) { kh += ky; ky = 0; }
+            if (kx + kw > g_sw) kw = g_sw - kx;
+            if (ky + kh > g_sh) kh = g_sh - ky;
+            if (kw <= 0 || kh <= 0) continue;
+            int covered = 0;
+            for (unsigned j = 0; g_rects && j < g_rect_count; ++j) {
+                const struct rect_entry *r = &g_rects[j];
+                if (r->x != p->x || r->y != p->y || r->w != p->w || r->h != p->h) continue;
+                if (r->r == p->r && r->g == p->g && r->b == p->b && r->a == p->a) { covered = 1; break; }
+            }
+            if (!covered) clear_box(kx, ky, kw, kh, 0.f, 0.f, 0.f, 0.f);
+        }
+        g_erase_valid = 0;
+    } else if (overlay && g_erase_valid) {
         g_erase_valid = 0;
     }
     int nx0 = 0, ny0 = 0, nx1 = 0, ny1 = 0;
@@ -519,8 +550,15 @@ static int draw_rects(void) {
     }
     if (g_pumping) {
         g_pump_had = (g_rects && g_rect_count) ? 1 : 0;
-    } else if (overlay && ny1 > 0) {
-        g_ex = nx0; g_ey = ny0; g_ew = nx1 - nx0; g_eh = ny1 - ny0; g_erase_valid = 1;
+    } else if (overlay) {
+        /* build64: 记下这一帧画了什么，下一帧只擦它消失的部分 */
+        unsigned n = g_rects ? g_rect_count : 0;
+        if (n > MAX_PREV_RECTS) n = MAX_PREV_RECTS;
+        for (unsigned i = 0; i < n; ++i) g_prev[i] = g_rects[i];
+        g_prev_count = n;
+        g_prev_valid = 1;
+        g_ex = nx0; g_ey = ny0; g_ew = nx1 - nx0; g_eh = ny1 - ny0;
+        g_erase_valid = 0;
     }
     glDisable(GL_SCISSOR_TEST);
     state_restore(&saved);
@@ -547,6 +585,16 @@ static void band_refresh(void) {
     if (now - checked < 0.5) return;
     checked = now;
     int y0 = 0, y1 = 0, active = 0;
+    const char *noband = getenv("HUD_NOBAND");
+    if (!noband || strcmp(noband, "0") != 0) {
+        /* build64: 默认彻底关掉 band。残留的 /dev/shm/hud_band 会把 band 区间的矩形
+           整段裁掉，正好在数表行切出一条横带。要复现老行为设 HUD_NOBAND=0。 */
+        if (g_band_active) {
+            g_band_active = 0; g_band_y0 = g_band_y1 = 0;
+            dprintf(2, "HUD_BAND disabled(build64)\n");
+        }
+        return;
+    }
     const char *env = getenv("HUD_BAND");
     char buf[64] = {0};
     if (env) snprintf(buf, sizeof buf, "%s", env);
