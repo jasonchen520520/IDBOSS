@@ -164,7 +164,9 @@ type component struct {
 
 func detectLights(im *rgbImg, roi image.Rectangle) []Light {
 	if roi.Empty() {
-		roi = image.Rect(0, 0, im.w, im.h)
+		// 默认搜索区排除屏幕最底部任务栏：CarLife 底部应用图标的绿色圆底
+		// 会被误认成绿色读秒灯。
+		roi = image.Rect(0, 0, im.w, im.h*88/100)
 	}
 	roi = roi.Intersect(image.Rect(0, 0, im.w, im.h))
 	if roi.Empty() {
@@ -257,14 +259,34 @@ func detectLights(im *rgbImg, roi image.Rectangle) []Light {
 
 			// 样式一：白字嵌在彩色圆盘内部（仪表盘、部分导航圆盘）。
 			sec, whiteRatio, ok := readDigits(im, bx, by, rad)
+			style := 1
+			straight := false
 			if !ok || sec < 0 || sec > 999 || whiteRatio < 0.015 || whiteRatio > 0.55 {
+				ok = false
+				// 样式三：高德 CarLife 深色圆角红绿灯牌，彩色圆里是方向箭头，
+				// 读秒白字在箭头正下方（可能左右两根箭头各带一个读秒）。
+				// 先试这种，避免紧挨着的右箭头数字被当成“右侧读秒”。
+				// 圆内白底占比过高的是路牌/图标（如红圈白底禁停牌），直接跳过。
+				if whiteRatio <= 0.55 {
+					if s3, ok3 := readDigitsBelow(im, bx, by, rad); ok3 {
+						sec, ok = s3, true
+						style = 3
+						straight = arrowIsStraight(im, bx, by, rad)
+					}
+				}
+			}
+			if !ok {
 				// 样式二：高德/CarPlay 导航的深色胶囊，白字在彩色圆点右侧。
 				s2, _, ok2 := readDigitsRight(im, bx, by, rad)
-				if !ok2 {
-					dbgLight("blob %dx%d at (%d,%d) rad=%d: 圆内无字，右侧也无字", w, h, bx, by, rad)
-					continue
+				if ok2 {
+					sec, ok = s2, true
+					style = 2
+					straight = arrowIsStraight(im, bx, by, rad)
 				}
-				sec = s2
+			}
+			if !ok {
+				dbgLight("blob %dx%d at (%d,%d) rad=%d: 圆内、右侧、正下方都没有可用读秒", w, h, bx, by, rad)
+				continue
 			}
 			// Circularity score: filled disc close to pi*r^2; prefer larger,
 			// crisper digits.
@@ -276,6 +298,19 @@ func detectLights(im *rgbImg, roi image.Rectangle) []Light {
 			if sec >= 1 {
 				score += 0.5
 			}
+			if style == 2 {
+				score += 1.5 // 深色胶囊（圆内箭头+右侧读秒）就是当前路口的近灯，优先显示
+				if straight {
+					score += 1.0
+				}
+			}
+			if style == 3 {
+				score += 1.0 // 深色牌+圆内箭头+下方数字三要素齐全，可信度更高
+				if straight {
+					score += 1.5 // 多方向箭头牌优先取直行读秒
+				}
+			}
+			dbgLight("hit style=%d %s sec=%d at(%d,%d) rad=%d straight=%v score=%.2f", style, colorName(c), sec, bx, by, rad, straight, score)
 			cands = append(cands, Light{Color: colorName(c), Sec: sec, X: bx, Y: by, R: rad, score: score})
 		}
 	}
@@ -446,8 +481,8 @@ func readDigitsRight(im *rgbImg, cx, cy, rad int) (int, float64, bool) {
 	if rad < 5 {
 		return 0, 0, false
 	}
-	x0, x1 := cx+rad*3/4, cx+rad*11/2
-	y0, y1 := cy-rad*6/5, cy+rad*6/5
+	x0, x1 := cx+rad*3/4, cx+rad*37/10
+	y0, y1 := cy-rad*4/5, cy+rad*4/5
 	if x0 < 0 {
 		x0 = 0
 	}
@@ -481,9 +516,14 @@ func readDigitsRight(im *rgbImg, cx, cy, rad int) (int, float64, bool) {
 			break
 		}
 	}
+	// 读秒数字必须在深色胶囊/牌底上；浅色地图底直接排除，防止把地图白字当读秒。
+	if bg > 110 {
+		dbgLight("R win(%d,%d)-(%d,%d) bg=%d 非深底", x0, y0, x1, y1, bg)
+		return 0, 0, false
+	}
 	thr := bg + 70
-	if thr < 205 {
-		thr = 205
+	if thr < 180 {
+		thr = 180
 	}
 	mask := make([]bool, mw*mh)
 	white := 0
@@ -497,7 +537,7 @@ func readDigitsRight(im *rgbImg, cx, cy, rad int) (int, float64, bool) {
 			r, g, b := im.rgb(x, y)
 			gray := (r*299 + g*587 + b*114) / 1000
 			mx, mn := maxInt(r, maxInt(g, b)), minInt(r, minInt(g, b))
-			if gray >= thr && mx-mn <= 35 {
+			if gray >= thr && mx-mn <= 80 {
 				mask[ey*mw+ex] = true
 				white++
 			}
@@ -507,7 +547,7 @@ func readDigitsRight(im *rgbImg, cx, cy, rad int) (int, float64, bool) {
 		dbgLight("R win(%d,%d)-(%d,%d) white=%d 太少", x0, y0, x1, y1, white)
 		return 0, 0, false
 	}
-	boxes := digitsFromMask(mask, mw, mh)
+	boxes := digitsFromMask(closeMask2D(mask, mw, mh, 1), mw, mh)
 	if dbgLightOn() && len(boxes) > 0 {
 		var sb strings.Builder
 		for _, b := range boxes {
@@ -532,9 +572,9 @@ func readDigitsRight(im *rgbImg, cx, cy, rad int) (int, float64, bool) {
 		dbgLight("R boxes=%d totalW=%d rad=%d 太宽", len(boxes), totalW, rad)
 		return 0, 0, false
 	}
-	// 数字竖直中心要跟圆点中心对齐（圆心在本窗口里的 y 是 rad*6/5）。
+	// 数字竖直中心要跟圆点中心对齐（圆心在本窗口里的 y 是 rad*4/5）。
 	midY := (boxes[0].minY + boxes[0].maxY) / 2
-	center := rad * 6 / 5
+	center := rad * 4 / 5
 	if midY < center-rad*3/4 || midY > center+rad*3/4 {
 		dbgLight("R boxes=%d midY=%d center=%d 与圆心不对齐", len(boxes), midY, center)
 		return 0, 0, false

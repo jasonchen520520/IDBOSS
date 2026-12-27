@@ -1,19 +1,26 @@
-# IDBOSS HUD 同步红绿灯倒计时（0.2.7）
+# IDBOSS HUD 同步红绿灯倒计时（0.2.8）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.2.7（内含抓屏识灯+导航门控+LRC 歌词补齐，sha256 `f4f57021…285201`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
+> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.2.8（内含抓屏识灯+导航门控+LRC 歌词补齐，sha256 `ddb0a870…b20445`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
 > 未上架 IDBOSS 商店，手动安装；须 root + SSH，**驻车 P 挡时操作**。
 
 把 CarLife 导航红绿灯倒计时和 QQ 音乐 LRC 逐句歌词投到原厂 AR-HUD 远场层；截图只走内存盘用完即删，歌词缓存只在内存最多 12 首、不落盘。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.7.tar.gz`
+- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.8.tar.gz`
 
 ## 参考与致谢
 
 - 导航门控用到的三个车机只读接口（`1337` guidanceActive、`49501` guidance/drivingContexts、`49533` smartphoneintegration）与 `rsi-send /drivingstate/vehicleDynamics/` 驻车判定，参考 [`jackyyc/id-traffic-external-phone`](https://github.com/jackyyc/id-traffic-external-phone) 的公开资料；该仓库无 LICENSE，**本插件只调用车机系统接口，未复制其代码**。
 - root / 持久化钩子的做法与 [`vw-id-headunit-lab/icas3-agl-root`](https://github.com/vw-id-headunit-lab/icas3-agl-root)（MIT）互为印证。
 - 更多外部开源项目与可用插件清单见 [docs/外部开源参考与可用插件清单.md](../../docs/外部开源参考与可用插件清单.md)。
+
+## 0.2.8：红绿灯读秒识别修正（实车验证）
+
+- **样式三（深色圆角牌：上方彩色箭头圆 + 下方读秒）**：新增 `src/card.go`，识别箭头圆并读取正下方白字；多方向箭头牌优先取直行箭头读秒，不再把左转读秒当主读秒。
+- **样式二（深色胶囊：左边箭头圆 + 右边七段数码管读秒）**：收紧取字窗口并补充深色底校验，加入 2D 闭运算把七段数字的断笔连上；主路口胶囊优先于远处圆牌。
+- **防误报**：默认搜索区排除底部任务栏（CarLife 绿色应用图标不再被认成绿灯）；排除红圈白底路牌/图标；地图浅色底上的白字不再被当读秒。
+- **实车验证（2026-12-28）**：实车抓屏 `green 22`（主路口直行胶囊）、`red 54`（直行胶囊）识别正确，真实导航牌 `5/7` 牌优先取直行 `7`。
 
 ## 0.2.7：实车红绿灯抓屏修复 + CarLife 歌词同步
 
