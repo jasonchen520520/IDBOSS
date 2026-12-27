@@ -39,3 +39,11 @@ if [ -f "$LOG" ] && [ "$(wc -c < "$LOG" 2>/dev/null || echo 0)" -gt 524288 ]; th
 fi
 nohup /data/local/hud/hud/hud_daemon >>"$LOG" 2>&1 &
 echo $! > /tmp/hud_daemon.pid
+# 确保看守也在跑（hmiroot 每次启动都会调本脚本；boot_hud 偶尔没起来时这里兜底）
+wrun=0
+for p in /proc/[0-9]*; do
+  [ -r "$p/cmdline" ] && tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -Fq "hud_watcher.sh" && wrun=1
+done
+if [ -x /data/local/hud/hud_watcher.sh ] && [ "$wrun" = "0" ]; then
+  nohup /bin/sh /data/local/hud/hud_watcher.sh >>/data/local/hud/hud_watcher.log 2>&1 </dev/null &
+fi

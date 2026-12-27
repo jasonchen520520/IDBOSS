@@ -360,14 +360,14 @@ __attribute__((constructor)) static void install(void) {
         g_pump_total = cap ? atol(cap) : 3000;
         dprintf(2, "HUD_PUMP on extra=%d cap=%ld\n", g_pump, g_pump_total);
     }
-    dprintf(2, "HUD_BUILD 64 pump=%d overlay=%d\n", g_pump, g_overlay);
+    dprintf(2, "HUD_BUILD 65 pump=%d overlay=%d\n", g_pump, g_overlay);
     dbglog("INIT build58 pid=%d pump=%d overlay=%d sleep=%d\n", getpid(), g_pump, g_overlay, g_sleep_pump);
     g_ready = 1;
 }
 
 /* ---- rect-list frame channel: /dev/shm/hud_rect.bin -------------------- */
 struct rect_entry { int x, y, w, h; unsigned char r, g, b, a; };
-#define MAX_PREV_RECTS 2048
+#define MAX_PREV_RECTS 4096
 static struct rect_entry *g_rects; static unsigned g_rect_count, g_rect_seq;
 static int g_erase_valid, g_ex, g_ey, g_ew, g_eh;
 static int g_pumping, g_pump_had;
@@ -464,7 +464,7 @@ static int mode_overlay(void) {
 static int draw_rects(void) {
     rect_refresh();
     if (g_sw < 64 || g_sh < 64) return 0;
-    if ((!g_rects || !g_rect_count) && !g_erase_valid && !(g_pumping && g_pump_had)) return 0;
+    if ((!g_rects || !g_rect_count) && !(g_prev_valid && g_prev_count) && !g_erase_valid && !(g_pumping && g_pump_had)) return 0;
     struct gl_saved saved;
     state_save(&saved);
     int overlay = mode_overlay();
@@ -550,14 +550,21 @@ static int draw_rects(void) {
     }
     if (g_pumping) {
         g_pump_had = (g_rects && g_rect_count) ? 1 : 0;
-    } else if (overlay) {
-        /* build64: 记下这一帧画了什么，下一帧只擦它消失的部分 */
+    }
+    if (overlay) {
+        /* build65: 记下这一帧画了什么（含 pump 帧和空帧），下一帧只擦它消失的部分。
+           上一版只存前 2048 条；长歌词矩形数可到 4096，后半截永远擦不掉，
+           会在玻璃上留下旧歌词残影。空帧也必须在上面走擦除，不能提前 return。 */
         unsigned n = g_rects ? g_rect_count : 0;
         if (n > MAX_PREV_RECTS) n = MAX_PREV_RECTS;
         for (unsigned i = 0; i < n; ++i) g_prev[i] = g_rects[i];
         g_prev_count = n;
         g_prev_valid = 1;
         g_ex = nx0; g_ey = ny0; g_ew = nx1 - nx0; g_eh = ny1 - ny0;
+        g_erase_valid = 0;
+    } else {
+        g_prev_count = 0;
+        g_prev_valid = 0;
         g_erase_valid = 0;
     }
     glDisable(GL_SCISSOR_TEST);

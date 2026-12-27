@@ -1,19 +1,24 @@
-# IDBOSS HUD 同步红绿灯倒计时（0.2.2）
+# IDBOSS HUD 同步红绿灯倒计时（0.2.3）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：`libar_hud.so` build64（99,152B，sha256 `8f53b352…6b5c2`）；daemon 0.2.2（内含抓屏识灯+导航门控，7,798,936B，sha256 `395978dc…6f95`）；看守 v5；歌词主行 Y=440、红绿灯 X=900/Y=620/尺寸 70（实心绿牌）。
+> 核心件锁定：`libar_hud.so` build65（35,184B，sha256 `14a5208b…fda0f1`）；daemon 0.2.2（内含抓屏识灯+导航门控，7,798,936B，sha256 `395978dc…6f95`）；看守 v5.1；歌词主行 Y=440、红绿灯 X=900/Y=620/尺寸 70（实心绿牌）。
 > 未上架 IDBOSS 商店，手动安装；须 root + SSH，**驻车 P 挡时操作**。
 
 把 CarLife 当前播放项（歌名/歌词行）和导航红绿灯倒计时投到原厂 AR-HUD 远场层，不落盘截图、不存歌词缓存。**不是逐字 LRC 歌词**，显示的是播放会话给的标题行。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.2.tar.gz`
+- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.3.tar.gz`
 
 ## 参考与致谢
 
 - 导航门控用到的三个车机只读接口（`1337` guidanceActive、`49501` guidance/drivingContexts、`49533` smartphoneintegration）与 `rsi-send /drivingstate/vehicleDynamics/` 驻车判定，参考 [`jackyyc/id-traffic-external-phone`](https://github.com/jackyyc/id-traffic-external-phone) 的公开资料；该仓库无 LICENSE，**本插件只调用车机系统接口，未复制其代码**。
 - root / 持久化钩子的做法与 [`vw-id-headunit-lab/icas3-agl-root`](https://github.com/vw-id-headunit-lab/icas3-agl-root)（MIT）互为印证。
 - 更多外部开源项目与可用插件清单见 [docs/外部开源参考与可用插件清单.md](../../docs/外部开源参考与可用插件清单.md)。
+
+## 0.2.3：修复旧歌词残影 + 冷启动自愈
+
+- **旧歌词残影（切播放器/昨晚歌词留在玻璃上）**：0.2.2 的 `libar_hud.so` build64 有两处擦除漏洞：① 只记上一帧前 2048 个矩形，长歌词最多 4096 个，后半截永远擦不掉；② 收到空帧（断开/暂停/切歌清屏）时提前返回，根本不擦上一帧。build65 把上限提到 4096，空帧和 pump 帧也记入上一帧并执行逐条擦除。
+- **冷启动第一次上车没歌词**：看守只在 `was_on=0` 时发一次 `/on`，daemon 被重启过后不再补发；`ar_guard` 只认 `arcreator.service` 是否 active，不检查 `libar_probe.so` 有没有真加载；`start_hud.sh` 在 `boot_hud` 漏起时也没有兜底拉起看守。v5.1 改为按 daemon PID 变化补发 `/on`、识别 active 但未加载探针的 AR 并受控重启、`start_hud.sh`/`boot_hud.sh` 都用 `/proc` 检查并兜底拉起看守；手机连接/播放状态判断先去掉空格并转小写再匹配。
 
 ## 0.2.2：只在导航时抓屏（扒 jackyyc 仓库学来的）
 

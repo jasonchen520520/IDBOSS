@@ -2,7 +2,7 @@
   "schema_version": 2,
   "id": "hud-lyric-sync",
   "name": "IDBOSS HUD 同步红绿灯倒计时",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "cat": "显示",
   "type": "daemon",
   "enabled": true,
@@ -10,7 +10,7 @@
   "run": "/bin/sh /data/idboss/plugins/hud-lyric-sync/run.sh",
   "match": "hud_watcher.sh",
   "start_timeout_sec": 15,
-  "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 叠加 CarLife 歌词与红绿灯倒计时。0.2.0：歌词与抓屏识灯合并为单进程单包，不再另装 light_capture；抓屏截图只走内存盘、用完即删；抓屏降优先级+无灯自动降频+只在导航时抓，不拖卡车机；日志与备份全带上限。",
+  "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 叠加 CarLife 歌词与红绿灯倒计时。0.2.3：修复长歌词/空帧旧字残留（build65 矩形上限4096、空帧也擦除）；看守按 daemon 重启补发 /on、检查 AR 探针加载、冷启动兜底拉起看守。",
   "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153；依赖 /data/local/hud 已安装 hud-lyric-sync 0.1.9 本体；禁止整机重启。",
   "guide": [
     "确认车机已安装 hud-lyric-sync 0.1.9 本体（/data/local/hud/hud_watcher.sh 存在）。",

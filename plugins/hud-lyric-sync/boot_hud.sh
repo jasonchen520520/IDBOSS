@@ -28,8 +28,12 @@ done
 
 [ -x "$D/cleanup_cache.sh" ] && "$D/cleanup_cache.sh" >/dev/null 2>&1
 
-if ! pgrep -f "/data/local/hud/hud_watcher.sh" >/dev/null 2>&1; then
-  nohup /bin/sh "$D/hud_watcher.sh" >>"$LOG" 2>&1 &
+wrun=0
+for p in /proc/[0-9]*; do
+  [ -r "$p/cmdline" ] && tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -Fq "hud_watcher.sh" && wrun=1
+done
+if [ "$wrun" = "0" ]; then
+  nohup /bin/sh "$D/hud_watcher.sh" >>"$LOG" 2>&1 </dev/null &
   echo "$(date '+%F %T') hud_watcher launched from boot" >>"$LOG"
 fi
 exit 0

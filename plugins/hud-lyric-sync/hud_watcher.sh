@@ -47,25 +47,25 @@ alive(){
 
 # 只读判断：手机与车机的投屏会话是否在（data 非空，或连接状态 connected/connecting）
 phone_connected(){
-  pi=$(curl -s --max-time 2 http://[::1]:49533/smartphoneintegration/phoneInstances/ 2>/dev/null)
+  pi=$(curl -s --max-time 2 http://[::1]:49533/smartphoneintegration/phoneInstances/ 2>/dev/null | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
   case "$pi" in
     *'"data":[]'*) ;;
     *'"data":['*) return 0 ;;
   esac
-  se=$(curl -s --max-time 2 http://[::1]:49533/smartphoneintegration/smartphoneIntegrationSessions/ 2>/dev/null)
+  se=$(curl -s --max-time 2 http://[::1]:49533/smartphoneintegration/smartphoneIntegrationSessions/ 2>/dev/null | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
   case "$se" in *'"data":['*) return 0 ;; esac
-  svc=$(curl -s --max-time 2 http://127.0.0.1:49531/phoneconnectionmanager/services/ 2>/dev/null)
+  svc=$(curl -s --max-time 2 http://127.0.0.1:49531/phoneconnectionmanager/services/ 2>/dev/null | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
   case "$svc" in
-    *'"connectionState":"connected"'*|*'"connectionState":"connecting"'*) return 0 ;;
+    *'"connectionstate":"connected"'*|*'"connectionstate":"connecting"'*) return 0 ;;
   esac
   return 1
 }
 
 # 只读判断：CarLife 当前是否真的在播放歌曲（不是仅连接/暂停）
 phone_playing(){
-  se=$(curl -s --max-time 2 http://[::1]:49533/smartphoneintegration/smartphoneIntegrationSessions/ 2>/dev/null)
+  se=$(curl -s --max-time 2 http://[::1]:49533/smartphoneintegration/smartphoneIntegrationSessions/ 2>/dev/null | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
   case "$se" in
-    *'"playbackState":"playing"'*) return 0 ;;
+    *'"playbackstate":"playing"'*) return 0 ;;
   esac
   return 1
 }
@@ -75,7 +75,21 @@ ar_guard(){
   now=$(date +%s 2>/dev/null || echo 0)
   st=$(systemctl is-active arcreator.service 2>/dev/null || true)
   case "$st" in
-    active|activating|deactivating|reloading)
+    active)
+      apid=$(systemctl show -p MainPID --value arcreator.service 2>/dev/null | head -n 1 | tr -d ' \r\n')
+      if [ -n "$apid" ] && [ "$apid" != "0" ] && [ -r "/proc/$apid/maps" ]; then
+        if ! grep -q 'libar_probe.so' "/proc/$apid/maps" 2>/dev/null; then
+          st="active-no-probe"
+        else
+          ar_gaveup=0
+          return 0
+        fi
+      else
+        ar_gaveup=0
+        return 0
+      fi
+      ;;
+    activating|deactivating|reloading)
       ar_gaveup=0
       return 0
       ;;
@@ -143,7 +157,7 @@ trap 'cleanup_and_exit' TERM INT
 
 log "watcher v5 start"
 sleep "$GRACE"
-fd=0; fc=0; dis=0; was_on=0
+fd=0; fc=0; dis=0; was_on=0; last_dpid=""
 ar_attempts=0; ar_last_try=0; ar_gaveup=0
 
 while true; do
@@ -169,11 +183,13 @@ while true; do
         fi
       fi
     fi
-    if [ "$was_on" = "0" ]; then
+    dpid=$(pidof hud_daemon 2>/dev/null | cut -d' ' -f1)
+    if [ -n "$dpid" ] && { [ "$was_on" = "0" ] || [ "$dpid" != "$last_dpid" ]; }; then
       sleep 1
       if curl -s --max-time 2 -X POST http://127.0.0.1:8100/on >/dev/null 2>&1; then
-        log "会话已连 → 投放开启"
+        log "会话已连 → 投放开启 (daemon=$dpid)"
         was_on=1
+        last_dpid="$dpid"
         fd=0; fc=0
       fi
     fi
@@ -183,7 +199,7 @@ while true; do
       ar_attempts=0; ar_gaveup=0
     fi
   else
-    fd=0; fc=0; was_on=0
+    fd=0; fc=0; was_on=0; last_dpid=""
     ar_attempts=0; ar_gaveup=0
     dis=$((dis+1))
     if [ "$dis" -ge "$DISCONNECT_ROUNDS" ]; then
