@@ -1,19 +1,28 @@
-# IDBOSS HUD 同步红绿灯倒计时（0.2.4）
+# IDBOSS HUD 同步红绿灯倒计时（0.2.5）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：`libar_hud.so` build65（35,184B，sha256 `14a5208b…fda0f1`）；daemon 0.2.2（内含抓屏识灯+导航门控，7,798,936B，sha256 `395978dc…6f95`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440、红绿灯 X=900/Y=620/尺寸 70（实心绿牌）。
+> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.2.5（内含抓屏识灯+导航门控，7,798,936B，sha256 `19018cab…5ad98c`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
 > 未上架 IDBOSS 商店，手动安装；须 root + SSH，**驻车 P 挡时操作**。
 
 把 CarLife 当前播放项（歌名/歌词行）和导航红绿灯倒计时投到原厂 AR-HUD 远场层，不落盘截图、不存歌词缓存。**不是逐字 LRC 歌词**，显示的是播放会话给的标题行。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.4.tar.gz`
+- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.5.tar.gz`
 
 ## 参考与致谢
 
 - 导航门控用到的三个车机只读接口（`1337` guidanceActive、`49501` guidance/drivingContexts、`49533` smartphoneintegration）与 `rsi-send /drivingstate/vehicleDynamics/` 驻车判定，参考 [`jackyyc/id-traffic-external-phone`](https://github.com/jackyyc/id-traffic-external-phone) 的公开资料；该仓库无 LICENSE，**本插件只调用车机系统接口，未复制其代码**。
 - root / 持久化钩子的做法与 [`vw-id-headunit-lab/icas3-agl-root`](https://github.com/vw-id-headunit-lab/icas3-agl-root)（MIT）互为印证。
 - 更多外部开源项目与可用插件清单见 [docs/外部开源参考与可用插件清单.md](../../docs/外部开源参考与可用插件清单.md)。
+
+## 0.2.5：抓屏识别重写 + 红绿灯位置暂定 Y=580（待实车复测）
+
+- **抓屏识灯修复（离线验证通过，明天实车上路确认）**：
+  - 绿色识别放宽薄荷绿/青绿（`g≥130`、`g-r≥45`、`g-b≥25`、`b≤0.95g`），红/绿数字放宽淡粉白/浅绿白，填充率下限 0.38→0.20，修掉旧版把绿 43、红 101 全部漏掉的问题；
+  - 新增纵向闭运算补 2~4px 扫描缝，加入七段数码管模板（`seg7Coverage` + `segMap`），支持 3 位读秒（daemon 两处上限 99→999），徽标数字颜色改用 `p.digit`，红/黄底上也能看清；
+  - 用 1560×700 实际导航截图离线测试：红 `101` 与绿 `43` 均正确识别、无额外误报；`HUD_CAPTURE_DEBUG=2` 可开调试输出。
+- **红绿灯位置**：`start_hud.sh` 按实车可见结果暂定 `HUD_LIGHT_X=700 / HUD_LIGHT_Y=580 / SIZE=70 / STRETCH=100`；此前 Y=675 落在 HUD 光路盲区看不到，Y=580 在 0 km/h 右侧偏上可见但底边被压，明天继续上车微调。
+- **车机清理**：`cleanup_cache.sh` 增加自动清理旧调试脚本、备份副本、原型程序和独立抓屏残留，遵守“用完即清、不留垃圾”。
 
 ## 0.2.4：修正 build65 多写的上下翻转（歌词跑到上面/字倒着）
 - 车机 AR-HUD 光路本身就带上下翻转，原车 build55 探针是 top-down 坐标直接绘制、没有翻转。

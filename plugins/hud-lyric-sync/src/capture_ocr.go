@@ -102,8 +102,59 @@ func initTemplates() error {
 			}
 			tmpls = append(tmpls, digitTemplate{d: d, grid: g, aspect: float64(w) / float64(h), centerOfMass: gridCenterOfMass(g)})
 		}
+		if st, err := seg7Coverage(); err == nil {
+			tmpls = append(tmpls, st...)
+		}
 	})
 	return tmplErr
+}
+
+
+// sevenSegTemplates 高德 CarLife 读秒徽标用的是方形数码管风格字体，
+// 4/0/1 等字形跟常规 Noto 差异大，额外生成一套七段数码管模板一起匹配。
+func seg7Coverage() ([]digitTemplate, error) {
+	seg := map[byte][4]float64{ // x1,y1,x2,y2 中心线
+		't': {4, 1.8, 12, 1.8},
+		'u': {1.8, 4, 1.8, 11},
+		'r': {14.2, 4, 14.2, 11},
+		'm': {4, 12, 12, 12},
+		'l': {1.8, 13, 1.8, 20},
+		'v': {14.2, 13, 14.2, 20},
+		'b': {4, 22.2, 12, 22.2},
+	}
+	segMap := []string{"turlvb", "rv", "trmlb", "trmvb", "urmv", "tumvb", "tulmvb", "trv", "turmlvb", "turmvb"}
+	var out []digitTemplate
+	const rad = 1.75
+	for d, segs := range segMap {
+		g := make([]float64, gridW*gridH)
+		for gy := 0; gy < gridH; gy++ {
+			for gx := 0; gx < gridW; gx++ {
+				sx := (float64(gx) + 0.5) * 16.0 / gridW
+				sy := (float64(gy) + 0.5) * 24.0 / gridH
+				on := false
+				for si := 0; si < len(segs); si++ {
+					s := seg[segs[si]]
+					// 点到线段距离
+					dx, dy := s[2]-s[0], s[3]-s[1]
+					px, py := sx-s[0], sy-s[1]
+					l2 := dx*dx + dy*dy
+					t := 0.0
+					if l2 > 0 { t = (px*dx + py*dy) / l2 }
+					if t < 0 { t = 0 } else if t > 1 { t = 1 }
+					ox, oy := px-t*dx, py-t*dy
+					if ox*ox+oy*oy <= rad*rad { on = true; break }
+				}
+				if on { g[gy*gridW+gx] = 1 }
+			}
+		}
+		asp := 0.58
+		if d == 1 {
+			asp = 0.12
+			for i := range g { g[i] = 1 }
+		}
+		out = append(out, digitTemplate{d: d, grid: g, aspect: asp, centerOfMass: gridCenterOfMass(g)})
+	}
+	return out, nil
 }
 
 func gridCenterOfMass(g []float64) float64 {
@@ -127,7 +178,7 @@ func classifyDigit(mask []bool, mw, mh int, b component) (int, bool) {
 	}
 	w := b.maxX - b.minX + 1
 	h := b.maxY - b.minY + 1
-	if w < 3 || h < 5 {
+	if w < 2 || h < 5 {
 		return 0, false
 	}
 	g := make([]float64, gridW*gridH)
@@ -196,12 +247,17 @@ func classifyDigit(mask []bool, mw, mh int, b component) (int, bool) {
 			second = score
 		}
 	}
+	if dbgLightOn() {
+		dbgLight("cls %dx%d -> best=%d %.3f second=%.3f asp=%.2f", w, h, bestD, bestScore, second, candAspect)
+	}
 	if bestD < 0 || bestScore < 0.48 {
+		dbgLight("cls %dx%d 分数低 best=%d %.3f", w, h, bestD, bestScore)
 		return 0, false
 	}
 	// A tiny margin avoids flipping 1/7 or 3/8 on blurry frames; if ambiguous,
 	// drop this frame rather than show a wrong countdown.
 	if bestScore-second < 0.025 {
+		dbgLight("cls %dx%d 歧义 best=%d %.3f second=%.3f", w, h, bestD, bestScore, second)
 		return 0, false
 	}
 	return bestD, true

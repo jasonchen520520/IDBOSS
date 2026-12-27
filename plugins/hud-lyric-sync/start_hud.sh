@@ -11,9 +11,10 @@ export HUD_BITMAP=0
 export HUD_FRAME=/dev/shm/hud_rect.bin
 export HUD_LYRIC_MAIN_Y=440
 # 0.1.11：红绿灯徽标放在数表(0 km/h)同一行右侧，实心绿牌 + 深色数字
-export HUD_LIGHT_X=900
-export HUD_LIGHT_Y=620
+export HUD_LIGHT_X=700
+export HUD_LIGHT_Y=580
 export HUD_LIGHT_SIZE=70
+export HUD_LIGHT_STRETCH=100
 export HUD_LIGHT_STYLE=chip
 # 0.1.11：清屏带 / band 裁切 / 启动黑块全部关死，杜绝横贯黑带切断徽标
 export HUD_NO_CLEARBAND=1

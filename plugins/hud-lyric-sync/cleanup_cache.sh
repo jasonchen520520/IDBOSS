@@ -13,8 +13,14 @@ for f in /data/local/hud/hud.log /data/local/hud/light_capture.log /tmp/hud_daem
     fi
   fi
 done
-# 只保留最近 2 个安装备份目录、1 个旧二进制，避免一次次装包把 /data 堆满
-ls -1d /data/local/hud/backup_* 2>/dev/null | sort | head -n -2 | while read -r d; do rm -rf "$d"; done
-ls -1 /data/local/hud/hud/hud_daemon.bak_* 2>/dev/null | sort | head -n -1 | while read -r f; do rm -f "$f"; done
-ls -1 /data/local/hud/light_capture.bak_* 2>/dev/null | sort | head -n -1 | while read -r f; do rm -f "$f"; done
+# 0.2.5：车机不留调试垃圾（旧 diag/备份/原型/旧抓屏），只保留运行必需文件
+rm -f /data/local/hud/diag*.sh /data/local/hud/clearshm.py /data/local/hud/dbg_red2.png /data/local/hud/wlprobe
+rm -f /data/local/hud/*.bak* /data/local/hud/light_capture.bak.* /data/local/hud/light_capture.new
+rm -f /data/local/hud/light_grab.sh /data/local/hud/light_hold.sh /data/local/hud/light_test.sh
+rm -f /data/local/hud/restart_ar.sh /data/local/hud/restore_patched.sh /data/local/hud/start_backend.sh
+rm -f /data/local/hud/libar_probe_*.so /data/local/hud/light_capture.log
+rm -f /data/local/hud/hud/hud_daemon.bak_* /data/local/hud/hud/hud_daemon_v*_bak
+rm -f /data/local/hud/hud/hud_daemon.py /data/local/hud/hud/json_shim.py /data/local/hud/hud/json_shim.pyc
+rm -f /tmp/light_loop.pid /tmp/l.json /tmp/cap1.png
+rm -rf /data/local/hud/backup_*
 exit 0

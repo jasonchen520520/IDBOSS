@@ -292,12 +292,12 @@ func trafficLightRects(colName string, sec int, bx, by int) []rect {
 		if sec < 0 {
 			sec = 0
 		}
-		if sec > 99 {
-			sec = 99
+		if sec > 999 {
+			sec = 999
 		}
 		w := size + size/2
 		out := roundRectRects(bx, by, w, size, size/5, p.ring)
-		dg := lineToRects(strconv.Itoa(sec), bx, by, size-22, size-26, colorOf(8, 34, 18))
+		dg := lineToRects(strconv.Itoa(sec), bx, by, size-22, size-26, p.digit)
 		if len(dg) > 0 {
 			minX, maxX := dg[0].x, dg[0].x+dg[0].w
 			minY, maxY := dg[0].y, dg[0].y+dg[0].h
@@ -333,8 +333,8 @@ func trafficLightRects(colName string, sec int, bx, by int) []rect {
 	if sec < 0 {
 		sec = 0
 	}
-	if sec > 99 {
-		sec = 99
+	if sec > 999 {
+		sec = 999
 	}
 	s := strconv.Itoa(sec)
 	// 用内嵌思源黑体粗体直接排数字，笔画连续不裂节，再按实际像素框精确居中。
