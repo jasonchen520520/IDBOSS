@@ -320,3 +320,39 @@ func (p *poller) lrcLinesFor(title, artist string) []lrcLine {
 	}()
 	return nil
 }
+
+// nextLyricLine 在当前播放行与 LRC 能对上时，返回 LRC 里的下一句；对不上返回空。
+// 有些音源会把两小句合并成一行（当前行已包含下一句），这种重复句要跳过。
+func nextLyricLine(lines []lrcLine, cur string) string {
+	nc := norm(cur)
+	if nc == "" || len(lines) == 0 {
+		return ""
+	}
+	pick := func(i int) string {
+		for j := i + 1; j < len(lines); j++ {
+			nl := norm(lines[j].Text)
+			if nl == "" {
+				continue
+			}
+			if strings.Contains(nc, nl) || strings.Contains(nl, nc) {
+				continue
+			}
+			return lines[j].Text
+		}
+		return ""
+	}
+	for i, l := range lines {
+		if norm(l.Text) == nc {
+			return pick(i)
+		}
+	}
+	if len([]rune(nc)) >= 4 {
+		for i, l := range lines {
+			nl := norm(l.Text)
+			if nl != "" && (strings.Contains(nl, nc) || strings.Contains(nc, nl)) {
+				return pick(i)
+			}
+		}
+	}
+	return ""
+}

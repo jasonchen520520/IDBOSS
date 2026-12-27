@@ -734,17 +734,25 @@ func isCredit(s string) bool {
 // （实测《我想大声告诉你》：title=爱情是让人沉溺的海洋, artist=我想大声告诉你 — 文章, 樊凡）。
 // 查 LRC 前把歌名和歌手拆出来，否则每换一句词都查不到。
 func splitSongArtist(title, artist string) (string, string) {
+	song, who, ok := splitArtistMeta(artist)
+	if ok {
+		return song, who
+	}
+	return title, strings.TrimSpace(artist)
+}
+
+func splitArtistMeta(artist string) (song, who string, ok bool) {
 	a := strings.TrimSpace(artist)
-	for _, sep := range []string{" — ", " – ", " - "} {
+	for _, sep := range []string{" — ", " – ", " - ", "—", "–"} {
 		if idx := strings.LastIndex(a, sep); idx > 0 {
-			song := strings.TrimSpace(a[:idx])
-			who := strings.TrimSpace(a[idx+len(sep):])
+			song = strings.TrimSpace(a[:idx])
+			who = strings.TrimSpace(a[idx+len(sep):])
 			if song != "" {
-				return song, who
+				return song, who, true
 			}
 		}
 	}
-	return title, a
+	return "", "", false
 }
 
 func songName(artist string) string {
@@ -962,6 +970,22 @@ func (p *poller) pullOnce() {
 	// CarLife 自带播放器只给歌名/歌手/进度，不给逐句歌词；
 	// 用歌名+歌手拉 LRC，按 currentPlayPosition 同步当前句。
 	if isCarlife {
+		// 这种音源 artist=「歌名 — 歌手」时，title 本身就是 CarLife 当前同步的歌词行，
+		// 直接显示 title 最准；不要再用 QQ 音乐 LRC 的时间轴去推算（版本/偏移不同会不同步）。
+		// QQ LRC 只用来补下一句。
+		if songTitle, songArtist, lyricMode := splitArtistMeta(artist); lyricMode {
+			lines := p.lrcLinesFor(songTitle, songArtist)
+			cur := strings.TrimSpace(title)
+			if isPlaceholder(cur) {
+				cur = ""
+			}
+			if cur == "" {
+				cur = songTitle
+			}
+			nxt := nextLyricLine(lines, cur)
+			p.setLyric(cur, nxt)
+			return
+		}
 		songTitle, songArtist := splitSongArtist(title, artist)
 		if lines := p.lrcLinesFor(songTitle, songArtist); len(lines) > 0 {
 			raw := it.CurrentPlayPosition

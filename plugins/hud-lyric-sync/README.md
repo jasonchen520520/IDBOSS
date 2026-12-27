@@ -1,19 +1,25 @@
-# IDBOSS HUD 同步红绿灯倒计时（0.2.8）
+# IDBOSS HUD 同步红绿灯倒计时（0.2.9）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.2.8（内含抓屏识灯+导航门控+LRC 歌词补齐，sha256 `ddb0a870…b20445`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
+> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.2.9（内含抓屏识灯+导航门控+歌词直读当前行，sha256 `c852ee8e…3944e`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
 > 未上架 IDBOSS 商店，手动安装；须 root + SSH，**驻车 P 挡时操作**。
 
 把 CarLife 导航红绿灯倒计时和 QQ 音乐 LRC 逐句歌词投到原厂 AR-HUD 远场层；截图只走内存盘用完即删，歌词缓存只在内存最多 12 首、不落盘。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.8.tar.gz`
+- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.9.tar.gz`
 
 ## 参考与致谢
 
 - 导航门控用到的三个车机只读接口（`1337` guidanceActive、`49501` guidance/drivingContexts、`49533` smartphoneintegration）与 `rsi-send /drivingstate/vehicleDynamics/` 驻车判定，参考 [`jackyyc/id-traffic-external-phone`](https://github.com/jackyyc/id-traffic-external-phone) 的公开资料；该仓库无 LICENSE，**本插件只调用车机系统接口，未复制其代码**。
 - root / 持久化钩子的做法与 [`vw-id-headunit-lab/icas3-agl-root`](https://github.com/vw-id-headunit-lab/icas3-agl-root)（MIT）互为印证。
 - 更多外部开源项目与可用插件清单见 [docs/外部开源参考与可用插件清单.md](../../docs/外部开源参考与可用插件清单.md)。
+
+## 0.2.9：歌词跟原词不同步修正（实车验证）
+
+- **根因**：CarLife 某些音源（如 QQ 音乐经 CarLife 投屏）的 `artist` 是「歌名 — 歌手」，`title` 本身就是**当前正在唱的那一行歌词**；旧逻辑却用歌名去搜 QQ 音乐 LRC，再按播放进度推算当前句，LRC 版本/分段与原音源不一致，导致 HUD 显示错句。
+- **修正**：识别到「歌名 — 歌手」格式时，主行直接采用 CarLife `title` 当前歌词行，不再按 LRC 时间轴推算；下一句才从 LRC 里取，并跳过已被当前行包含的重复半句。
+- **实车验证（2026-12-28）**：`/state` 的 `lyric.text` 与 CarLife `playbackItems.title` 连续一致（如「如果心声真有疗效 谁怕暴露更多」「整条街都是恋爱的人」）。
 
 ## 0.2.8：红绿灯读秒识别修正（实车验证）
 
