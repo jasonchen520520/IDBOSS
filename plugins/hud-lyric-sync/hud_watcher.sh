@@ -53,7 +53,7 @@ phone_connected(){
     *'"data":['*) return 0 ;;
   esac
   se=$(curl -s --max-time 2 http://[::1]:49533/smartphoneintegration/smartphoneIntegrationSessions/ 2>/dev/null | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
-  case "$se" in *'"data":['*) return 0 ;; esac
+  case "$se" in *'"data":[]'*) ;; *'"data":['*) return 0 ;; esac
   svc=$(curl -s --max-time 2 http://127.0.0.1:49531/phoneconnectionmanager/services/ 2>/dev/null | tr -d ' \t\r\n' | tr 'A-Z' 'a-z')
   case "$svc" in
     *'"connectionstate":"connected"'*|*'"connectionstate":"connecting"'*) return 0 ;;

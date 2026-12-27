@@ -28,6 +28,7 @@ const (
 	pollInterval     = 30 * time.Millisecond
 	regionX, regionW = 142, 886
 	defaultPlayback  = "http://[::1]:49533/smartphoneintegration/playbackItems/"
+	defaultSessions  = "http://[::1]:49533/smartphoneintegration/smartphoneIntegrationSessions/"
 )
 
 var (
@@ -38,19 +39,20 @@ var (
 	glyphPath   = env("HUD_GLYPH", "")
 	httpPort    = envInt("HUD_HTTP_PORT", 8100)
 	playbackURL = env("HUD_PLAYBACK_URL", defaultPlayback)
+	sessionsURL = env("HUD_SESSIONS_URL", defaultSessions)
 	disablePoll = env("HUD_DISABLE_PLAYBACK", "0") == "1"
 	navLogPath  = env("HUD_NAV_LOG", "/tmp/hud_nav.log")
 	prefPath    = env("HUD_PREF", "/data/local/hud/hud_pref.json")
 	// 矩形通道坐标是 1120x780 的 top-down 坐标（y=0 在最上）。.so 内部会翻转抵消硬件镜像。
 	// 次行（下一句）默认不画：远景带小、灰字发糊，主行独占整行更清楚；HUD_NEXT=1 恢复双行。
-	showNext   = env("HUD_NEXT", "0") == "1"
-	lyricMainY = envInt("HUD_LYRIC_MAIN_Y", 375)
-	lyricBoxH  = envInt("HUD_LYRIC_BOX_H", 40)
-	lyricNextH = envInt("HUD_LYRIC_NEXT_H", 30)
-	lyricNextY = envInt("HUD_LYRIC_NEXT_Y", 139)
-	lightX     = envInt("HUD_LIGHT_X", 165)
-	lightY     = envInt("HUD_LIGHT_Y", -1) // -1=自动对齐歌词墨迹中线
-	lightSize  = envInt("HUD_LIGHT_SIZE", 68)
+	showNext     = env("HUD_NEXT", "0") == "1"
+	lyricMainY   = envInt("HUD_LYRIC_MAIN_Y", 375)
+	lyricBoxH    = envInt("HUD_LYRIC_BOX_H", 40)
+	lyricNextH   = envInt("HUD_LYRIC_NEXT_H", 30)
+	lyricNextY   = envInt("HUD_LYRIC_NEXT_Y", 139)
+	lightX       = envInt("HUD_LIGHT_X", 165)
+	lightY       = envInt("HUD_LIGHT_Y", -1) // -1=自动对齐歌词墨迹中线
+	lightSize    = envInt("HUD_LIGHT_SIZE", 68)
 	lightStretch = envInt("HUD_LIGHT_STRETCH", 100)
 	lightStyle   = envStr("HUD_LIGHT_STYLE", "ring")
 	lightTest    = envInt("HUD_LIGHT_TEST", 0)
@@ -748,6 +750,10 @@ type poller struct {
 	rawTitle string
 	lineAt   time.Time
 	prevLine string
+
+	sessAt      time.Time
+	sessPlaying bool
+	sessOK      bool
 }
 
 type pbItem struct {
@@ -758,6 +764,15 @@ type pbItem struct {
 }
 type pbDoc struct {
 	Data []pbItem `json:"data"`
+}
+type siSession struct {
+	PlaybackState   string `json:"playbackState"`
+	CurrentPlayback *struct {
+		ID string `json:"id"`
+	} `json:"currentPlayback"`
+}
+type siSessionsDoc struct {
+	Data []siSession `json:"data"`
 }
 
 func (p *poller) setLyric(text, prev string) bool {
@@ -811,8 +826,60 @@ func (p *poller) fetch() (*pbDoc, error) {
 	return &doc, nil
 }
 
+// anySessionPlaying reports whether any smartphone-integration session (CarLife/CarPlay)
+// is actively playing. ok=false means the session API itself failed, so keep last state.
+func (p *poller) anySessionPlaying() (playing bool, ok bool) {
+	resp, err := p.client.Get(sessionsURL)
+	if err != nil {
+		return false, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return false, false
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return false, false
+	}
+	var doc siSessionsDoc
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return false, false
+	}
+	for _, s := range doc.Data {
+		if strings.EqualFold(strings.TrimSpace(s.PlaybackState), "playing") {
+			if s.CurrentPlayback != nil && strings.TrimSpace(s.CurrentPlayback.ID) != "" {
+				return true, true
+			}
+		}
+	}
+	return false, true
+}
+
+func (p *poller) sessionPlaying() (bool, bool) {
+	if time.Since(p.sessAt) < 400*time.Millisecond {
+		return p.sessPlaying, p.sessOK
+	}
+	p.sessPlaying, p.sessOK = p.anySessionPlaying()
+	p.sessAt = time.Now()
+	return p.sessPlaying, p.sessOK
+}
+
+func (p *poller) clearLyric() {
+	p.lastID = ""
+	p.rawTitle = ""
+	p.prevLine = ""
+	p.setLyric("", "")
+}
+
 func (p *poller) pullOnce() {
 	now := time.Now()
+	// 暂停/切到别的播放器但 CarLife 会话还挂着时，旧播放项会一直返回上一首；
+	// 不播放就清掉歌词，避免旧播放器信息留在 HUD 上。
+	if playing, ok := p.sessionPlaying(); ok && !playing {
+		p.lastOK = time.Time{}
+		p.clearLyric()
+		return
+	}
 	doc, err := p.fetch()
 	if err != nil || doc == nil {
 		if !p.lastOK.IsZero() && now.Sub(p.lastOK) > time.Duration(pollLostMs)*time.Millisecond {
@@ -1102,12 +1169,14 @@ func extractLights(body []byte) []lightState {
 
 // ---------------- 导航活动探测（0.2.2，借鉴 jackyyc/id-traffic-external-phone） ----------------
 // 车机自带两个只读接口能看出"导航是不是在进行"：
-//   1337   /navinterface/guidanceInformation?$fields=guidanceActive
-//   49501  /guidance/drivingContexts?$fields=activeRoute&$expand=0
+//
+//	1337   /navinterface/guidanceInformation?$fields=guidanceActive
+//	49501  /guidance/drivingContexts?$fields=activeRoute&$expand=0
+//
 // 只在导航时抓屏，平时完全不抓，避免车机空转一卡一卡。
 var (
-	navActiveMs   int64 // 最近一次判定"在导航"的时刻（unix ms）
-	navProbeOkMs  int64 // 最近一次接口有响应（说明这两个接口在本车可用）
+	navActiveMs  int64 // 最近一次判定"在导航"的时刻（unix ms）
+	navProbeOkMs int64 // 最近一次接口有响应（说明这两个接口在本车可用）
 )
 
 func navActiveLoop() {
