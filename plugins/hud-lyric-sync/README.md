@@ -1,4 +1,4 @@
-# IDBOSS HUD 同步红绿灯倒计时（0.2.3）
+# IDBOSS HUD 同步红绿灯倒计时（0.2.4）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
 > 核心件锁定：`libar_hud.so` build65（35,184B，sha256 `14a5208b…fda0f1`）；daemon 0.2.2（内含抓屏识灯+导航门控，7,798,936B，sha256 `395978dc…6f95`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440、红绿灯 X=900/Y=620/尺寸 70（实心绿牌）。
@@ -7,13 +7,18 @@
 把 CarLife 当前播放项（歌名/歌词行）和导航红绿灯倒计时投到原厂 AR-HUD 远场层，不落盘截图、不存歌词缓存。**不是逐字 LRC 歌词**，显示的是播放会话给的标题行。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.3.tar.gz`
+- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.4.tar.gz`
 
 ## 参考与致谢
 
 - 导航门控用到的三个车机只读接口（`1337` guidanceActive、`49501` guidance/drivingContexts、`49533` smartphoneintegration）与 `rsi-send /drivingstate/vehicleDynamics/` 驻车判定，参考 [`jackyyc/id-traffic-external-phone`](https://github.com/jackyyc/id-traffic-external-phone) 的公开资料；该仓库无 LICENSE，**本插件只调用车机系统接口，未复制其代码**。
 - root / 持久化钩子的做法与 [`vw-id-headunit-lab/icas3-agl-root`](https://github.com/vw-id-headunit-lab/icas3-agl-root)（MIT）互为印证。
 - 更多外部开源项目与可用插件清单见 [docs/外部开源参考与可用插件清单.md](../../docs/外部开源参考与可用插件清单.md)。
+
+## 0.2.4：修正 build65 多写的上下翻转（歌词跑到上面/字倒着）
+- 车机 AR-HUD 光路本身就带上下翻转，原车 build55 探针是 top-down 坐标直接绘制、没有翻转。
+- build59 起误加的 `ry = g_sh - (ry + rh)`（擦除循环里的 `ky` 同样误加）会把歌词翻到玻璃上方且上下颠倒。0.2.4（build66）删掉两处翻转，其余 4096 逐条擦除/空帧擦除逻辑保留。
+- 配套 daemon 0.2.3 非播放清空逻辑，旧播放器不再留残字。
 
 ## 0.2.3：修复旧歌词残影 + 冷启动自愈
 

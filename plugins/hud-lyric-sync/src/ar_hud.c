@@ -360,7 +360,7 @@ __attribute__((constructor)) static void install(void) {
         g_pump_total = cap ? atol(cap) : 3000;
         dprintf(2, "HUD_PUMP on extra=%d cap=%ld\n", g_pump, g_pump_total);
     }
-    dprintf(2, "HUD_BUILD 65 pump=%d overlay=%d\n", g_pump, g_overlay);
+    dprintf(2, "HUD_BUILD 66 pump=%d overlay=%d\n", g_pump, g_overlay);
     dbglog("INIT build58 pid=%d pump=%d overlay=%d sleep=%d\n", getpid(), g_pump, g_overlay, g_sleep_pump);
     g_ready = 1;
 }
@@ -499,7 +499,6 @@ static int draw_rects(void) {
             const struct rect_entry *p = &g_prev[i];
             int kx = (int) (p->x * sx), ky = (int) (p->y * sy);
             int kw = (int) (p->w * sx), kh = (int) (p->h * sy);
-            ky = g_sh - (ky + kh);
             if (kx < 0) { kw += kx; kx = 0; }
             if (ky < 0) { kh += ky; ky = 0; }
             if (kx + kw > g_sw) kw = g_sw - kx;
@@ -522,8 +521,8 @@ static int draw_rects(void) {
         const struct rect_entry *r = &g_rects[i];
         int rx = (int) (r->x * sx), ry = (int) (r->y * sy);
         int rw = (int) (r->w * sx), rh = (int) (r->h * sy);
-        /* HUD panel is HUD_MIRROR_VERTICALLY in hardware: mirror rects so physical text is upright. */
-        ry = g_sh - (ry + rh);
+        /* build66：回到车机实测通过的 build55 映射——硬件光路已自带上下翻转，
+           这里绝不能再翻；再翻一次就会把歌词翻到上面且上下颠倒。 */
         if (rx < 0) { rw += rx; rx = 0; }
         if (ry < 0) { rh += ry; ry = 0; }
         if (rx + rw > g_sw) rw = g_sw - rx;
