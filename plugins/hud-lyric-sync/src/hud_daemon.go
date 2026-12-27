@@ -730,6 +730,23 @@ func isCredit(s string) bool {
 	return false
 }
 
+// CarLife 有的音源把「歌名 — 歌手」整段塞在 artist，title 给的是当前歌词行
+// （实测《我想大声告诉你》：title=爱情是让人沉溺的海洋, artist=我想大声告诉你 — 文章, 樊凡）。
+// 查 LRC 前把歌名和歌手拆出来，否则每换一句词都查不到。
+func splitSongArtist(title, artist string) (string, string) {
+	a := strings.TrimSpace(artist)
+	for _, sep := range []string{" — ", " – ", " - "} {
+		if idx := strings.LastIndex(a, sep); idx > 0 {
+			song := strings.TrimSpace(a[:idx])
+			who := strings.TrimSpace(a[idx+len(sep):])
+			if song != "" {
+				return song, who
+			}
+		}
+	}
+	return title, a
+}
+
 func songName(artist string) string {
 	a := strings.TrimSpace(artist)
 	for _, sep := range []string{" — ", "—", " – ", "–", " - ", "－"} {
@@ -754,19 +771,35 @@ type poller struct {
 	sessAt      time.Time
 	sessPlaying bool
 	sessOK      bool
+	sessCarlife bool
+
+	lrcMu sync.Mutex
+	lrc   map[string]*lrcEntry
+
+	// CarLife 有的音源 currentPlayPosition 会停在 0 不动，按本机时钟补进度
+	posItem    string
+	posLastRaw int64
+	posBaseMs  int64
+	posBaseAt  time.Time
 }
 
 type pbItem struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
-	Artist string `json:"artist"`
-	Album  string `json:"album"`
+	ID                  string `json:"id"`
+	Title               string `json:"title"`
+	Artist              string `json:"artist"`
+	Album               string `json:"album"`
+	CurrentPlayPosition int64  `json:"currentPlayPosition"`
+	Duration            int64  `json:"duration"`
 }
 type pbDoc struct {
 	Data []pbItem `json:"data"`
 }
 type siSession struct {
-	PlaybackState   string `json:"playbackState"`
+	PlaybackState string `json:"playbackState"`
+	Technology    string `json:"technology"`
+	GeneralInfo   *struct {
+		Name string `json:"name"`
+	} `json:"generalInformation"`
 	CurrentPlayback *struct {
 		ID string `json:"id"`
 	} `json:"currentPlayback"`
@@ -828,40 +861,48 @@ func (p *poller) fetch() (*pbDoc, error) {
 
 // anySessionPlaying reports whether any smartphone-integration session (CarLife/CarPlay)
 // is actively playing. ok=false means the session API itself failed, so keep last state.
-func (p *poller) anySessionPlaying() (playing bool, ok bool) {
+func (p *poller) anySessionPlaying() (playing bool, ok bool, carlife bool) {
 	resp, err := p.client.Get(sessionsURL)
 	if err != nil {
-		return false, false
+		return false, false, false
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return false, false
+		return false, false, false
 	}
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return false, false
+		return false, false, false
 	}
 	var doc siSessionsDoc
 	if err := json.Unmarshal(body, &doc); err != nil {
-		return false, false
+		return false, false, false
 	}
 	for _, s := range doc.Data {
 		if strings.EqualFold(strings.TrimSpace(s.PlaybackState), "playing") {
 			if s.CurrentPlayback != nil && strings.TrimSpace(s.CurrentPlayback.ID) != "" {
-				return true, true
+				tech := strings.ToLower(strings.TrimSpace(s.Technology))
+				gn := ""
+				if s.GeneralInfo != nil {
+					gn = strings.ToLower(strings.TrimSpace(s.GeneralInfo.Name))
+				}
+				if strings.Contains(tech, "carlife") || strings.Contains(gn, "carlife") {
+					return true, true, true
+				}
+				return true, true, false
 			}
 		}
 	}
-	return false, true
+	return false, true, false
 }
 
-func (p *poller) sessionPlaying() (bool, bool) {
+func (p *poller) sessionPlaying() (bool, bool, bool) {
 	if time.Since(p.sessAt) < 400*time.Millisecond {
-		return p.sessPlaying, p.sessOK
+		return p.sessPlaying, p.sessOK, p.sessCarlife
 	}
-	p.sessPlaying, p.sessOK = p.anySessionPlaying()
+	p.sessPlaying, p.sessOK, p.sessCarlife = p.anySessionPlaying()
 	p.sessAt = time.Now()
-	return p.sessPlaying, p.sessOK
+	return p.sessPlaying, p.sessOK, p.sessCarlife
 }
 
 func (p *poller) clearLyric() {
@@ -875,7 +916,8 @@ func (p *poller) pullOnce() {
 	now := time.Now()
 	// 暂停/切到别的播放器但 CarLife 会话还挂着时，旧播放项会一直返回上一首；
 	// 不播放就清掉歌词，避免旧播放器信息留在 HUD 上。
-	if playing, ok := p.sessionPlaying(); ok && !playing {
+	playing, sessOK, isCarlife := p.sessionPlaying()
+	if sessOK && !playing {
 		p.lastOK = time.Time{}
 		p.clearLyric()
 		return
@@ -916,6 +958,30 @@ func (p *poller) pullOnce() {
 		}
 		p.rawTitle = title
 		p.lineAt = now
+	}
+	// CarLife 自带播放器只给歌名/歌手/进度，不给逐句歌词；
+	// 用歌名+歌手拉 LRC，按 currentPlayPosition 同步当前句。
+	if isCarlife {
+		songTitle, songArtist := splitSongArtist(title, artist)
+		if lines := p.lrcLinesFor(songTitle, songArtist); len(lines) > 0 {
+			raw := it.CurrentPlayPosition
+			if itemID != p.posItem || raw != p.posLastRaw {
+				p.posItem = itemID
+				p.posLastRaw = raw
+				p.posBaseMs = raw
+				p.posBaseAt = now
+			}
+			pos := p.posBaseMs + now.Sub(p.posBaseAt).Milliseconds()
+			if it.Duration > 0 && pos > it.Duration {
+				pos = it.Duration
+			}
+			if cur, nxt := lrcAt(lines, pos); cur != "" {
+				p.setLyric(cur, nxt)
+				return
+			}
+		}
+		p.setLyric(title, "")
+		return
 	}
 	p.setLyric(title, p.prevLine)
 }
@@ -1187,6 +1253,7 @@ func navActiveLoop() {
 	probes := []probe{
 		{"1337", "/navinterface/guidanceInformation?$fields=guidanceActive"},
 		{"49501", "/guidance/drivingContexts?$fields=activeRoute&$expand=0"},
+		{"49533", "/smartphoneintegration/smartphoneIntegrationSessions/"},
 	}
 	for {
 		active, ok := false, false
@@ -1203,6 +1270,9 @@ func navActiveLoop() {
 			if p.port == "49501" && strings.Contains(txt, "\"activeroute\":{") {
 				active = true
 			}
+			if p.port == "49533" && (strings.Contains(txt, "baiducarlife") || strings.Contains(txt, "\"smartphonerouteguidanceactive\":true")) {
+				active = true
+			}
 		}
 		now := nowMs()
 		if ok {
@@ -1211,7 +1281,7 @@ func navActiveLoop() {
 		if active {
 			atomic.StoreInt64(&navActiveMs, now)
 		}
-		time.Sleep(10 * time.Second)
+		time.Sleep(3 * time.Second)
 	}
 }
 
@@ -1464,6 +1534,20 @@ func resolveGlyph() string {
 }
 
 func main() {
+	if len(os.Args) >= 4 && os.Args[1] == "--lrc-probe" {
+		lines, err := fetchLRC(os.Args[2], os.Args[3])
+		if err != nil {
+			fmt.Println("ERR:", err)
+			os.Exit(1)
+		}
+		pos := int64(0)
+		if len(os.Args) >= 5 {
+			pos, _ = strconv.ParseInt(os.Args[4], 10, 64)
+		}
+		cur, nxt := lrcAt(lines, pos)
+		fmt.Printf("lines=%d pos=%d cur=%q next=%q\n", len(lines), pos, cur, nxt)
+		return
+	}
 	loadPref()
 	gp := ""
 	if !useBitmap {

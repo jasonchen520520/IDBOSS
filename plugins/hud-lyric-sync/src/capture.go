@@ -59,6 +59,29 @@ type rgbImg struct {
 	w, h int
 }
 
+// waitCaptureFile 等 LayerManagerControl 异步写完整 PNG。
+// 实车实测该命令返回 rc=0 时文件还没落出来，约 200ms 后才由 weston 写完；
+// 不等待就会每次立刻 loadRGBA 报 no such file，导致红绿灯永远识别不到。
+func waitCaptureFile(path string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	var tail [12]byte
+	for {
+		if fi, err := os.Stat(path); err == nil && fi.Size() >= 32 {
+			if f, err := os.Open(path); err == nil {
+				n, _ := f.ReadAt(tail[:], fi.Size()-12)
+				f.Close()
+				if n == 12 && bytes.Equal(tail[4:8], []byte("IEND")) {
+					return nil
+				}
+			}
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("screenshot not ready: %s", path)
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+}
+
 func loadRGBA(path string) (*rgbImg, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -579,10 +602,14 @@ func readDigits(im *rgbImg, cx, cy, rad int) (int, float64, bool) {
 	tmp := make([]bool, len(mask))
 	for y := 0; y < mh; y++ {
 		for x := 0; x < mw; x++ {
-			if !mask[y*mw+x] { continue }
+			if !mask[y*mw+x] {
+				continue
+			}
 			for dy := -closeR; dy <= closeR; dy++ {
-				ny := y+dy
-				if ny >= 0 && ny < mh { tmp[ny*mw+x] = true }
+				ny := y + dy
+				if ny >= 0 && ny < mh {
+					tmp[ny*mw+x] = true
+				}
 			}
 		}
 	}
@@ -591,22 +618,33 @@ func readDigits(im *rgbImg, cx, cy, rad int) (int, float64, bool) {
 		for x := 0; x < mw; x++ {
 			ok := true
 			for dy := -closeR; dy <= closeR; dy++ {
-				ny := y+dy
-				if ny < 0 || ny >= mh { continue }
-				if !tmp[ny*mw+x] { ok = false; break }
+				ny := y + dy
+				if ny < 0 || ny >= mh {
+					continue
+				}
+				if !tmp[ny*mw+x] {
+					ok = false
+					break
+				}
 			}
-			if ok { closed[y*mw+x] = true }
+			if ok {
+				closed[y*mw+x] = true
+			}
 		}
 	}
 
 	boxes := digitsFromMask(closed, mw, mh)
 	if dbgLightOn() {
 		dbgLight("D center(%d,%d) rad=%d innerR=%d white=%d ratio=%.3f boxes=%d", cx, cy, rad, innerR, whiteCount, whiteRatio, len(boxes))
-		for _, b := range boxes { dbgLight("  box %d,%d-%d,%d", b.minX, b.minY, b.maxX, b.maxY) }
+		for _, b := range boxes {
+			dbgLight("  box %d,%d-%d,%d", b.minX, b.minY, b.maxX, b.maxY)
+		}
 	}
 	val, ok := boxesToNumber(closed, mw, mh, boxes)
 	if !ok {
-		if dbgLightOn() { dbgLight("  boxesToNumber fail boxes=%d", len(boxes)) }
+		if dbgLightOn() {
+			dbgLight("  boxesToNumber fail boxes=%d", len(boxes))
+		}
 		return 0, whiteRatio, false
 	}
 	return val, whiteRatio, true
@@ -718,6 +756,7 @@ func captureLoop() {
 	gateIdleMs := int64(envInt("HUD_CAPTURE_NAV_IDLE_MS", 90000))
 	clearMS := envInt("HUD_CAPTURE_CLEAR_MS", 1500)
 	cmdTpl := env("HUD_CAPTURE_CMD", "LayerManagerControl dump screen 0 to %s")
+	fileWait := time.Duration(envInt("HUD_CAPTURE_FILE_TIMEOUT_MS", 2000)) * time.Millisecond
 	debug := env("HUD_CAPTURE_DEBUG", "0") == "1"
 	// 0.2.1 防拉爆：开机先等 HMI/AR 起稳再抓；单帧耗时超过设定间隔就自动放慢，
 	// 最慢 HUD_CAPTURE_MAX_MS（默认 2000ms），车机忙时宁可少抓也不抢 CPU。
@@ -805,6 +844,16 @@ func captureLoop() {
 			continue
 		}
 		errStreak = 0
+
+		// LayerManagerControl 是异步落盘：必须等 PNG 完整（见到 IEND）再读。
+		if err := waitCaptureFile(tmp, fileWait); err != nil {
+			if debug {
+				fmt.Fprintf(os.Stderr, "capture wait err: %v\n", err)
+			}
+			cleanup()
+			time.Sleep(interval)
+			continue
+		}
 
 		im, err := loadRGBA(tmp)
 		cleanup() // 解码进内存后立刻删图

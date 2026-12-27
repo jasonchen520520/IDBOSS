@@ -1,19 +1,26 @@
-# IDBOSS HUD 同步红绿灯倒计时（0.2.5）
+# IDBOSS HUD 同步红绿灯倒计时（0.2.7）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.2.5（内含抓屏识灯+导航门控，7,798,936B，sha256 `19018cab…5ad98c`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
+> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.2.7（内含抓屏识灯+导航门控+LRC 歌词补齐，sha256 `f4f57021…285201`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
 > 未上架 IDBOSS 商店，手动安装；须 root + SSH，**驻车 P 挡时操作**。
 
-把 CarLife 当前播放项（歌名/歌词行）和导航红绿灯倒计时投到原厂 AR-HUD 远场层，不落盘截图、不存歌词缓存。**不是逐字 LRC 歌词**，显示的是播放会话给的标题行。
+把 CarLife 导航红绿灯倒计时和 QQ 音乐 LRC 逐句歌词投到原厂 AR-HUD 远场层；截图只走内存盘用完即删，歌词缓存只在内存最多 12 首、不落盘。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.5.tar.gz`
+- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.7.tar.gz`
 
 ## 参考与致谢
 
 - 导航门控用到的三个车机只读接口（`1337` guidanceActive、`49501` guidance/drivingContexts、`49533` smartphoneintegration）与 `rsi-send /drivingstate/vehicleDynamics/` 驻车判定，参考 [`jackyyc/id-traffic-external-phone`](https://github.com/jackyyc/id-traffic-external-phone) 的公开资料；该仓库无 LICENSE，**本插件只调用车机系统接口，未复制其代码**。
 - root / 持久化钩子的做法与 [`vw-id-headunit-lab/icas3-agl-root`](https://github.com/vw-id-headunit-lab/icas3-agl-root)（MIT）互为印证。
 - 更多外部开源项目与可用插件清单见 [docs/外部开源参考与可用插件清单.md](../../docs/外部开源参考与可用插件清单.md)。
+
+## 0.2.7：实车红绿灯抓屏修复 + CarLife 歌词同步
+
+- **红绿灯实车不显示根因 1**：`LayerManagerControl dump screen` 返回 rc=0 时 PNG 还没写完，约 200ms 后才由 weston 写完；旧逻辑立刻 `loadRGBA` 每帧失败，识别永远拿不到图。新增 `waitCaptureFile` 轮询到 PNG 出现 `IEND` 完整尾再解码。
+- **红绿灯实车不显示根因 2**：CarLife 导航中实车三个导航接口 `guidanceActive=false`、`smartphoneRouteGuidanceActive=false`，旧导航门控直接跳过抓屏。现检测到 `49533` 会话含 `baiduCarlife` 即放行抓屏，轮询间隔 10s→3s，没灯时仍自动放慢到 1.2s 控 CPU。
+- **歌词同步**：CarLife 某些音源 `title` 给当前歌词行、`artist` 给「歌名 — 歌手」；新增 `splitSongArtist` 正确搜 LRC 并缓存，按 `currentPlayPosition`（停 0 时本机时钟外推）取当前句/下一句，失败或纯音乐回退显示 `title`。
+- **实车验证（2026-12-28）**：CarLife 导航画面下 `/state` 连续抓到 `green 11 → 4 → 11 → 1`；《我想大声告诉你》拉取 41 行 LRC，HUD 歌词随进度切换。
 
 ## 0.2.5：抓屏识别重写 + 红绿灯位置暂定 Y=580（待实车复测）
 
