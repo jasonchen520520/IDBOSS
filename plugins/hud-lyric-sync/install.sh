@@ -32,6 +32,13 @@ rm -f /dev/shm/hud_light_cap* /dev/shm/hud_cap_*
 if [ -x "$HUD/stop_hud.sh" ]; then
   "$HUD/stop_hud.sh" >/dev/null 2>&1 || true
 fi
+# 旧看守被 TERM 时可能还在 trap/子进程里，-9 收干净，避免新看守抢不到锁或旧看守不发 /on
+for p in /proc/[0-9]*; do
+  [ -r "$p/cmdline" ] || continue
+  tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -Fq "hud_watcher.sh" && kill -9 "${p#/proc/}" 2>/dev/null || true
+done
+for p in $(pidof light_capture 2>/dev/null); do kill -9 "$p" 2>/dev/null || true; done
+sleep 2
 for f in "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$DAEMON_DIR/hud_daemon" "$HUD/cleanup_cache.sh"; do
   [ -f "$f" ] && cp -p "$f" "$HUD/backup_$STAMP/" 2>/dev/null || true
 done

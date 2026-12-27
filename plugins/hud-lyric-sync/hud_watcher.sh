@@ -1,5 +1,5 @@
 #!/bin/sh
-# HUD 歌词/红绿灯投放看守 v5（2026-12-25）
+# HUD 歌词/红绿灯投放看守 v5.1（2026-12-27）
 # 做四件事：
 #   1) 手机 CarLife 会话连上时，按需拉起我方 hud_daemon / light_capture 并开启投放；
 #   2) 会话断开时，先发全透明空帧清屏，再停掉我方后台并清 HUD 临时缓存；
@@ -26,7 +26,7 @@ MAX_AR_ATTEMPTS=5
 AR_COOLDOWN=20
 
 exec 9>"$LOCK"
-flock -n 9 || exit 0
+flock -w 5 9 || exit 0
 
 log(){
   echo "$(date '+%F %T') $1" >>"$LOG"
@@ -155,7 +155,7 @@ cleanup_and_exit(){
 }
 trap 'cleanup_and_exit' TERM INT
 
-log "watcher v5 start"
+log "watcher v5.1 start"
 sleep "$GRACE"
 fd=0; fc=0; dis=0; was_on=0; last_dpid=""
 ar_attempts=0; ar_last_try=0; ar_gaveup=0
