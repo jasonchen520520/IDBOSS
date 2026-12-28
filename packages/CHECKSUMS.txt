@@ -44,3 +44,5 @@ dd8708d5b4e95331234269ff6c4fbdc94c66358e6c8019df00e19db29b1a113c  weather-card-k
 4df70d16be22b6642028de2eca9e66afc9d71c0c37cd074b2d2e86cdfb75c8e1  IDBOSS-HUD同步红绿灯倒计时-0.2.3.tar.gz
 45bca48abd45387f773a041b06d65b4b6c9e561fde53872ddfed25a3732906e7  IDBOSS-HUD同步红绿灯倒计时-0.2.4.tar.gz
 2cacd9a700b23c0188ef9e6fc676335c7295a50c3457d0b263dbd8b37c5846cc  IDBOSS-HUD同步红绿灯倒计时-0.2.5.tar.gz
+a27f27f7e4646a42a96bd06d7ec3813743dd21157bace9aa20d89e4a654d424a  hud-lyric-sync-0.3.0.tar.gz
+79ae20870e8d13dcbad0fbc2246a6f3fa1ae807dae871163f3158e6da43f432b  IDBOSS-HUD同步红绿灯倒计时-0.3.0.tar.gz

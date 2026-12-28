@@ -1,19 +1,26 @@
-# IDBOSS HUD 同步红绿灯倒计时（0.2.9）
+# IDBOSS HUD 同步红绿灯倒计时（0.3.0 云电脑待实车）
 
 > 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.2.9（内含抓屏识灯+导航门控+歌词直读当前行，sha256 `c852ee8e…3944e`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
-> 未上架 IDBOSS 商店，手动安装；须 root + SSH，**驻车 P 挡时操作**。
+> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.3.0（内含抓屏识灯+时间戳修正+手机流体云 UDP 灯态+导航门控+歌词直读当前行，sha256 `41ccb462…8518`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
+> 已上架 IDBOSS 商店（0.3.0，用户确认上架，`index.json` 标注未实车验证）；首次安装仍须 root + SSH，**驻车 P 挡时操作**，商店包在线安装后由插件入口同步 daemon 并拉起看守。
 
 把 CarLife 导航红绿灯倒计时和 QQ 音乐 LRC 逐句歌词投到原厂 AR-HUD 远场层；截图只走内存盘用完即删，歌词缓存只在内存最多 12 首、不落盘。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.2.9.tar.gz`
+- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.3.0.tar.gz`
 
 ## 参考与致谢
 
 - 导航门控用到的三个车机只读接口（`1337` guidanceActive、`49501` guidance/drivingContexts、`49533` smartphoneintegration）与 `rsi-send /drivingstate/vehicleDynamics/` 驻车判定，参考 [`jackyyc/id-traffic-external-phone`](https://github.com/jackyyc/id-traffic-external-phone) 的公开资料；该仓库无 LICENSE，**本插件只调用车机系统接口，未复制其代码**。
 - root / 持久化钩子的做法与 [`vw-id-headunit-lab/icas3-agl-root`](https://github.com/vw-id-headunit-lab/icas3-agl-root)（MIT）互为印证。
 - 更多外部开源项目与可用插件清单见 [docs/外部开源参考与可用插件清单.md](../../docs/外部开源参考与可用插件清单.md)。
+
+## 0.3.0：倒计时时间戳修正 + 手机流体云红绿灯接入（云电脑待实车）
+
+- **倒计时慢 2 秒根因**：抓屏+识别要 1～2 秒，旧代码把识别完成时刻当作倒计时起点，等于把旧读数再从头倒数；改为用截屏命令发起时刻 `tStart` 作为灯态时间戳，识别耗时由本地按秒递减自动扣掉。
+- **手机流体云红绿灯桥**：车机 `hud_daemon` 新增 UDP 47801 监听，接收手机端 `IDBOSS流体云红绿灯桥` App 广播的 `{"color":"red|green|yellow","sec":32}` 灯态，直接按手机流体云读秒显示，不走截屏；同色同秒重复包不重置时间戳，4 秒没更新自动熄灭。
+- **手机端**：真我 GT7 Pro 用 realme UI 7.0 的流体云「驾车红绿灯提醒」，App 通过无障碍读取胶囊/通知文字并解析灯色+秒数，通过 UDP 广播发给车机；未解析到文字也会把原文发给车机写日志供实车校准。
+- **状态**：包已放云电脑，尚未装车验证；0.2.9 的歌词直读当前行修正保留。
 
 ## 0.2.9：歌词跟原词不同步修正（实车验证）
 

@@ -747,8 +747,11 @@ func shmAvailMB() (int, int) {
 
 // setLightFromCapture 只在「当前没灯 / 灯已过期 / 当前灯也是抓屏来的」时才写入，
 // 避免抓屏把导航接口送来的灯顶掉。
-func setLightFromCapture(col string, sec int) {
+func setLightFromCapture(col string, sec int, shotMs int64) {
 	now := nowMs()
+	if shotMs <= 0 || shotMs > now {
+		shotMs = now
+	}
 	mu.Lock()
 	defer mu.Unlock()
 	if len(state.Lights) > 0 {
@@ -757,7 +760,7 @@ func setLightFromCapture(col string, sec int) {
 			return
 		}
 	}
-	state.Lights = []lightState{{Color: col, Sec: sec, TS: now, Src: "capture"}}
+	state.Lights = []lightState{{Color: col, Sec: sec, TS: shotMs, Src: "capture"}}
 }
 
 // clearLightFromCapture 只清抓屏自己放上去的灯（或已经过期的灯）。
@@ -921,7 +924,7 @@ func captureLoop() {
 			if debug {
 				fmt.Printf("%s capture %s %d (%d,%d) r=%d score=%.2f\n", time.Now().Format("15:04:05.000"), l.Color, l.Sec, l.X, l.Y, l.R, l.score)
 			}
-			setLightFromCapture(l.Color, l.Sec)
+			setLightFromCapture(l.Color, l.Sec, tStart.UnixNano()/int64(time.Millisecond))
 			lastOK = time.Now()
 			noDetectSince = time.Time{}
 			sawNone = 0

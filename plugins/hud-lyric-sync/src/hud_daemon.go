@@ -414,6 +414,8 @@ func setOrigBright(v int) {
 
 func nowMs() int64 { return time.Now().UnixNano() / int64(time.Millisecond) }
 
+func osStderr() *os.File { return os.Stderr }
+
 // lyricLevelNow 白天(07:00-18:00 北京时间)全亮255，夜间降到50%(128)；可用 HUD_LYRIC_LEVEL 强制覆盖。
 func lyricLevelNow() uint8 {
 	if v := os.Getenv("HUD_LYRIC_LEVEL"); v != "" {
@@ -1635,6 +1637,7 @@ func main() {
 	go navLoop()
 	go navActiveLoop()
 	go captureLoop()
+	go phoneLightLoop()
 	go origBrightLoop()
 	fmt.Printf("hud_daemon go :%d -> %s (glyph=%s)\n", httpPort, framePath, gp)
 	srv := &http.Server{Addr: fmt.Sprintf("0.0.0.0:%d", httpPort), Handler: http.HandlerFunc(handle)}
