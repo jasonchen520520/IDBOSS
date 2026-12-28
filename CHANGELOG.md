@@ -1,5 +1,12 @@
 # 更新日志
 
+## 2026-12-28 — CarLife 全屏只留 V14：旧全屏版本全部下架，V14 上架商店
+
+- **删**：`carplay-carlife-fullscreen-v6`（V2.2/V2.8）和 `carlife-fullscreen`（上游 0.1.2）两条商店条目、对应 `packages/*.tar.gz` 与 `plugins/` 目录全部删除；底座 `IDBOSS-1.1.zip` 内 `catalog/plugins.tsv` 同步去掉这两条。
+- **留 + 上架**：`carlife-fullscreen-v14` 14.0 —— 实车跑过、问题最少的一版（`snap-layout-v3.5.jar` 38,853 B md5 `92ce985a4e99604202a86dc5d589f1d5` + `watch.sh` v3.5 + `attach-loader.jar`，attach 进 HMI 改运行时布局）。两个已知小瑕疵按用户意思保留不修：进 CarLife 时左上角原厂半透明时间/温度字印、CarLife 图标偏小（点进到铺满约 0.5 秒并有一次拉扯）。
+- **包与清单**：新包 `packages/carlife-fullscreen-v14-14.0.tar.gz`（54,937 B，sha256 `c5ebe43fa017fa60368a463b57958fcf960f0e7b22a1d6f6642f81ef1ff64924`，含补全的 V14 README：root/SSH/ADB、清旧版、在线与 SSH 手动安装、验收、停用卸载、避坑红线）；`index.json` 只留 4 条；`packages/CHECKSUMS.txt` 重算；`IDBOSS-1.1.zip` 重打（46,909 B，sha256 `ef5f661e927c4c5c49d1762f1f906718368681c29cd1d75002c2d01f9767e0c1`）；根 README、`plugins/README.md`、`packages/README.md`、`docs/` 同步改成 4 个插件。
+- **验证状态照实**：V14 只 3001/HCN1.1.153/1560×700 实车跑过，未重复走完整验收测试；其它固件不要装。
+
 ## 2026-12-28 — 仓库大清理：只保留 5 个成功插件 + 全量文档/包更新
 
 - **清理旧插件与旧包**：删除旧合并 `hud-lyric-sync`、其他 12 个未实车验证/未逐项验证的上架插件、8 个未上架验证档案、旧版包、`packages/unverified/`、`packages/hypercar/`、`scratch/`、旧拆解/方案文档。只保留：
