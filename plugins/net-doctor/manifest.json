@@ -1,0 +1,26 @@
+{
+  "name": "IDBOSS ID4 联网体检",
+  "version": "1.0.0",
+  "type": "script",
+  "cat": "诊断",
+  "enabled": false,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "supported_system_versions": ["3001"],
+  "ready": {"type": "file"},
+  "start_timeout_sec": 60,
+  "stop_timeout_sec": 10,
+  "desc": "只读体检：把车机联网栈一次拍清楚——网卡/路由/DNS、iptables 各表（含 ANDROID_ISOLATION_* 链）、nft、白名单候选文件、23002/23003 监听、常用域名连通性，全部写进一个证据包。不改任何规则。",
+  "risk": "纯只读：不写 iptables、不改白名单、不动任何服务；只在 /data/idboss/state/net-doctor/ 下生成报告。仅 ID.4 CROZZ / 3001 设计，其他固件可跑但字段可能不同。",
+  "schema_version": 2,
+  "id": "net-doctor",
+  "guide": [
+    "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153；其他固件可跑，但链名/路径可能不同。",
+    "前置：IDBOSS 底座 + root SSH；不需要 ADB，不需要驻车。",
+    "用法：插件页启用即跑一次；或 SSH 执行 sh /data/idboss/plugins/net-doctor/run.sh；结束会打印证据包路径（/data/idboss/state/net-doctor/<时间>/report.tar.gz）。",
+    "看什么：10-iptables-filter.txt 找 ANDROID_ISOLATION_* 链；20-whitelist-files.txt 找白名单文件；30-connect.txt 看哪些域名通、哪些被拦；40-listen.txt 看 23002/23003 是否在跑。",
+    "红线：本插件只读。任何改规则、改白名单的动作都不要在没备份、没 SSH 退路的情况下做。",
+    "停用：插件页停用即可；历史报告在 /data/idboss/state/net-doctor/，用 cleanup.sh 可清 7 天前的旧报告。"
+  ]
+}

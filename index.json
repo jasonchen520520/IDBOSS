@@ -120,6 +120,33 @@
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/hud-carlife-lyric/README.md",
       "verify": "tested_not_verified"
+    },
+    {
+      "id": "net-doctor",
+      "name": "IDBOSS ID4 联网体检",
+      "cat": "诊断",
+      "version": "1.0.0",
+      "type": "script",
+      "min_fw": "3001",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E8%81%94%E7%BD%91%E4%BD%93%E6%A3%80-1.0.0.tar.gz",
+      "sha256": "0dfac4def9bf6a91ac27900b1332a739eda188606abe26ee8fbc2588d49c35cf",
+      "size": 4035,
+      "desc": "只读体检：网卡/路由/DNS、iptables 全表（含 ANDROID_ISOLATION_* 隔离链）、nft、白名单候选文件、23002/23003 监听、常用域名连通性，一次打包成证据。不改任何规则。",
+      "function": "run.sh 依次采集系统、网卡路由、DNS 配置、iptables filter/nat/mangle 全表并单独抽出 ANDROID_ISOLATION_OUT_FILTER / IN_FILTER 两条链、nft 规则、白名单候选文件路径、关键端口监听、DNS 与 HTTP 连通性，写到 /data/idboss/state/net-doctor/<时间>/ 并打 tar.gz。纯只读。",
+      "guide": [
+        "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153；其他固件可跑，链名与路径可能不同。",
+        "前置：IDBOSS 底座 + root SSH；不需要 ADB；不需要驻车 P 挡。",
+        "用法：插件页启用即跑一次；或 SSH 执行 sh /data/idboss/plugins/net-doctor/run.sh，结束时打印证据包路径。",
+        "看报告：20-iptables-filter.txt 找 DROP/REJECT 与隔离链；22-android-isolation.txt 看放行了什么；24-whitelist-files.txt 看白名单落点；30-listen.txt 看 23002/23003；40-connect.txt 看哪个域名不通。",
+        "红线：只读。改规则、改白名单请先 iptables-save 备份并确认 SSH 退路。",
+        "停用：插件页停用即可；cleanup.sh 只保留最新一份报告。"
+      ],
+      "risk": "纯只读，不写 iptables、不改白名单、不动服务；仅在 /data/idboss/state/net-doctor/ 生成报告。报告可能含内网 IP 与端口，转发前自己过一遍。",
+      "status": "listed",
+      "verify": "unverified",
+      "download_count": 0,
+      "install_count": 0,
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/net-doctor/README.md"
     }
   ]
 }

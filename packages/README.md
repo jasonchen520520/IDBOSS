@@ -1,6 +1,6 @@
 # 安装包下载区
 
-只保留 **IDBOSS ID4 底座 1 个 + 插件 4 个（商店包） + 2 个 HUD 完整源码包**。旧版/有 bug 的 CarLife 全屏包（V2.2 / V2.8 / 上游 0.1.2）已全部删除，不再提供下载。
+只保留 **IDBOSS ID4 底座 1 个 + 插件 5 个（商店包） + 2 个 HUD 完整源码包**。旧版/有 bug 的 CarLife 全屏包（V2.2 / V2.8 / 上游 0.1.2）已全部删除，不再提供下载。
 
 > 第一次装先看 [车友安装指南](../docs/车友安装指南.md)，再按 [已上架插件操作流程](../docs/已上架插件操作流程.md) 和每个插件的 `README.md` 做。完整 SHA-256 见 [`CHECKSUMS.txt`](CHECKSUMS.txt)。
 
@@ -8,11 +8,11 @@
 
 | 文件 | 版本 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|---|
-| [IDBOSS-ID4-1.1.zip](IDBOSS-ID4-1.1.zip) | 1.1（2026-12-28 清理：catalog 只保留 4 个插件） | 51,534 B | `560852260386d872ecf45c3f6e643a467a54a89d91c4893d5500c23419cdace1` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、4 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
+| [IDBOSS-ID4-1.1.zip](IDBOSS-ID4-1.1.zip) | 1.1（2026-12-28 清理：catalog 保留 5 个插件） | 51,632 B | `888a8c2d2c99b777f069dcb35df9ef555db6e0ac5e5b5c1127cfff4014c7072a` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、4 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
 
 底座装完提供 root SSH、8091 插件商店、8090 文件管理、开机自启守护。**不是安卓 APK，不会在桌面多图标。**
 
-## 二、IDBOSS ID4 商店包（4 个）
+## 二、IDBOSS ID4 商店包（5 个）
 
 | 文件 | 插件显示名 | 版本 | 大小 | 实车验证状态 | SHA-256 |
 |---|---|---|---|---|---|
@@ -20,6 +20,7 @@
 | [IDBOSS-ID4-天气常驻卡片-1.0.0.tar.gz](IDBOSS-ID4-天气常驻卡片-1.0.0.tar.gz) | IDBOSS ID4 天气常驻卡片 | 1.0.0 | 9,423 B | ✅ 3001/HCN1.1.153 实车验证 | `1af79150ef79715a05430822af91a6fca0d383bf4fea003e5b84d2907586f53a` |
 | [IDBOSS-ID4-HUD蓝牙歌词-0.1.0.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.0.tar.gz) | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.0 | 3,981,519 B | 底层蓝牙歌词 v6.2 实车验证；拆分包待单独复验；仅 3001/HCN1.1.153/AR-HUD；需 Python3.11 | `b2b15dba4aa4b3aafc4024502f4cb25dcfe892c6c4188f0dd2d81a02f2ceccf4` |
 | [IDBOSS-ID4-HUD-CarLife歌词-0.1.0.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.0.tar.gz) | IDBOSS ID4 HUD CarLife歌词 | 0.1.0 | 3,976,976 B | 底层 CarLife 歌词 0.2.9 实车验证；拆分包待单独复验；仅 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | `268a981b0fca32419615f1195f0162f8276018559218853f96b291c7040d633d` |
+| [IDBOSS-ID4-联网体检-1.0.0.tar.gz](IDBOSS-ID4-联网体检-1.0.0.tar.gz) | IDBOSS ID4 联网体检 | 1.0.0 | 4,035 B | ⚠️ 只读诊断件，未实车跑过；不改任何规则 | `0dfac4def9bf6a91ac27900b1332a739eda188606abe26ee8fbc2588d49c35cf` |
 
 **安装前提（全部 4 个一样）：** 需要 root 权限 + root SSH；**都不需要 ADB**；先装 IDBOSS-ID4-1.1 底座（或天气卡片可按 README 纯 SSH 手动装）；HUD 两个歌词插件首次必须由 root SSH 在驻车 P 挡执行插件目录 `install.sh` 装 HUD 注入本体；蓝牙歌词还要先装 `/data/idboss/py311/bin/python3`。
 
