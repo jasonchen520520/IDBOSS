@@ -1,0 +1,43 @@
+{
+  "schema_version": 2,
+  "id": "carlife-fullscreen",
+  "name": "IDBOSS CarLife 全屏",
+  "version": "0.1.2",
+  "supported_system_versions": [
+    "2961",
+    "2978",
+    "2995",
+    "3001"
+  ],
+  "type": "daemon",
+  "enabled": true,
+  "autostart": false,
+  "entrypoint": "run.sh",
+  "cleanup_entrypoint": "cleanup.sh",
+  "ready": {
+    "type": "file",
+    "stable_sec": 2
+  },
+  "restart": {
+    "policy": "never",
+    "max_retries": 0,
+    "backoff_sec": []
+  },
+  "start_timeout_sec": 60,
+  "stop_timeout_sec": 30,
+  "priority": 35,
+  "min_bettermeb_version": "3.2.6",
+  "update_activation": "hmi_restart",
+  "update_restart_reason": "更新后重启 HMI，清除旧版已加载的 Agent。",
+  "desc": "ID.4 CROZZ 3001 CarLife 全屏插件：连 CarLife 后约 0.5 秒铺满中控、隐藏原厂侧栏；退出/停用/注入失败恢复原厂布局，不修改原厂文件。",
+  "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153 实车验证；其他固件或改过的 HMI JAR 会拒绝启用；不要与 carplay-carlife-fullscreen-v6 同时启用；禁止 systemctl restart vw-hmi（触发整车重启）；保留 SSH/键盘退路。",
+  "guide": [
+    "适用：ID.4 CROZZ / 固件 3001 / HCN1.1.153 / 1560×700；只做 CarLife，不管 CarPlay；其他固件不要装。",
+    "前置：必须先装 IDBOSS-1.1.zip 底座；需要 root 权限 + root SSH；不需要 ADB；驻车 P 挡操作；建议留 USB 有线键盘作救机退路。",
+    "冲突：不要与「IDBOSS CarPlay / CarLife 全屏 V2.8」或旧 carplay-fullscreen、手动 /data/carlife-fs 同时启用；旧版先停用卸载并清掉。",
+    "安装：http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS CarLife 全屏」→「在线安装」→「插件」页「启用」。",
+    "验收：idboss list 显示运行；/data/idboss/tmp/carlife-fullscreen/ready 为 READY、agent.status 为 monitor=started；连 CarLife 约 0.5 秒铺满、侧栏隐藏、触摸正常，连续进出 3 次正常。",
+    "停用/卸载：商店点停用不会自动跑 cleanup.sh；需规范恢复时执行 PLUGIN_DIR=/data/idboss/plugins/carlife-fullscreen PLUGIN_TMP_DIR=/data/idboss/tmp/carlife-fullscreen sh cleanup.sh，看到 cleanup.status 为 CLEAN 即恢复；彻底卸载后下电上电一次。",
+    "红线：禁止 systemctl stop/restart vw-hmi（会触发整车重启）；固件/JAR 校验不匹配不要绕过；不改原厂文件。"
+  ]
+}

@@ -1,6 +1,0 @@
-ID=smartlight
-NAME=灯光精灵
-ENABLED=1
-TYPE=oneshot
-RUN=run.sh
-RESTART=always

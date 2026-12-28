@@ -186,9 +186,6 @@ UNIT_EOF
 
     /bin/sh /lge/app_rw/bettermeb/scripts/boot-hook.sh >/dev/null 2>&1 &
 
-    # SmartLight / ID.Light 灯效兜底：错峰 180s，避开 wlan_startup.sh 主入口的重试窗口；
-    # 走同一个自启脚本，服务已 active 时秒退（幂等），不阻塞 hook 本身。
-    setsid nohup /bin/sh -c 'sleep 180; /bin/sh /data/lge/wlan/smartlight_boot.sh' >/dev/null 2>&1 &   # smartlight-hook-v2
     /data/lge/cfs/cfs_boot.sh >/dev/null 2>&1 &
     /data/lge/cfs/cfs-gesture.sh --boot >/dev/null 2>&1 &   # cfs-gesture-hook-v1
     return 0

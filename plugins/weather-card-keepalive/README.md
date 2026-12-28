@@ -1,118 +1,119 @@
-# IDBOSS 天气常驻卡片（ID.4 天气卡上车不显示，一次根治）
+# IDBOSS 天气常驻卡片（1.0.0）
 
-> 一句话：车机天气卡不是权限问题，也不是 HMI 漏发；是**开机那次取数失败后天气 App 再也不重试**，叠加**车机“连着热点但没有默认路由 / DNS 坏”整机其实没网**，所以只有人点开天气 App 才有数据。本插件开机自动修网 + 自动“拉起天气 → 等推数 → 回桌面”，做到上车不用点。
+> 状态：✅ ID.4 CROZZ / 固件 3001 / HCN1.1.153 实车验证：冷启动后桌面天气卡自动出温度，不用手点天气。
+> 适用：一汽-大众 ID.4 CROZZ（ICAS3 / HCN1.1.153 / 3001）实车验证；同系统其他 ID 车型理论可用但未实车验证。
+> 作用：纯脚本、不改固件/只读分区、不杀原厂进程。开机自动修网络（补默认路由、修 DNS）+ 自动「拉起天气 App → 等推数 → 回桌面」，解决车机天气卡每次上车显示「天气应用程序不可用」。
+> 中文名「IDBOSS 天气常驻卡片」；插件 ID `weather-card-keepalive`。
 
-- 车型/固件：一汽-大众 ID.4 CROZZ（ICAS3 / HCN1.1.153 / 3001）实车验证；其他 ID 系列理论通用（同样走 androidcontrol / displayintentcenter）
-- 类型：纯脚本，不动固件、不改只读分区、不杀原厂进程
-- 实车结果：重启后桌面天气卡自动显示「南沙区 10°C，14/5°C，寒冷，AQI 26」，手点与非手点均正常
+## 1. 现象与根因（一句话版）
 
----
+- 车机天气卡不是权限问题，也不是 HMI 漏发：开机第 7 秒天气 App 只取一次数，网络未就绪就失败，之后再也不重试；只有人手点开天气 App 才重新取数。
+- 另一条原因：车机「连着手机热点」不等于有网——常见默认路由没装上（网关实际可能是热点手机 IP，不是 `.1`）、或 `/etc/resolv.conf` 只有本地代理导致 DNS 解析失败。
+- 本插件：缺默认路由就按 ARP 表真实网关补；路由在但出口不通就重建；DNS 坏就备份后改 `223.5.5.5/119.29.29.29`；桌面天气卡非 available 且无前台 App 时拉起天气 App 等 6 秒再回桌面，失败按 30/60/120/300/600 秒退避；watch 退出 10 秒内自动重起，flock 保证单实例。
 
-## 一、现象
+## 2. 需要什么（缺一样先别装）
 
-1. 冷启动后桌面天气卡显示「天气应用程序不可用」；
-2. 手点开天气 App，约 2~3 秒后卡片就有实时天气；
-3. 把定位权限改成“始终允许”、允许后台，重启后依旧不出数据；
-4. 用户反馈“车机肯定有网，连着热点还能放歌”。
+| 项目 | 要求 |
+|---|---|
+| root | **需要**。写 `/data/local/weather/`、修改 `/lge/app_rw/wlan/boot-root.sh` 自启钩子、必要时改 `/etc/resolv.conf` 都要 root。 |
+| SSH | **需要**。手动安装/验收/回滚走 root SSH；车机热点网关常见 `10.173.189.1:22`，以实际为准。在线商店安装后也建议 SSH 验状态。 |
+| ADB | **不需要**。本车 3001 没开 5555，本插件不走 ADB。 |
+| USB 有线键盘 | 日常不用；建议留一套救机（`Ctrl+Alt+F1` 进 root 控制台，防止网络脚本把网搞坏时 SSH 进不去）。 |
+| IDBOSS 底座 | **在线安装需要**（`http://<车机IP>:8091` 可打开）；**纯 SSH 手动安装不需要底座**，只要 root+SSH。 |
+| 车机系统 | ID.4 CROZZ / 3001 / HCN1.1.153 已实车验证；manifest 写支持 2961/2978/2995/3001，但只有 3001 实车验证。 |
+| 环境文件 | 必须有 `/lge/app_rw/wlan/boot-root.sh`（可写）；车机带 Androidcontrol/displayintentcenter/天气 App。 |
+| 运行依赖 | 车机 `sh`、`curl`、`flock`、`iw`、`ip`、`nslookup`、`sed`、`awk`、`grep`（均车机自带）。不需要 Java、Python3.11、ADB。 |
 
-## 二、根因（两条，缺一都不成立）
+## 3. 里面有哪些文件/脚本
 
-**A. 天气 App 只取一次，失败不重试**
+| 文件 | 用途 |
+|---|---|
+| `manifest.json` | 商店登记：ID `weather-card-keepalive`，显示名「IDBOSS 天气常驻卡片」，版本 `1.0.0`，type `script`，入口 `weather_kick.sh`，安装脚本 `install.sh`，清理 `cleanup.sh`，支持系统版本 2961/2978/2995/3001。 |
+| `install.sh` | 部署脚本：把 `weather_kick.sh` 放到 `/data/local/weather/`；备份 `/lge/app_rw/wlan/boot-root.sh` 到 `.bak_before_weather`；在 `exit 0` 前插幂等钩子 `# >>> IDBOSS-WEATHER >>>`；`sh -n` 校验后立即拉起 `boot` 常驻。 |
+| `weather_kick.sh` | 主脚本：`boot`（先修网最多 2 分钟，再拉起 `watch`）、`watch`（常驻守卫，退出 10 秒内重起）、`check`（打印 route/dns/net/tile 四行状态）、`kick`（单次补数）。 |
+| `cleanup.sh` | 停看守 + 摘除 boot-root 钩子 + 还原本插件改过的 `/etc/resolv.conf`（有备份时）。 |
+| `build.json` | 构建与运行依赖声明，`verified_on: 3001 / HCN1.1.153 / ID.4 CROZZ`。 |
+| `README.md` | 本说明。 |
 
-- 开机第 7 秒 `refresh all` → `BackendRequest onFailure`（网络还没就绪）；
-- 之后只 `goAgain/forAsleep`，不再发取数请求；
-- 每 15 分钟 `Timer check city` 走到 `getWeatherInfoDataForDESCCP isGPSUAuthorized:false`，6 次全 false，随后无请求；
-- HMI 侧没问题：`visibility:true` 准时发出，安卓 `onWidgetVisibilityChanged visibility : true` 同毫秒收到，App 什么都不做；
-- 只有人手点开 App（AppEntryTransaction success）后 2.3 秒才推 available 数据。
+## 4. 安装步骤
 
-**B. “连着热点”不等于“有网”**
+### 方式 A：商店在线安装（推荐）
 
-实测同一台车：
+1. 车机连手机热点/家里 Wi-Fi（能联网）。
+2. 浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「IDBOSS 天气常驻卡片」→「在线安装」。
+3. 回「插件」页点「启用」。
+4. SSH 验收（第 5 节）；在线安装若失败，用方式 B 手动装（两者幂等，不要重复插钩子，脚本会识别）。
 
-- `iw dev wlan0 link` 显示连着 `realme GT 7 Pro FF12`（-34dBm）；
-- 但 `ip route show default` 为空；ARP 里 `192.168.34.1`（常规热点网关）**FAILED**，手机真实地址是 `192.168.34.27`（AP MAC `6a:69:16:8a:c1:db`）REACHABLE；
-- `ping 223.5.5.5` → `Network is unreachable`，`curl` 全 000；
-- `/etc/resolv.conf` 只有 `::1` / `127.0.0.1` 本地代理，`nslookup hu-mod4.mosc.faw-vw.com` 超时；指定 `223.5.5.5` 立刻返回 `101.42.127.20`。
-
-修复验证：补 `ip route add default via 192.168.34.27 dev wlan0` → ping 通（28ms）；DNS 改成 `223.5.5.5/119.29.29.29` → `curl https://hu-mod4.mosc.faw-vw.com` 返回 200；再拉起天气 App，12 秒后瓦片 `status:available`。
-
-> 注意：用户明确说车机有“媒体流量”，不连 Wi‑Fi 点天气也能出数据。所以**不要把“Linux 侧探测不到网”当成唯一判据**（见坑 2），脚本 v4 已取消硬网络门禁。
-
-## 三、方案（weather_kick.sh）
-
-三件事，全部只调车机自带接口：
-
-1. **网络自愈**：缺默认路由时，按 `iw dev wlan0 link` 拿热点 BSSID，从 ARP 表反查真实网关补默认路由；路由在但出口不通就拆掉重建；DNS 解析不了就改写 `/etc/resolv.conf`（有备份）。
-2. **补数**：桌面天气卡 `visibility:true` 且 `status != available` 且没有前台安卓应用时，`开天气 App → 等 6 秒 → 回桌面`，成则 60 秒后再看，失败按 30s→60s→120s→300s→600s 退避。
-3. **常驻**：`boot` 模式先修网（最多 2 分钟），再拉起 `watch`，watch 退出 10 秒内自动重起；flock 保证单实例。
-
-接口（都在本机 loopback）：
-
-- 开 App：`POST http://[::1]:49703/androidcontrol/appEntryTransactions/`，body `{"entryPoint":"<天气入口 uri>","status":"pending","type":"showEntryPoint"}`
-- 回桌面：`POST http://[::1]:49704/displayintentcenter/displayIntents/`，body `{"parameter":"","showIntent":"<HomeScreen uri>","status":"pending"}`
-- 读卡片：`GET http://[::1]:49703/androidcontrol/weatherTileInfos/`（看 `curentCityWeatherTile` 的 `status/visibility/currentTemperature`）
-- 看前台应用：`GET http://[::1]:49703/androidcontrol/informations/` 的 `androidRunningApp`（空 = 桌面）
-
-## 四、坑（全是实车踩出来的，按顺序看）
-
-1. **连上热点 ≠ 有网**：默认路由可能根本没装上，网关 IP 也可能不是你以为的 `.1`。先 `ip route show default` + `ip neigh` 看真实网关，别凭 Wi‑Fi 图标判断。
-2. **Linux 侧没网 ≠ 安卓侧没网**：这台车安卓与 Linux 同一网络命名空间（`/proc/<pid>/ns/net` 相同），但车机自带“媒体流量”通道在系统网卡上看不到。脚本不要拿 Linux curl 结果当唯一门禁，否则会误判“没网，不补”。
-3. **入口 UUID 每次重启都变**：`/androidcontrol/appEntryPoints/` 里天气 App 的 uri、`/displayintentcenter/entryPoints/` 里的 HomeScreen uri 都会变，必须运行时按 `name` 查（本脚本已做）。硬编码 = 重启后事务只创建不执行。
-4. **必须带 `type:"showEntryPoint"`**：少了它事务只会 `onCreateElement`，App 不启动，你以为发出去了其实没拉起来。
-5. **JSON 里 uri 是转义的**：`\/androidcontrol\/appEntryPoints\/...`，grep 前先 `sed 's/\\\//\//g'` 去转义。
-6. **PowerShell 管道给 ssh 会把 LF 变 CRLF**：脚本末尾多出 `\r`，车机上直接 `line N: : command not found`。用 `base64` 传（本仓 install.sh 也按这个思路）。
-7. **`ip link set wlan0 down` 会把车机自己的 AP（wlap）一起弄掉**，SSH 当场断，只能等它自己恢复。要制造“断网”场景，用 `iw dev wlan0 disconnect`（AP 不掉，但 wlanmgr 会很快自动重连）。
-8. **`pkill -f weather_kick.sh` 会把执行它的那条 SSH 命令一起杀掉**（命令行里含脚本路径），表现为 exit -1 / 连接中断。用 `pgrep` 取 PID，或模式写 `weather_kick[.]sh` 且命令行里不要再出现裸文件名。
-9. **flock 的 fd 会被子进程 `sleep` 继承**：看守被杀后，锁最多还被 `sleep` 占 20 秒，新实例会打印 `watch: already running` 后退出——这是正常现象，等下一轮；要立刻接管就先杀掉占锁 PID（`/proc/*/fd` 里指向 `weather_kick.lock` 的那个）。
-10. **rootfs 只读**：不能加 systemd 单元。自启挂在既有可写链路 `/lge/app_rw/wlan/boot-root.sh` 的 `exit 0` 之前，由 `wlan_startup.sh` 以 root 拉起。
-11. **改定位权限没用**：`isGPSUAuthorized` 一直是 false，但 App 依然能取数（人点开就出），说明它不是必要开关，别在这条路上耗时间。
-12. **补数会闪约 6 秒天气界面**：等待时长是 `WAIT_OPEN`，觉得闪就调小，但太小会取不完数据。
-
-## 五、安装（SSH 手动部署，不走商店）
+### 方式 B：SSH 手动安装（不走商店也能装）
 
 ```sh
-# 1) 把本目录拷到车机任意临时目录，例如 /data/local/weather-src
-# 2) 执行
-sh /data/local/weather-src/install.sh
-# 3) 看状态
-sh /data/local/weather/weather_kick.sh check
+# 把本插件目录拷到车机任意临时目录，例如 /tmp/weather-src（或从商店安装目录）
+scp -O -r plugins/weather-card-keepalive root@10.173.189.1:/tmp/weather-src
+ssh root@10.173.189.1 'sh /tmp/weather-src/install.sh'
+# 期望：脚本部署并启动 boot/watch
 ```
 
-`install.sh` 做四件事：把 `weather_kick.sh` 放到 `/data/local/weather/`；备份 `boot-root.sh`；在 `exit 0` 前插入 `# >>> IDBOSS-WEATHER >>>` 钩子（幂等）；`sh -n` 语法校验后立即拉一份 `boot` 常驻。
+`install.sh` 做四件事：放 `/data/local/weather/weather_kick.sh`；备份 `boot-root.sh`；在 `exit 0` 前插 `# >>> IDBOSS-WEATHER >>>` 钩子（幂等）；`sh -n` 校验后立即拉起一份 `boot` 常驻。
 
-## 六、验收（照这个顺序看）
+## 5. 验收（照顺序看）
 
-1. `sh /data/local/weather/weather_kick.sh check` 输出四行：
-   - `route: default via <网关> dev wlan0`（或 none）
+```sh
+sh /data/local/weather/weather_kick.sh check
+tail -n 50 /data/local/weather/weather_kick.log
+```
+
+1. `check` 输出四行：
+   - `route: default via <网关> dev wlan0`（或 `none`）
    - `dns: ok` / `broken`
    - `net: ok` / `fail`
    - `tile: status=... visible=... app=[...]`
-2. 整车下电再上电（冷启动），**不要手点天气**，等 30~90 秒看桌面天气卡是否出温度；
-3. 看日志：`tail -f /data/local/weather/weather_kick.log`，正常应有 `boot: net i=0 ok` → `watch: start pid=`，必要时出现一次 `kick: done status=available`；
-4. 拔掉热点（或断网）再上电：卡片空属正常，网络恢复后 20 秒内应自动补上；
+2. 整车下电再上电（冷启动），**不要手点天气**，等 30～90 秒看桌面天气卡是否出温度。
+3. 正常日志应有：`boot: net i=0 ok` → `watch: start pid=`，必要时出现一次 `kick: done status=available`。
+4. 拔掉热点（或断网）再上电：卡片空属正常，网络恢复后 20 秒内应自动补上。
 5. 干净验收标准：冷启动 90 秒内卡片有温度，且用户全程没点过天气。
 
-## 七、回滚
+## 6. 停用、卸载、回滚
 
 ```sh
-sh /data/local/weather-cleanup.sh   # 即本目录 cleanup.sh：停看守 + 摘钩子 + 还原 resolv.conf（若有备份）
+# 商店安装可在插件页停用；命令行彻底清理（按你的安装方式选一条）：
+sh /data/idboss/plugins/weather-card-keepalive/cleanup.sh   # 商店在线安装
+sh /tmp/weather-src/cleanup.sh                              # SSH 手动安装（插件目录还在）
+# 如需删除脚本本体：
+rm -rf /data/local/weather
 ```
 
-回滚后车机行为回到原厂：仍需人手点天气 App 才出数据。
+- `cleanup.sh` 会：停 `weather_kick.sh`（按 PID，不误杀当前 SSH）、摘除 `boot-root.sh` 里 `IDBOSS-WEATHER` 钩子、还原本插件改动过的 `resolv.conf`。
+- 回滚后车机行为回到原厂：仍需人手点天气 App 才出数据。
+- 恢复 boot-root 备份可选：`cp -p /lge/app_rw/wlan/boot-root.sh.bak_before_weather /lge/app_rw/wlan/boot-root.sh`（先确认没有其他插件钩子被覆盖）。
 
-## 八、文件与日志
+## 7. 文件与日志位置
 
 | 路径 | 作用 |
 |---|---|
 | `/data/local/weather/weather_kick.sh` | 主脚本（boot/watch/check/kick） |
 | `/data/local/weather/weather_kick.log` | 运行日志 |
 | `/data/local/weather/weather_kick.lock` | 单实例锁 |
-| `/data/local/weather/resolv.conf.bak` | 改 DNS 前的备份 |
+| `/data/local/weather/resolv.conf.bak` | 改 DNS 前备份 |
 | `/lge/app_rw/wlan/boot-root.sh` | 自启钩子所在文件（备份 `boot-root.sh.bak_before_weather`） |
 | `/tmp/androidcontrol.log` | 安卓控制日志（看事务 status、visibility） |
 | `/tmp/displayintentcenter.log` | 回桌面日志（看 status:executed） |
 
-## 九、风险
+## 8. 避坑与红线（全是实车踩出来的）
+
+1. **连上热点 ≠ 有网**：默认路由可能没装上，网关 IP 可能不是 `.1`；先 `ip route show default` + `ip neigh` 看真实网关，别凭 Wi‑Fi 图标判断。
+2. **Linux 侧没网 ≠ 安卓侧没网**：本车有「媒体流量」通道在系统网卡上看不到；脚本 v4 已取消硬网络门禁，不要拿 Linux curl 结果当唯一判据。
+3. **入口 UUID 每次重启都变**：天气 App uri、HomeScreen uri 必须运行时按 `name` 查；脚本已做，别改成硬编码。
+4. **必须带 `type:"showEntryPoint"`**：少了它事务只创建不执行，App 不会被拉起来。
+5. **JSON 里 uri 是转义的**：grep 前先 `sed 's/\\\//\//g'` 去转义。
+6. **PowerShell 管道给 ssh 会把 LF 变 CRLF**：脚本会多出 `\r` 报 `command not found`；用 `base64`/`scp` 传文件，别用裸管道。
+7. **`ip link set wlan0 down` 会把车机 AP（wlap）一起弄掉**，SSH 当场断；要造断网场景用 `iw dev wlan0 disconnect`。
+8. **`pkill -f weather_kick.sh` 会把执行它的 SSH 命令一起杀掉**；用 PID 或 `weather_kick[.]sh` 模式，命令行不要出现裸文件名。
+9. **flock 的 fd 会被子进程 `sleep` 继承**：旧看守被杀后锁最多被占 20 秒，新实例打印 `watch: already running` 后退出属正常；立刻接管需先杀占锁 PID。
+10. **rootfs 只读**：不能加 systemd 单元；自启挂在既有可写链路 `/lge/app_rw/wlan/boot-root.sh` 的 `exit 0` 之前。
+11. **改定位权限没用**：`isGPSUAuthorized` 一直 false，但 App 仍能取数，别在这条路上耗时间。
+12. **补数会闪约 6 秒天气界面**：等待时长 `WAIT_OPEN`，觉得闪就调小，太小会取不完数据。
+
+## 9. 风险
 
 - 只调原厂只读接口，不改固件、不替换系统文件；异常时最多多闪几次天气界面。
 - 会改 `/etc/resolv.conf`（仅当原 DNS 解析失败），已备份，可还原。

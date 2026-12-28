@@ -185,20 +185,7 @@ scp -i $env:USERPROFILE\.ssh\id4_ed25519 -r .\某个目录 root@10.173.189.1:/da
 cp /data/lge/wlan/hook.sh /data/lge/wlan/hook.sh.bak
 ```
 
-装带守护的插件前，先清掉旧的手动自启，否则新旧两个进程对同一次动作各发一次指令（例：来电接通后立刻被挂断）：
-
-```sh
-# 方向盘增强（steering-key-enhance）：删旧守护
-systemctl disable --now ptt-phone-daemon.service ok-media-daemon.service 2>/dev/null
-rm -f /etc/systemd/system/ptt-phone-daemon.service /etc/systemd/system/ok-media-daemon.service
-systemctl daemon-reload
-# 并从 hook.sh 里删掉启动这两个守护的两行
-```
-
-```sh
-# CarLife 自动连接（carlife-autoconnect）从 hook 切到 IDBoss 托管（IDBoss 兼容官方插件包）：
-# 备份后，从 hook.sh 里删掉调用 carlife-boot.sh 的四行，并停旧 service
-```
+装带守护的插件前，先清掉旧的手动自启，否则新旧两个进程可能对同一次动作各发一次指令；旧插件/旧守护已从本仓库删除，如车上以前手动装过，按旧插件原说明清掉进程和 hook.sh 里对应行。
 
 **铁律：hook.sh 里每一行调用都要后台执行（`&`），绝不能阻塞或改变脚本退出码。** 它上游的 `wlanmgr.service` 失败就 `FailureAction=reboot-immediate`，写错直接进重启循环，只能 USB 键盘进控制台救。改完先 `sh -n /data/lge/wlan/hook.sh` 查语法，再 `reboot` 验证入口能回来。
 

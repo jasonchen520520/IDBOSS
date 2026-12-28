@@ -1,8 +1,0 @@
-{
-  "name": "IDBOSS HUD 同步红绿灯倒计时 · 抓屏版",
-  "id": "hud-traffic-light-hud",
-  "version": "0.1.12",
-  "channel": "manual",
-  "requires": ["hud-lyric-sync>=0.1.11"],
-  "notes": "抓屏源：400ms 截中控屏识别灯色与读秒，截图只存内存盘、每帧用完即删"
-}

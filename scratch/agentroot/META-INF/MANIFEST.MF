@@ -1,6 +1,0 @@
-Manifest-Version: 1.0
-Agent-Class: idboss.desktop.DesktopAgent
-Can-Redefine-Classes: true
-Can-Retransform-Classes: true
-Created-By: idboss-desktop-shell-0.1.2
-
