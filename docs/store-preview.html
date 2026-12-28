@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1a29">
+<meta name="idboss-ui" content="2026-12-29.1">
 <title>IDBOSS · 车机插件中心</title>
 <style>
 :root{
@@ -97,6 +98,24 @@ body:after{
 .content{overflow:auto;padding:26px 30px 46px;min-height:0;scrollbar-width:thin}
 @media(max-width:900px){ .content{padding:20px 16px 36px} .topbar{padding:14px 16px} }
 
+/* 更新中心 */
+.pill.updb{cursor:pointer}
+.pill.updb:hover{color:#eafff8;border-color:rgba(95,232,198,.45)}
+.pill.updb.has{color:#ffd79e;border-color:rgba(255,194,102,.5);background:rgba(255,194,102,.10)}
+.pill.updb.has .icon{opacity:.9}
+.upd{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(5,16,24,.66);backdrop-filter:blur(5px)}
+.upd.on{display:grid}
+.ubox{width:560px;max-width:92vw;background:linear-gradient(150deg,#123244,#102a3e 60%,#11263a);
+  border:1px solid rgba(95,232,198,.30);border-radius:14px;padding:20px 22px 18px;box-shadow:0 26px 70px rgba(0,0,0,.55)}
+.ubar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ubar h3{margin:2px 0 0;font-size:19px;font-weight:600;color:#eafff8}
+.urow{display:flex;align-items:center;gap:14px;justify-content:space-between;margin-top:16px;padding:14px 16px;
+  border:1px solid rgba(150,220,255,.14);border-radius:10px;background:rgba(9,26,38,.55)}
+.uk b{display:block;font-size:14px;color:#eafff8;font-weight:550}
+.uk span{display:block;margin-top:4px;font-size:11.5px;color:#9db7c9}
+.ubtns{display:flex;gap:8px;flex:0 0 auto}
+.ulog{margin-top:14px;padding:11px 13px;border-radius:8px;background:rgba(9,26,38,.5);border:1px dashed rgba(150,220,255,.18);
+  font-size:11.5px;color:#9db7c9;line-height:1.65;min-height:38px}
 /* ============ 通用块 ============ */
 .eyebrow{font-size:10.5px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin-bottom:10px}
 .h2{font-size:28px;line-height:1.15;letter-spacing:-.02em;font-weight:600;margin:0;color:var(--ivory2)}
@@ -402,6 +421,9 @@ body:after{opacity:.13;background-image:linear-gradient(90deg,rgba(150,220,255,.
       <div class="crumb">IDBOSS <b id="pageTitle">插件中心</b></div>
       <div class="spacer"></div>
       <span class="pill" id="netPill"><span class="led"></span><span id="netPillTxt">未联网</span></span>
+      <span class="pill updb" id="updBtn" title="检查并更新界面与插件" onclick="openUpd()">
+        <svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 18.5h14"/></svg>
+        <span id="updTxt">更新</span></span>
       <span class="clock" id="clock">--:--</span>
       <div class="iconbtn" title="锁定 / 解锁" onclick="showGate()"><svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>
       <div class="iconbtn" title="刷新" onclick="load()"><svg class="icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 11a8 8 0 1 0-2.4 5.7"/><path d="M20 5v6h-6"/></svg></div>
@@ -527,6 +549,23 @@ body:after{opacity:.13;background-image:linear-gradient(90deg,rgba(150,220,255,.
   </aside>
 </div>
 
+<div class="upd" id="upd">
+  <div class="ubox">
+    <div class="ubar">
+      <div><div class="eyebrow">Update</div><h3>更新中心</h3></div>
+      <div class="iconbtn" onclick="closeUpd()">✕</div>
+    </div>
+    <div class="urow">
+      <div class="uk"><b>商店界面</b><span id="uUi">当前版本 —</span></div>
+      <div class="ubtns"><div class="btn pri" onclick="doUiUpdate()">更新界面</div><div class="btn" onclick="doUiRestore()">恢复上一版</div></div>
+    </div>
+    <div class="urow">
+      <div class="uk"><b>插件</b><span id="uPl">检查中…</span></div>
+      <div class="ubtns"><div class="btn pri" id="uBtnAll" onclick="doAllPlugins()">全部更新</div></div>
+    </div>
+    <div class="ulog" id="uLog">车机没网时，用 U 盘或手机上 8090 文件管理换包。</div>
+  </div>
+</div>
 <div class="gate" id="gate">
   <div class="box">
     <div class="sigil"><span>ID</span></div>
@@ -807,7 +846,8 @@ function openInsp(id,market){
   var foot='';
   if(market){foot='<div class="btn pri" onclick="marketInstall(\''+esc(p.id)+'\')">在线安装</div>'}
   else{
-    foot=(p.enabled?'<div class="btn" onclick="act(\''+esc(p.dir||p.id)+'\',\'stop\')">停用</div>':
+    foot=(p.updatable?'<div class="btn pri" onclick="marketInstall(\''+esc(p.id)+'\')">更新到 v'+esc(p.remote_ver||"")+'</div>':'')+
+      (p.enabled?'<div class="btn" onclick="act(\''+esc(p.dir||p.id)+'\',\'stop\')">停用</div>':
       '<div class="btn pri" onclick="act(\''+esc(p.dir||p.id)+'\',\'start\')">启用</div>')+
       '<div class="btn" onclick="showLog(\''+esc(p.id)+'\')">看日志</div>';
   }
@@ -832,6 +872,50 @@ function act(dir,how){
   .then(function(d){toast(d.msg||"完成");setTimeout(load,1200)})
   .catch(function(e){if(e.message!=="pin")toast("操作失败")});
 }
+/* ---------- 更新中心 ---------- */
+function uMsg(t){var e=$("uLog");if(e)e.textContent=t}
+function uiVerDoc(){var m=document.querySelector('meta[name="idboss-ui"]');return m?m.content:""}
+function openUpd(){$("upd").classList.add("on");refreshUpd()}
+function closeUpd(){$("upd").classList.remove("on")}
+function updList(){return (ST.available||[]).filter(function(p){return p.updatable})}
+function refreshUpd(){
+  var v=uiVerDoc(),ups=updList();
+  $("uUi").textContent="当前界面 "+(v||"未知")+" · 右边从 GitHub 拉新版";
+  $("uPl").textContent=ups.length?("可更新 "+ups.length+" 个："+ups.map(function(p){return p.name+" → v"+(p.remote_ver||p.version)}).join("、")):"插件都是最新";
+  var b=$("uBtnAll");b.style.opacity=ups.length?"1":".45";
+  $("updBtn").classList.toggle("has",!!ups.length);
+  api("/api/uiinfo").then(function(d){
+    if(d&&d.local&&d.local.ver&&d.local.ver!==v)$("uUi").textContent="服务端界面 "+d.local.ver;
+  }).catch(function(){});
+}
+function doUiUpdate(){
+  uMsg("正在从 GitHub 拉新界面（约 55 KB）…");
+  api("/api/uiupdate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({force:0})})
+  .then(function(d){
+    uMsg(d.msg||"完成");
+    if(d.ok&&d.updated){toast("界面已更新，正在刷新");setTimeout(function(){location.reload()},1800)}
+  }).catch(function(e){if(e.message!=="pin")uMsg("请求失败：车机可能没网，改用 U 盘或 8090 上传")});
+}
+function doUiRestore(){
+  api("/api/uireset",{method:"POST"}).then(function(d){
+    uMsg(d.msg||"完成");
+    if(d.ok){toast("已恢复上一版，正在刷新");setTimeout(function(){location.reload()},1500)}
+  }).catch(function(e){if(e.message!=="pin")uMsg("恢复失败")});
+}
+function doAllPlugins(){
+  var ups=updList(),i=0;
+  if(!ups.length){uMsg("没有要更新的插件");return}
+  uMsg("开始更新 "+ups.length+" 个插件…");
+  (function next(){
+    if(i>=ups.length){uMsg("全部更新完成，刷新一下即可");toast("插件已全部更新");setTimeout(function(){load()},900);return}
+    var p=ups[i++];
+    uMsg("正在更新 "+p.name+"（"+i+"/"+ups.length+"）…");
+    api("/api/market/install",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:p.id})})
+    .then(function(d){uMsg((d.msg||"完成")+"（"+i+"/"+ups.length+"）");setTimeout(next,700)})
+    .catch(function(e){uMsg("更新 "+p.name+" 失败："+(e.message||"网络问题")+"（"+i+"/"+ups.length+"）");setTimeout(next,700)})
+  })();
+}
+
 function marketInstall(id){
   toast("下载安装中…");
   api("/api/market/install",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id})})
