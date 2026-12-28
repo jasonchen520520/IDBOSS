@@ -665,15 +665,15 @@ function demoState(){
     ports:{"22":true,"4445":true,"8090":true,"8091":true},
     net:"wifi",catalog_version:"2026-12-28",sync_time:"22:10",
     plugins:[
-      {id:"hud-bt-lyric",dir:"hud-bt-lyric",name:"HUD 蓝牙歌词",ver:"0.1.0",type:"daemon",cat:"显示",enabled:true,run:true,pid:2281,desc:"手机蓝牙播放的歌词投到原厂 AR-HUD，不抓屏。",function:"监听蓝牙媒体会话，取歌名与歌词，通过 AR-HUD 叠加层绘制；不抓屏、不写歌词正文。",guide:["驻车 P 挡，先执行 CONFIRM=YES sh install.sh 装注入本体","插件页启用后等 30 秒","放歌验证 HUD 出词"],risk:"仅 3001 / HCN1.1.153 / AR-HUD 实车验证。","download_count:":""},
-      {id:"hud-carlife-lyric",dir:"hud-carlife-lyric",name:"HUD CarLife 歌词",ver:"0.1.0",type:"daemon",cat:"显示",enabled:true,run:true,pid:2310,desc:"CarLife 播放的歌词投到 AR-HUD，与蓝牙歌词互不干扰。",function:"从 CarLife 连接中取媒体信息，绘制到同一 HUD 叠加层。",guide:["先装 HUD 注入本体","启用后连接 CarLife","放歌验证"],risk:"与蓝牙歌词可同时启用，各管各的来源。"},
+      {id:"hud-bt-lyric",dir:"hud-bt-lyric",name:"HUD 蓝牙歌词",ver:"0.1.1",type:"daemon",cat:"显示",enabled:true,run:true,pid:2281,desc:"手机蓝牙播放的歌词投到原厂 AR-HUD，不抓屏。",function:"监听蓝牙媒体会话，取歌名与歌词，通过 AR-HUD 叠加层绘制；不抓屏、不写歌词正文。",guide:["驻车 P 挡，先执行 CONFIRM=YES sh install.sh 装注入本体","插件页启用后等 30 秒","放歌验证 HUD 出词"],risk:"仅 3001 / HCN1.1.153 / AR-HUD 实车验证。","download_count:":""},
+      {id:"hud-carlife-lyric",dir:"hud-carlife-lyric",name:"HUD CarLife 歌词",ver:"0.1.1",type:"daemon",cat:"显示",enabled:true,run:true,pid:2310,desc:"CarLife 播放的歌词投到 AR-HUD，与蓝牙歌词互不干扰。",function:"从 CarLife 连接中取媒体信息，绘制到同一 HUD 叠加层。",guide:["先装 HUD 注入本体","启用后连接 CarLife","放歌验证"],risk:"与蓝牙歌词可同时启用，各管各的来源。"},
       {id:"carlife-fullscreen-v14",dir:"carlife-fullscreen-v14",name:"CarLife 全屏 V14",ver:"14.0",type:"agent",cat:"投屏",enabled:true,run:true,pid:2741,desc:"CarLife 画面铺满整屏，盖掉左侧 195px 原厂侧栏。",function:"运行时把 CarLife 画布拉到整屏，退出恢复原厂。",guide:["驻车 P 挡操作","CarLife 点进去验证铺满","退出验证恢复"],risk:"仅 3001 / 1560×700；已知左上角时间字印与图标偏小两个小瑕疵。"},
       {id:"weather-card-keepalive",dir:"weather-card-keepalive",name:"天气常驻卡片",ver:"1.0.0",type:"script",cat:"车机系统",enabled:true,run:false,desc:"开机自动修网络并拉起天气 App 补数。",function:"定时检查网络与 DNS，异常时重启联网并拉起天气。",guide:["启用即可","看日志 weather.log"],risk:"别 ip link set wlan0 down（会断热点）。"},
       {id:"net-doctor",dir:"net-doctor",name:"联网体检",ver:"1.0.0",type:"script",cat:"诊断",enabled:false,run:false,desc:"只读拍清联网栈与隔离链，不改任何规则。",function:"采集 iptables 全表、隔离链、白名单候选、端口与连通性。",guide:["启用即跑一次","看 /data/idboss/state/net-doctor/"],risk:"只读；报告含内网 IP，转发前自查。"}
     ],
     available:[
       {id:"net-doctor",name:"联网体检",version:"1.0.0",cat:"诊断",type:"script",desc:"只读拍清联网栈与隔离链，不改任何规则。",status:"listed",verify:"unverified",download_count:0,install_count:0},
-      {id:"hud-bt-lyric",name:"HUD 蓝牙歌词",version:"0.1.0",cat:"显示",type:"daemon",desc:"手机蓝牙歌词上 AR-HUD。",status:"listed",verify:"tested_not_verified",download_count:86,install_count:64},
+      {id:"hud-bt-lyric",name:"HUD 蓝牙歌词",version:"0.1.1",cat:"显示",type:"daemon",desc:"手机蓝牙歌词上 AR-HUD。",status:"listed",verify:"tested_not_verified",download_count:86,install_count:64},
       {id:"carlife-fullscreen-v14",name:"CarLife 全屏 V14",version:"14.0",cat:"投屏",type:"agent",desc:"CarLife 铺满整屏，退出恢复原厂。",status:"listed",verify:"tested_not_verified",download_count:132,install_count:98},
       {id:"voice-pack",name:"语音指令扩展",version:"0.2.0",cat:"系统",type:"daemon",desc:"加几句顺口的车控指令，不动原厂语音。",status:"listed",verify:"unverified",download_count:12,install_count:7}
     ]

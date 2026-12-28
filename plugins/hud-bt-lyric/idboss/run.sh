@@ -1,5 +1,5 @@
 #!/bin/sh
-# IDBOSS ID4 HUD 蓝牙歌词 0.1.0 托管入口
+# IDBOSS ID4 HUD 蓝牙歌词 0.1.1 托管入口
 P=/data/idboss/plugins/hud-bt-lyric
 H=/data/local/hud
 D=$H/hud

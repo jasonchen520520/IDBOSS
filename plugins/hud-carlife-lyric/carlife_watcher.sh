@@ -24,7 +24,7 @@ exec 9>"$LOCK"
 flock -w 5 9 || exit 0
 
 dis=0; was_on=0; last_dpid=""
-ar_attempts=0; ar_last_try=0; ar_gaveup=0
+ar_attempts=0; ar_last_try=0; ar_gaveup=0; paused_cleared=0
 
 on_term(){
   log "carlife_watcher 收到 TERM/INT → 停 CarLife 投放并保持待命"
@@ -38,6 +38,11 @@ on_term(){
 trap 'on_term' TERM INT
 
 log "carlife_watcher v1.0 start (IDBOSS ID4 HUD CarLife歌词)"
+# 启动先写一帧新序号空帧：清掉上次会话留在探针里的歌词残影；若蓝牙正在播放则不抢。
+skip_blank=0
+carlife_playing && skip_blank=1
+bt_watcher_running && bt_playing && skip_blank=1
+[ "$skip_blank" = "0" ] && blank_frame || true
 sleep "$GRACE"
 
 while true; do
@@ -56,13 +61,25 @@ while true; do
       fi
     fi
     if carlife_playing; then
+      paused_cleared=0
       ar_guard
     else
       ar_attempts=0; ar_gaveup=0
+      # CarLife 会话在但没播放：清一次，别把上一首歌词留在 HUD 上
+      if [ "$paused_cleared" = "0" ]; then
+        if bt_watcher_running && bt_playing; then
+          :
+        else
+          blank_frame || true
+        fi
+        # blank_frame 已给 daemon 发 /off；恢复播放时必须重新 /on
+        was_on=0
+        paused_cleared=1
+      fi
     fi
   else
     was_on=0; last_dpid=""
-    ar_attempts=0; ar_gaveup=0
+    ar_attempts=0; ar_gaveup=0; paused_cleared=0
     dis=$((dis+1))
     if [ "$dis" -ge "$DISCONNECT_ROUNDS" ]; then
       if bt_watcher_running && bt_active; then

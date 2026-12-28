@@ -182,8 +182,14 @@ def main():
             last_map_check = now
             newpid = find_btapp_pid()
             if newpid is None:
-                pid = None; region = None; last_addr = None
+                if last_title:
+                    push_lyric('')
+                    log('btapp gone clear')
+                pid = None; region = None; last_addr = None; last_title = ''; last_sid = ''
             elif newpid != pid or region is None:
+                if newpid != pid and last_title:
+                    push_lyric('')
+                    log('btapp restarted clear')
                 pid = newpid
                 region = heap_region(pid)
                 last_addr = None; last_ts = -1; last_title = ''; last_sid = ''
@@ -198,6 +204,11 @@ def main():
                 playing = p
                 if playing:
                     last_addr = None; last_ts = -1; last_full = 0; last_change = now
+                else:
+                    # 暂停/断开立即清 HUD，别等 TTL，也别把上一首留在玻璃上
+                    push_lyric('')
+                    last_title = ''; last_sid = ''
+                    last_addr = None; last_ts = -1
 
         if playing and pid and region:
             if last_addr is None or now - last_full >= FULL_EVERY:

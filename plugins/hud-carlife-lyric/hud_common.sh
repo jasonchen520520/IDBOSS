@@ -2,6 +2,7 @@
 # IDBOSS HUD 歌词公共函数（蓝牙歌词 / CarLife歌词 两个守望脚本共用）
 # 调用方需先定义 LOG；START/EMPTY/CLEAN 可覆盖。
 EMPTY=${EMPTY:-/data/local/hud/hud_rect_empty.bin}
+FRAME=${FRAME:-/dev/shm/hud_rect.bin}
 START=${START:-/data/local/hud/start_hud.sh}
 CLEAN=${CLEAN:-/data/local/hud/cleanup_cache.sh}
 BT_SRC='http://[::1]:49253/audiomanagement/sources/07944a49-863c-52db-8c01-0995e3b50048'
@@ -87,15 +88,35 @@ start_daemon_mode(){
   fi
 }
 
+# 直接写一帧“序号递增的空帧”，不依赖 daemon 活着，也不复用旧空帧的序号。
+# 探针按 seq 判断新帧；旧版复制 EMPTY 会因 seq 相同被忽略，导致歌词一直留在玻璃上。
+write_empty_frame(){
+  seq=$(dd if="$FRAME" bs=1 skip=4 count=4 2>/dev/null | od -An -tu4 2>/dev/null | tr -d ' \t\r\n')
+  case "$seq" in ''|*[!0-9]*) seq=0 ;; esac
+  seq=$(( (seq + 1) % 4294967296 ))
+  b0=$((seq % 256)); b1=$(( (seq / 256) % 256 )); b2=$(( (seq / 65536) % 256 )); b3=$(( (seq / 16777216) % 256 ))
+  tmp="${FRAME}.empty.$$"
+  {
+    printf 'HUDR'
+    printf "\\$(printf '%03o' "$b0")"
+    printf "\\$(printf '%03o' "$b1")"
+    printf "\\$(printf '%03o' "$b2")"
+    printf "\\$(printf '%03o' "$b3")"
+    printf '\000\000\000\000'
+  } > "$tmp" 2>/dev/null || return 1
+  cat "$tmp" > "$FRAME" 2>/dev/null || cp -f "$tmp" "$FRAME" 2>/dev/null || { rm -f "$tmp"; return 1; }
+  rm -f "$tmp"
+  cp -f "$FRAME" "$EMPTY" 2>/dev/null || true
+  return 0
+}
+
 blank_frame(){
   if curl -s --max-time 2 -X POST http://127.0.0.1:8100/off >/dev/null 2>&1; then
     sleep 1
-    cp -f /dev/shm/hud_rect.bin "$EMPTY" 2>/dev/null || true
     log "清屏：daemon /off 已写空帧"
   fi
-  if [ -f "$EMPTY" ]; then
-    cat "$EMPTY" > /dev/shm/hud_rect.bin 2>/dev/null || true
-    log "清屏：空帧已回填"
+  if write_empty_frame; then
+    log "清屏：已写递增序号空帧"
   fi
   rm -f /dev/shm/hud_hold /tmp/hud_hold /dev/shm/hud_off /tmp/hud_off
 }
@@ -123,7 +144,7 @@ stop_all_idle(){
   for p in $(pidof hud_daemon 2>/dev/null); do kill "$p" 2>/dev/null || true; done
   sleep 1
   for p in $(pidof hud_daemon 2>/dev/null); do kill -9 "$p" 2>/dev/null || true; done
-  [ -f "$EMPTY" ] && cat "$EMPTY" > /dev/shm/hud_rect.bin 2>/dev/null || true
+  write_empty_frame || true
   rm -f /tmp/hud_daemon.pid /dev/shm/hud_rect.bin.tmp
   rm -rf /data/local/hud/__pycache__
   [ -x "$CLEAN" ] && "$CLEAN" >/dev/null 2>&1 || true

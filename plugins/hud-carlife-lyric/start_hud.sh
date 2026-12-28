@@ -24,6 +24,12 @@ fi
 # 只清急停标记，不删帧文件：探针仍映射 /dev/shm/hud_rect.bin，删了会挂最后一句。
 rm -f /dev/shm/hud_off /dev/shm/hud_hold /tmp/hud_daemon.pid
 [ -x /data/local/hud/cleanup_cache.sh ] && /data/local/hud/cleanup_cache.sh >/dev/null 2>&1
+# 启动 daemon 前先写一帧新序号空帧：清掉上一轮留在探针里的旧歌词，避免“没连手机前还挂着上一首”。
+if [ -f /data/local/hud/hud_common.sh ]; then
+  LOG=${LOG:-/data/local/hud/hud.log}
+  . /data/local/hud/hud_common.sh
+  blank_frame >/dev/null 2>&1 || true
+fi
 export HUD_BITMAP=0
 export HUD_FRAME=/dev/shm/hud_rect.bin
 export HUD_LYRIC_MAIN_Y=440

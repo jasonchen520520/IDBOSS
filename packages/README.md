@@ -27,8 +27,8 @@
 |---|---|---|---|---|---|
 | [IDBOSS-ID4-CarLife全屏V14-14.0.tar.gz](IDBOSS-ID4-CarLife全屏V14-14.0.tar.gz) | IDBOSS ID4 CarLife 全屏 V14 | 14.0 | 54,961 B | ✅ 3001/HCN1.1.153/1560×700 实车跑过；两个已知小瑕疵：左上角时间/温度字印、CarLife 图标偏小 | `56d1b78168a1d599f255284cab609d410bb39ff51ef3a3e7ccf57f898e111557` |
 | [IDBOSS-ID4-天气常驻卡片-1.0.0.tar.gz](IDBOSS-ID4-天气常驻卡片-1.0.0.tar.gz) | IDBOSS ID4 天气常驻卡片 | 1.0.0 | 9,423 B | ✅ 3001/HCN1.1.153 实车验证 | `1af79150ef79715a05430822af91a6fca0d383bf4fea003e5b84d2907586f53a` |
-| [IDBOSS-ID4-HUD蓝牙歌词-0.1.0.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.0.tar.gz) | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.0 | 3,981,519 B | 底层蓝牙歌词 v6.2 实车验证；拆分包待单独复验；仅 3001/HCN1.1.153/AR-HUD；需 Python3.11 | `b2b15dba4aa4b3aafc4024502f4cb25dcfe892c6c4188f0dd2d81a02f2ceccf4` |
-| [IDBOSS-ID4-HUD-CarLife歌词-0.1.0.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.0.tar.gz) | IDBOSS ID4 HUD CarLife歌词 | 0.1.0 | 3,976,976 B | 底层 CarLife 歌词 0.2.9 实车验证；拆分包待单独复验；仅 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | `268a981b0fca32419615f1195f0162f8276018559218853f96b291c7040d633d` |
+| [IDBOSS-ID4-HUD蓝牙歌词-0.1.1.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.1.tar.gz) | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.1 | 3,985,940 B | 底层蓝牙歌词 v6.2 实车验证；0.1.1 修复旧歌词残留，待实车复验；仅 3001/HCN1.1.153/AR-HUD；需 Python3.11 | `dd7d4dc4791c7257976b0014a14255728f252cc4eb959d7eb7a4ef6fa3aa271f` |
+| [IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz) | IDBOSS ID4 HUD CarLife歌词 | 0.1.1 | 3,981,648 B | 底层 CarLife 歌词 0.2.9 实车验证；0.1.1 修复旧歌词残留，待实车复验；仅 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | `cb16278c88e1cfbae986d6a42ef1da99e99dfc64602fc74b8b163ed268dfdf27` |
 | [IDBOSS-ID4-联网体检-1.0.0.tar.gz](IDBOSS-ID4-联网体检-1.0.0.tar.gz) | IDBOSS ID4 联网体检 | 1.0.0 | 4,035 B | ⚠️ 只读诊断件，未实车跑过；不改任何规则 | `0dfac4def9bf6a91ac27900b1332a739eda188606abe26ee8fbc2588d49c35cf` |
 
 **安装前提（全部 4 个一样）：** 需要 root 权限 + root SSH；**都不需要 ADB**；先装 IDBOSS-ID4-1.1 底座（或天气卡片可按 README 纯 SSH 手动装）；HUD 两个歌词插件首次必须由 root SSH 在驻车 P 挡执行插件目录 `install.sh` 装 HUD 注入本体；蓝牙歌词还要先装 `/data/idboss/py311/bin/python3`。
@@ -41,8 +41,8 @@
 
 | 文件 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|
-| [IDBOSS-ID4-HUD蓝牙歌词-0.1.0-完整源码.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.0-完整源码.tar.gz) | 3,982,427 B | `e315babeae2f35fe7c266cc0851a0069a6b9c7d69758e73673e81cf37fb40e5f` | 蓝牙歌词完整源码/安装包（含 `idboss/`、`install-py311.sh`、README） |
-| [IDBOSS-ID4-HUD-CarLife歌词-0.1.0-完整源码.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.0-完整源码.tar.gz) | 3,977,518 B | `0fb01cbea3273c8932cf320b938d6a2a2e58af63475cc735f7eca92d27841ecc` | CarLife 歌词完整源码/安装包（含 `idboss/`、README） |
+| [IDBOSS-ID4-HUD蓝牙歌词-0.1.1-完整源码.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.1-完整源码.tar.gz) | 3,991,547 B | `d504f0f92a07bd5e88fb6da2a383393c5f8fc8551897b9f79a58ce6972692dea` | 蓝牙歌词完整源码/安装包（含 `idboss/`、`install-py311.sh`、README） |
+| [IDBOSS-ID4-HUD-CarLife歌词-0.1.1-完整源码.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.1-完整源码.tar.gz) | 3,986,928 B | `cf28f65c431e147181590d877e391ad47c0d9ac8fb7a5085cb4e0e6ee70ea26c` | CarLife 歌词完整源码/安装包（含 `idboss/`、README） |
 
 ## 四、校验
 

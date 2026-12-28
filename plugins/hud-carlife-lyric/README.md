@@ -1,9 +1,16 @@
-# IDBOSS ID4 HUD CarLife歌词（0.1.0）
+# IDBOSS ID4 HUD CarLife歌词（0.1.1）
 
-> 状态：CarLife 歌词直读当前行（0.2.9）与自动起停旧版看守已实车验证（2026-12-28）；本 0.1.0 拆分包的安装脚本、与蓝牙歌词并存、锁车后再上车整链路未单独实车验收，只做了语法与逻辑核对。
+> 状态：CarLife 歌词直读当前行（0.2.9）与自动起停旧版看守已实车验证（2026-12-28）；本 0.1.1 修复版增加了启动/暂停/断开时递增序号空帧清旧歌词；与蓝牙歌词并存、锁车后再上车整链路仍需实车复验。
 > 适用：一汽-大众 ID.4 CROZZ / 车机软件 `3001` / HMI `HCN1.1.153` / 原厂 AR-HUD。其他固件不要装。
 > 作用：只管 CarLife 连接车机播放歌曲时的歌词，逐句投到 AR-HUD。红绿灯倒计时已彻底移除（`HUD_CAPTURE=0`，不抓屏、不落截图）；只投 AR-HUD，不投中控屏；日志不写歌词正文。
 > 另有独立插件「IDBOSS ID4 HUD 蓝牙歌词」只管手机蓝牙媒体，两个可同时启用、各管各的来源。
+
+## 0.1.1 修复：没连手机前的旧歌词残留
+
+- 根因：旧看守停 daemon 后把空帧文件直接复制回 `/dev/shm/hud_rect.bin`，序号没变，探针按 `seq` 判断新帧会直接忽略，最后一首歌词就留在玻璃上；daemon 不在时更没人去清。
+- 修复：`hud_common.sh` 新增 `write_empty_frame`，每次先读当前帧序号再写“序号 +1 的空帧”，不依赖 daemon 活着；看守启动、暂停、断开、停 daemon 都走这条清屏；`start_hud.sh` 启动 daemon 前也先清一次。
+- 额外：蓝牙脚本在播放停止或 `btapp` 退出/重启时主动推空歌词；蓝牙连着但没播放、CarLife 连着但没暂停时各清一次，另一个来源正在播放则不抢。
+- 验收重点：车机刚上电、手机还没连之前，HUD 不应再出现上一首；连上播放后再暂停/断开，2~4 秒内清空。
 
 ## 1. 需要什么（缺一样先别装）
 
@@ -24,7 +31,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| `idboss/manifest.json` | 商店登记：ID `hud-carlife-lyric`，显示名「IDBOSS ID4 HUD CarLife歌词」，版本 `0.1.0`，入口 `idboss/run.sh`，匹配进程 `carlife_watcher.sh`，`autostart:true`，并带完整操作指引。 |
+| `idboss/manifest.json` | 商店登记：ID `hud-carlife-lyric`，显示名「IDBOSS ID4 HUD CarLife歌词」，版本 `0.1.1`，入口 `idboss/run.sh`，匹配进程 `carlife_watcher.sh`，`autostart:true`，并带完整操作指引。 |
 | `idboss/run.sh` | IDBOSS ID4 托管入口：把公共核心与 `carlife_watcher.sh` 从插件目录同步到 `/data/local/hud`，清旧 `hud_watcher.sh`，必要时重启看守，拉起 `carlife_watcher.sh`。 |
 | `install.sh` | **首次装 HUD 注入本体**（驻车 P 挡、`CONFIRM=YES sh install.sh`）：备份原厂 `imu.txt`/`/vw/hmiroot.sh` → 放 daemon/探针/看守脚本 → 改 `imu.txt`、写 systemd override（`FailureAction=none`）、写 boot-root 钩子、挂阻塞欢迎图 → 重启 `arcreator.service` 并验证 `libar_probe.so` 映射；失败自动回滚。 |
 | `uninstall.sh` | **回原厂**：清屏、杀 watcher/daemon、删 systemd override、摘 boot-root 钩子、还原 `imu.txt`/`hmiroot.sh`、删探针与临时帧，重启 `arcreator.service`，输出 `STOCK_OK`。两个 HUD 歌词插件共用此本体，执行前先停用两个插件。 |
@@ -73,10 +80,10 @@ CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.0.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-carlife-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife歌词-0.1.0.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
 chmod +x /data/idboss/plugins/hud-carlife-lyric/*.sh /data/idboss/plugins/hud-carlife-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh

@@ -12,8 +12,8 @@
 |---|---|---|---|---|
 | IDBOSS ID4 CarLife 全屏 V14 | 14.0 | CarLife 投屏铺满 1558×696、盖掉左侧 195px 侧栏，退出恢复原厂 | ID.4 CROZZ 3001/HCN1.1.153/1560×700；实车跑过、问题最少的一版；两个小瑕疵：左上角时间字印、图标偏小 | [plugins/carlife-fullscreen-v14/README.md](plugins/carlife-fullscreen-v14/README.md) |
 | IDBOSS ID4 天气常驻卡片 | 1.0.0 | 开机自动修网络并拉起天气 App 补数，上车不用手点天气卡 | ID.4 CROZZ 3001/HCN1.1.153；已实车验证 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
-| IDBOSS ID4 HUD 蓝牙歌词 | 0.1.0 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 v6.2 已实车验证，拆分包待单独复验 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
-| IDBOSS ID4 HUD CarLife歌词 | 0.1.0 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 0.2.9 已实车验证，拆分包待单独复验 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
+| IDBOSS ID4 HUD 蓝牙歌词 | 0.1.1 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 v6.2 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
+| IDBOSS ID4 HUD CarLife歌词 | 0.1.1 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 0.2.9 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
 | IDBOSS ID4 联网体检 | 1.0.0 | 只读拍清联网栈：iptables 全表与 ANDROID_ISOLATION 链、白名单候选文件、23002/23003 监听、常用域名连通性，不改任何规则 | ID.4 CROZZ 3001/HCN1.1.153；只读诊断件，待实车跑 | [plugins/net-doctor/README.md](plugins/net-doctor/README.md) |
 
 **规则：**
@@ -89,4 +89,4 @@ U 盘 FAT32 放 IDBOSS-ID4-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 
 ## English (summary)
 
-VW ID. head-unit plugin repo for ICAS3 / MEB Gen1 (verified baseline: ID.4 CROZZ SW 3001 / HCN1.1.153 / 1560×700 / AR-HUD). Only 4 plugins remain: CarLife fullscreen V14 (the only fullscreen build, other fullscreen versions deleted), weather card keepalive 1.0.0, HUD Bluetooth lyrics 0.1.0, HUD CarLife lyrics 0.1.0. No ADB needed; root + SSH required; never run `systemctl stop/restart vw-hmi`. Modding your car can brick the head unit and may void the warranty; use at your own risk.
+VW ID. head-unit plugin repo for ICAS3 / MEB Gen1 (verified baseline: ID.4 CROZZ SW 3001 / HCN1.1.153 / 1560×700 / AR-HUD). Only 4 plugins remain: CarLife fullscreen V14 (the only fullscreen build, other fullscreen versions deleted), weather card keepalive 1.0.0, HUD Bluetooth lyrics 0.1.1, HUD CarLife lyrics 0.1.1. No ADB needed; root + SSH required; never run `systemctl stop/restart vw-hmi`. Modding your car can brick the head unit and may void the warranty; use at your own risk.
