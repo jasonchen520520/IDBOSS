@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "selfupdate",
+  "name": "IDBOSS ID4 底座更新",
+  "version": "1.0.0",
+  "cat": "系统",
+  "type": "script",
+  "enabled": true,
+  "autostart": true,
+  "run": "sh run.sh",
+  "start_timeout_sec": 20,
+  "desc": "一次性：把商店换成本地可点的「更新中心」，之后界面和插件都能在车上直接更新。"
+}

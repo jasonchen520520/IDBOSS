@@ -147,6 +147,31 @@
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/net-doctor/README.md"
+    },
+    {
+      "id": "selfupdate",
+      "name": "IDBOSS ID4 底座更新",
+      "cat": "系统",
+      "version": "1.0.0",
+      "type": "script",
+      "min_fw": "3001",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.0.tar.gz",
+      "sha256": "b6b2b29d107af9ff5ed044bc55c8c9340c4392a6d8c41c688aebd198fe979570",
+      "size": 29316,
+      "desc": "装一次，把商店换成本地能点的「更新中心」：以后界面、插件都在车上点按钮更新，不用 SSH、U 盘、文件管理。",
+      "function": "把 base 里的 index.html 与 store.py 覆盖到 /data/idboss（各留 .bak-时间戳），杀掉商店进程并自动拉起，页面立刻带「↓ 更新」按钮和更新中心。本机版本不比本包旧时自动跳过，不会把新界面覆盖成旧版。",
+      "guide": [
+        "1. 车机通电、连热点，进 8091 商店",
+        "2. 点「同步目录」，看到本插件后点「在线安装」",
+        "3. 装完点一次「重启」（不用重启车机），约 10 秒后刷新页面",
+        "4. 页面出现「↓ 更新」，以后界面与插件都在这里点更新"
+      ],
+      "risk": "只换 web/index.html 与 store.py，不碰原厂组件；覆盖前自动备份；版本守卫防回退。若旧页面提示安装失败，实际多半已替换，刷新页面确认即可。",
+      "status": "listed",
+      "verify": "unverified",
+      "download_count": 0,
+      "install_count": 0,
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/selfupdate/README.md"
     }
   ]
 }
