@@ -2,7 +2,7 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS",
-    "updated": "2026-12-28T11:17:33+08:00",
+    "updated": "2026-12-28T18:26:56+08:00",
     "token_required": false,
     "note": "IDBoss 公开市场清单：status=verified 为实车逐项验证通过；status=listed 为用户确认上架（验证状态见 verify 字段和插件 README/风险说明，固件不符的别装）。未上架的其余 8 个不在清单内。"
   },
@@ -414,30 +414,30 @@
     },
     {
       "id": "hud-lyric-sync",
-      "name": "IDBOSS HUD 同步红绿灯倒计时",
+      "name": "IDBOSS HUD 歌词同步",
       "cat": "显示",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "type": "daemon",
       "min_fw": "3001",
-      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS/main/packages/hud-lyric-sync-0.3.0.tar.gz",
-      "sha256": "a27f27f7e4646a42a96bd06d7ec3813743dd21157bace9aa20d89e4a654d424a",
-      "size": 3981965,
-      "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 叠加 CarLife 歌词与红绿灯倒计时；0.3.0 修倒计时慢 2 秒 + 接入手机流体云红绿灯 UDP 灯态，歌词直读 CarLife 当前行。",
-      "function": "原厂 AR-HUD 远场层显示 CarLife 当前歌词行和红绿灯读秒：抓屏识灯用截屏时刻当时间戳，消除识别耗时造成的慢 2 秒；新增 UDP 47801 接收手机流体云红绿灯桥广播的红/绿/黄+秒数；歌词识别 CarLife「歌名 — 歌手」格式时直接采用当前 title 行，并从 LRC 取下一句。",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS/main/packages/hud-lyric-sync-0.4.0.tar.gz",
+      "sha256": "fba9df02963a5cef49f64719e168b96dbd84f52e91261f75d2ede4e79d4ac90a",
+      "size": 3985726,
+      "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词：手机蓝牙媒体与 CarLife 共用同一条 HUD 歌词链，只显示在 AR-HUD；红绿灯倒计时已移除，不抓屏。0.4.0 修蓝牙歌词卡句/时间戳回绕，锁车后再上车自恢复。",
+      "function": "手机蓝牙媒体（btapp AVRCP 媒体通知 TLV）与 CarLife 当前播放项共用 /lyric 推送到原厂 AR-HUD；bt_hud_lyric.py v6.2 10Hz 快扫+2Hz 全堆回退、32 位微秒时间戳回绕纠偏、2.5 秒卡滞自动 resync；看守 v5.7 蓝牙/CarLife 自动起停、断连清屏停后台、AR 单服务自愈、收到 TERM 保持待命；红绿灯抓屏关闭（HUD_CAPTURE=0）。",
       "guide": [
         "准备：ID.4 CROZZ / 固件 3001 / HCN1.1.153 / AR-HUD；先装 IDBoss 底座并验收 SSH+商店 8091；操作必须驻车 P 挡。",
         "首次安装 HUD 注入本体：SSH 执行 CONFIRM=YES sh /data/idboss/plugins/hud-lyric-sync/install.sh（已装过 HUD 本体的可跳过）。",
-        "IDBOSS 商店 http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS HUD 同步红绿灯倒计时」→「在线安装」→ 回插件页「启用」。",
-        "启用后插件会把 0.3.0 hud_daemon 同步到 /data/local/hud 并拉起看守；验收：wget -qO- http://127.0.0.1:8100/state 有返回，车机浏览器打开 http://<车机IP>:8100/panel 可开关/调亮度。",
-        "手机流体云红绿灯（可选）：真我 GT7 Pro 开「设置→通知与控制中心→流体云→驾车红绿灯提醒」，装 IDBOSS 流体云红绿灯桥 App 并开无障碍，灯态经 UDP 47801 发给车机。",
+        "IDBOSS 商店 http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS HUD 歌词同步」→「在线安装」→ 回插件页「启用」。",
+        "启用后插件会把 0.4.0 daemon、bt_hud_lyric.py、hud_watcher.sh、start_hud.sh 同步到 /data/local/hud 并拉起看守；验收：wget -qO- http://127.0.0.1:8100/state 有返回，蓝牙播放或 CarLife 放歌时 lyric.text 随歌词逐句变化；车机浏览器打开 http://<车机IP>:8100/panel 可开关/调亮度。",
+        "歌词只投 AR-HUD，不投中控屏；红绿灯倒计时已移除（HUD_CAPTURE=0，不抓屏不落截图）；车机端日志不写歌词正文。",
         "停用/卸载：插件页停用即停看守；卸载只删插件目录，HUD 注入本体仍在，要回原厂另执行 uninstall.sh。"
       ],
-      "risk": "【已上架（用户确认）；验证状态：未实车验证】0.3.0 的倒计时时间戳修正和手机流体云 UDP 接入尚未实车验收；0.2.9 歌词直读当前行已在 2026-12-28 实车验证。仅 ID.4 CROZZ 3001/HCN1.1.153；首次需 root+SSH 驻车 P 挡安装 HUD 注入本体；禁止整机重启；保留 SSH 退路。",
+      "risk": "【已上架（用户确认，0.4.0）】蓝牙歌词逐句同步已实车验证，CarLife 歌词直读当前行 0.2.9 已实车验证；锁车后再上车自恢复为代码/进程自愈验证，未完整实车验收。仅 ID.4 CROZZ 3001/HCN1.1.153；首次需 root+SSH 驻车 P 挡安装 HUD 注入本体；禁止整机重启；保留 SSH 退路。",
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS/blob/main/plugins/hud-lyric-sync/README.md",
-      "verify": "unverified"
+      "verify": "tested_not_verified"
     }
   ]
 }

@@ -18,7 +18,7 @@ HMIROOT_BAK=$HUD/hmiroot.sh.orig
 UNIT=/run/systemd/system/arcreator.service.d/override.conf
 STAMP=$(date +%Y%m%d_%H%M%S)
 
-for f in hud_daemon libar_hud.so start_hud.sh stop_hud.sh cleanup_cache.sh ar_start_wait.sh hud_watcher.sh hud_doctor.sh boot_hud.sh blank_welcome_1225x490.png patch_ar_creator.py; do
+for f in hud_daemon libar_hud.so start_hud.sh stop_hud.sh cleanup_cache.sh ar_start_wait.sh hud_watcher.sh bt_hud_lyric.py hud_doctor.sh boot_hud.sh blank_welcome_1225x490.png patch_ar_creator.py; do
   [ -s "$SRC/$f" ] || { echo "缺少文件：$f"; exit 1; }
 done
 
@@ -39,11 +39,11 @@ for p in /proc/[0-9]*; do
 done
 for p in $(pidof light_capture 2>/dev/null); do kill -9 "$p" 2>/dev/null || true; done
 sleep 2
-for f in "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$DAEMON_DIR/hud_daemon" "$HUD/cleanup_cache.sh"; do
+for f in "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$DAEMON_DIR/hud_daemon" "$HUD/cleanup_cache.sh" "$HUD/bt_hud_lyric.py" "$HUD/hud_watcher.sh"; do
   [ -f "$f" ] && cp -p "$f" "$HUD/backup_$STAMP/" 2>/dev/null || true
 done
 
-# 2. 安装 hud_daemon（0.2.0：歌词 + 抓屏识灯单进程，实心绿牌 + 逐条擦除）
+# 2. 安装 hud_daemon（0.4.0：纯歌词；蓝牙/CarLife 共用 HUD 歌词链，抓屏红绿灯关闭）
 cat "$SRC/hud_daemon" > "$DAEMON_DIR/hud_daemon"
 chmod 755 "$DAEMON_DIR/hud_daemon"
 if [ -f "$DAEMON_DIR/hud_daemon" ]; then
@@ -51,14 +51,16 @@ if [ -f "$DAEMON_DIR/hud_daemon" ]; then
   cat "$SRC/stop_hud.sh" > "$HUD/stop_hud.sh"
   cat "$SRC/cleanup_cache.sh" > "$HUD/cleanup_cache.sh"
   cat "$SRC/hud_watcher.sh" > "$HUD/hud_watcher.sh"
+  cat "$SRC/bt_hud_lyric.py" > "$HUD/bt_hud_lyric.py"
   cat "$SRC/hud_doctor.sh" > "$HUD/hud_doctor.sh"
   cat "$SRC/boot_hud.sh" > "$HUD/boot_hud.sh"
   cat "$SRC/blank_welcome_1225x490.png" > "$HUD/blank_welcome_1225x490.png"
   cat "$SRC/patch_ar_creator.py" > "$HUD/patch_ar_creator.py"
+  rm -rf "$HUD/__pycache__"
 else
   echo "DAEMON_COPY_FAIL"; exit 1
 fi
-chmod 755 "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$HUD/cleanup_cache.sh" "$HUD/hud_watcher.sh" "$HUD/hud_doctor.sh" "$HUD/boot_hud.sh" "$HUD/patch_ar_creator.py"
+chmod 755 "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$HUD/cleanup_cache.sh" "$HUD/hud_watcher.sh" "$HUD/bt_hud_lyric.py" "$HUD/hud_doctor.sh" "$HUD/boot_hud.sh" "$HUD/patch_ar_creator.py"
 
 # 3. 备份原厂 imu.txt（只备份一次）
 if [ ! -f "$BACKUP" ]; then
@@ -183,7 +185,7 @@ if [ "$ok" = "1" ]; then
   sleep 1
   if pidof hud_daemon >/dev/null 2>&1; then
     echo "INJECT_OK daemon_pid=$(pidof hud_daemon | awk '{print $1}')"
-    echo "已安装。歌词来自 CarPlay/CarLife 当前播放项；不需要手机推歌词。"
+    echo "已安装。歌词来自手机蓝牙媒体与 CarPlay/CarLife 当前播放项；不需要手机推歌词。"
     exit 0
   fi
 fi

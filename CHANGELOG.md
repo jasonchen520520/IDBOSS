@@ -1,3 +1,13 @@
+## 2026-12-28 — IDBOSS HUD 歌词同步 0.4.0（蓝牙歌词上 HUD / 移除红绿灯 / 卡句修复）
+
+- **蓝牙歌词上 AR-HUD**：新增 `bt_hud_lyric.py` v6.2，从车机 `btapp` 匿名 rw 堆读取 AVRCP 媒体通知 TLV（当前歌词行、曲目 id），推送到 `hud_daemon /lyric`；10Hz 快扫 + 2Hz 全堆 16MB 回退，0.8 秒续期 TTL，日志只记 `new-line id=...`，不写歌词正文。
+- **修蓝牙歌词卡在上一句**：蓝牙时间戳为 32 位微秒，约 71.6 分钟回绕，且堆里残留多首旧歌 TLV；v6.2 改为 wrap-safe delta 选最新块，2.5 秒无新句自动两步 resync，解决误选旧曲目（如卡在“碎银几两”）和回绕后不动。
+- **红绿灯倒计时移除**：`start_hud.sh` 设置 `HUD_CAPTURE=0` 并删除 `HUD_LIGHT_*`；`hud_watcher.sh` v5.7 不再拉起 `light_capture`，只保留蓝牙/CarLife 歌词链；清理脚本清理旧抓屏与调试残留。
+- **锁车/再上车**：看守在蓝牙连接或蓝牙媒体播放/CarLife 连接时自动拉起 `bt_hud_lyric.py` 与 `hud_daemon` 并 `/on`；断连清屏停后台清缓存；收到 TERM 不退出保持待命；播放中 AR 失效/无探针时受控重启 `arcreator.service` 单服务。
+- **商店托管**：`run.sh` 同步 daemon、`bt_hud_lyric.py`、`hud_watcher.sh`、`start_hud.sh`、`cleanup_cache.sh`、`stop_hud.sh` 并重启看守。
+- **验证状态**：蓝牙播放歌词逐句同步 2026-12-28 已实车验证（用户确认）；CarLife 歌词直读当前行 0.2.9 已实车验证；锁车后再上车整链路未完整实车验证。
+- **包**：`packages/hud-lyric-sync-0.4.0.tar.gz`（商店包，sha256 `fba9df02963a5cef49f64719e168b96dbd84f52e91261f75d2ede4e79d4ac90a`）；`packages/IDBOSS-HUD歌词同步-0.4.0.tar.gz`（完整源码包）。
+
 ## 2026-12-28 — IDBOSS HUD 同步红绿灯倒计时 0.2.7（实车抓屏修复 / CarLife 歌词 LRC）
 
 - **抓屏读图竞态**：实车 `LayerManagerControl dump screen` 立即返回 rc=0、约 200ms 后 weston 才写完 PNG；旧代码马上读文件必失败，红绿灯永远识别不到。改为等文件出现 `IEND` 完整结束标记后再解码。

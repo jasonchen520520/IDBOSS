@@ -1,13 +1,24 @@
-# IDBOSS HUD 同步红绿灯倒计时（0.3.0 云电脑待实车）
+# IDBOSS HUD 歌词同步（0.4.0）
 
-> 状态：**实车验证终态（ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD）**。
-> 核心件锁定：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.3.0（内含抓屏识灯+时间戳修正+手机流体云 UDP 灯态+导航门控+歌词直读当前行，sha256 `41ccb462…8518`）；看守 v5.1（flock 等待5秒，升级时不再抢锁失败）；歌词主行 Y=440；红绿灯当前暂定 X=700/Y=580/尺寸 70/纵向拉伸 100（实车上可见，底部略被压，明天继续实测微调）。
-> 已上架 IDBOSS 商店（0.3.0，用户确认上架，`index.json` 标注未实车验证）；首次安装仍须 root + SSH，**驻车 P 挡时操作**，商店包在线安装后由插件入口同步 daemon 并拉起看守。
+> 状态：**ID.4 CROZZ 固件 3001 / HMI HCN1.1.153 / 1560×700 / AR-HUD**。
+> 0.4.0：**蓝牙媒体歌词上 HUD 已实车验证**；手机蓝牙播放与 CarLife 共用同一条 HUD 歌词链，只显示在 AR-HUD，不投中控屏。红绿灯倒计时已移除（`HUD_CAPTURE=0`，不抓屏不落截图）。
+> 核心件：`libar_hud.so` build66（35,184B，sha256 `acb15266…7b8dd`）；daemon 0.3.0；`bt_hud_lyric.py` v6.2（10Hz 快扫 + 2Hz 全堆回退、32 位时间戳回绕自动纠偏、2.5 秒卡滞自动 resync、keepalive TTL 续期、日志不写歌词正文）；看守 v5.7（蓝牙/CarLife 准入、断连清屏停后台、AR 单服务自愈、收到 TERM 保持待命、自动拉起蓝牙歌词脚本）；歌词主行 Y=440。
+> 已上架 IDBOSS 商店（0.4.0）；首次安装仍须 root + SSH，**驻车 P 挡时操作**，商店包在线安装后由插件入口同步 daemon/脚本并拉起看守。
 
-把 CarLife 导航红绿灯倒计时和 QQ 音乐 LRC 逐句歌词投到原厂 AR-HUD 远场层；截图只走内存盘用完即删，歌词缓存只在内存最多 12 首、不落盘。
+把手机蓝牙媒体与 CarLife 的逐句歌词投到原厂 AR-HUD 远场层；歌词/抓屏临时文件只走内存盘用完即删，车机不留调试文件，日志不写歌词正文。
 
 - 从零到上完整手册（含 root/SSH/ADB/避坑/完整性核查）：**[docs/HUD歌词同步-方案步骤与避坑.md](../../docs/HUD歌词同步-方案步骤与避坑.md)**
-- 一键包：`packages/IDBOSS-HUD同步红绿灯倒计时-0.3.0.tar.gz`
+- 商店包：`packages/hud-lyric-sync-0.4.0.tar.gz`
+- 完整源码包：`packages/IDBOSS-HUD歌词同步-0.4.0.tar.gz`
+
+## 0.4.0：蓝牙歌词上 HUD + 移除红绿灯
+
+- **蓝牙歌词同步**：从 `btapp` 匿名 rw 堆区按 AVRCP 媒体通知 TLV（`01 00 6a 00`，8 字段，字段1=当前歌词行、字段8=曲目 id）读取当前句，推送到 `hud_daemon` 的 `/lyric`；10Hz 快扫最近地址附近 + 2Hz 全堆 16MB 回退，0.8 秒续期 TTL，日志只记 `new-line id=...` 不记正文。
+- **修卡住不动**：蓝牙歌词时间戳是 32 位微秒会约每 71.6 分钟回绕，且 `btapp` 堆里同时残留多首旧歌 TLV；v6.2 用 wrap-safe delta 选最大前进块，2.5 秒无新句自动两步 resync（先取 raw 最大时间戳，再在该基准上取回绕后最新），解决“卡在上一句/误选旧曲目”。
+- **红绿灯移除**：`start_hud.sh` 改 `HUD_CAPTURE=0`，删除 `HUD_LIGHT_*` 导出；`hud_watcher.sh` v5.7 不再起 `light_capture`，只保留歌词；清理脚本清掉旧抓屏残留与临时文件。
+- **锁车后再上车**：看守在蓝牙连接/A2DP 或 CarLife 连接、蓝牙媒体播放时自动拉起 `bt_hud_lyric.py` 与 `hud_daemon` 并 `/on`，断连清屏停后台并清缓存；收到 TERM 不退出保持待命；播放中 AR 无探针/失效时按红线受控重启 `arcreator.service`。
+- **商店托管**：`idboss/run.sh` 升级为同步 daemon、`bt_hud_lyric.py`、`hud_watcher.sh`、`start_hud.sh`、`cleanup_cache.sh`、`stop_hud.sh` 到 `/data/local/hud`，自动重启看守加载新逻辑。
+- **验证状态**：蓝牙播放逐句同步已实车验证（2026-12-28）；CarLife 歌词直读当前行 0.2.9 已实车验证；锁车后再上车自恢复为代码与进程自愈验证，未完整实车验收。
 
 ## 参考与致谢
 
