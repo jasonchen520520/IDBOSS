@@ -22,6 +22,11 @@ ts=$(date +%Y%m%d-%H%M%S)
 cp -f "$HERE/payload/index.html" "$D/web/index.html" && say "换新界面 $(wc -c <"$D/web/index.html") 字节"
 [ -f "$D/store.py" ] && cp -f "$D/store.py" "$D/store.py.bak-$ts" && say "备份旧 store.py"
 cp -f "$HERE/payload/store.py" "$D/store.py" && say "换新 store.py $(wc -c <"$D/store.py") 字节"
+if [ -f "$HERE/payload/market.py" ]; then
+  [ -f "$D/market.py" ] && cp -f "$D/market.py" "$D/market.py.bak-$ts" && say "备份旧 market.py"
+  cp -f "$HERE/payload/market.py" "$D/market.py" && say "换新 market.py（带镜像换道）"
+  chmod 644 "$D/market.py" 2>/dev/null
+fi
 chmod 644 "$D/web/index.html" "$D/store.py" 2>/dev/null
 
 # 让商店进程换成新代码：杀掉，加载器 30 秒内自动拉起

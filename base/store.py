@@ -132,10 +132,18 @@ def _ui_get(url, timeout=25):
 
 def ui_update(force=False):
     loc = ui_local()
-    try:
-        data = _ui_get(UI_URL)
-    except Exception as e:
-        return {"ok": False, "msg": "拉不到新界面（车机可能没网）：%s" % e}
+    cands = MKT.url_candidates(UI_URL) if (MKT and hasattr(MKT, "url_candidates")) else [UI_URL]
+    data, last = None, ""
+    for u in cands:
+        try:
+            data = _ui_get(u)
+            if u != UI_URL:
+                log("界面改走镜像：%s" % u.split("/")[2])
+            break
+        except Exception as e:
+            last = "%s" % e
+    if data is None:
+        return {"ok": False, "msg": "拉不到新界面（GitHub 与镜像都不通）：%s" % last}
     if not data.startswith(b"<!doctype") or len(data) < 20000 or b"IDBOSS" not in data:
         return {"ok": False, "msg": "下载内容不对，已放弃（%d 字节）" % len(data)}
     rver = _ui_ver(data)

@@ -1,0 +1,220 @@
+# -*- coding: utf-8 -*-
+# ==========================================================
+# IDBoss 市场模块 v3（挂进 store.py）
+# 职责：
+#   1. 带 token 拉取私有仓库 index.json（WiFi 优先，蜂窝兜底）
+#   2. 下载插件包、sha256 校验、交给 store.install_pkg 安装
+#   3. 安装成功上报 device_id+plugin_id，后端按设备去重计 install_count
+#   4. 合并远程清单：未安装的进「仓库」页，已装的做版本比对
+# 纯标准库，py2/py3 兼容；不改动现有本地插件逻辑。
+# ==========================================================
+import os, json, time, hashlib
+
+try:
+    from urllib.request import urlopen, Request
+    from urllib.error import URLError
+except ImportError:  # py2
+    from urllib2 import urlopen, Request, URLError
+
+# ---- 配置（写进 /data/idboss/store.conf，可被 store.conf 覆盖）----
+# MARKET_URL 默认指向公开 GitHub 仓库，可在 store.conf 覆盖
+DEFAULT_MARKET_URL = "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main"
+# MARKET_URL = "http://<你的小后端>:8080"
+# MARKET_TOKEN = "CHANGE_ME_PRIVATE_TOKEN"
+# NET_POLICY = "wifi_first"   # wifi_first / wifi_only / cellular
+
+
+# ---- 国内可访问的镜像：GitHub raw 直连经常被 reset，自动换道 ----
+GH_RAW = "raw.githubusercontent.com/"
+
+
+def url_candidates(url):
+    """给一个 GitHub raw 链接，返回 [原链, gh-proxy 镜像, jsDelivr 镜像]。"""
+    out = [url]
+    if GH_RAW in url:
+        # 公共免费代理优先：车机国内直连 GitHub 基本都被 reset
+        out = ["https://gh-proxy.com/" + url, url]
+        try:
+            user, repo, br, path = url.split(GH_RAW, 1)[1].split("/", 3)
+            out.append("https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path))
+        except Exception:
+            pass
+    return out
+
+
+def _conf(store, key, default=""):
+    return store.conf_get(key, default)
+
+
+def market_url(store):
+    return _conf(store, "MARKET_URL", DEFAULT_MARKET_URL).rstrip("/")
+
+
+def market_token(store):
+    return _conf(store, "MARKET_TOKEN", "")
+
+
+# ---- 设备指纹：稳定优先，取不到退化 ----
+def device_id(store):
+    cand = [
+        "/data/lge/ssh/id_ed25519.pub",
+        "/data/lge/ssh/id_rsa.pub",
+        "/data/lge/ssh/authorized_keys",
+    ]
+    for f in cand:
+        try:
+            raw = open(f, "rb").read()
+            return "ssh:" + hashlib.sha256(raw).hexdigest()[:16]
+        except Exception:
+            continue
+    # 退化：主机名 + 固件版本哈希
+    base = (store.sysinfo().get("host", "") + "|" + store.sysinfo().get("fw", ""))
+    return "dev:" + hashlib.sha256(base.encode("utf-8", "ignore")).hexdigest()[:16]
+
+
+# ---- 联网策略：是否允许走蜂窝 ----
+def allow_cellular(store):
+    pol = _conf(store, "NET_POLICY", "wifi_first")
+    return pol != "wifi_only"
+
+
+def _has_wifi():
+    try:
+        for line in open("/proc/net/route"):
+            parts = line.split()
+            if len(parts) >= 2 and parts[0].startswith("wlan") and parts[2] == "00000000":
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def http_get(store, url, timeout=8):
+    token = market_token(store)
+    headers = {"X-Token": token} if token else {}
+    if token and "?" not in url:
+        url += "?token=" + token
+    elif token:
+        url += "&token=" + token
+    req = Request(url, headers=headers)
+    return urlopen(req, timeout=timeout).read()
+
+
+def listed_only(plugins):
+    """只允许已上架插件进入商店：verified=实车验证通过，listed=用户确认上架。"""
+    return [p for p in (plugins or []) if isinstance(p, dict) and p.get("status") in ("verified", "listed")]
+
+
+def fetch_index(store):
+    """拉取远程清单，返回 (plugins列表, 错误信息)。WiFi优先，失败按策略回落。"""
+    base = market_url(store)
+    if not base:
+        return [], "未配置 MARKET_URL"
+    url = base + "/index.json"
+    last = ""
+    for cand in url_candidates(url):
+        for attempt in (1, 2):
+            try:
+                blob = http_get(store, cand, timeout=10)
+                data = json.loads(blob.decode("utf-8", "ignore"))
+                pl = listed_only(data.get("plugins", []))
+                if pl:
+                    if cand != url:
+                        store.log("清单改走镜像：%s" % cand.split("/")[2])
+                    return pl, ""
+                last = "清单是空的"
+                break
+            except URLError as e:
+                last = "联网失败：%s" % e
+                # 第一遍失败、且 WiFi 占着不能出网时，再试一次走蜂窝
+                if attempt == 1 and allow_cellular(store) and _has_wifi():
+                    continue
+                break
+            except Exception as e:
+                last = "解析清单失败：%s" % e
+                break
+    return [], last or "联网失败（检查热点/MARKET_URL/token）"
+
+
+def download_and_install(store, plugin, on_log=None):
+    """下载包 → sha256 校验 → 安装 → 上报。返回 (ok, msg)。"""
+    url = plugin.get("file_url", "")
+    if not url:
+        return False, "清单里没有下载地址"
+    if not url.startswith("http"):
+        url = market_url(store).rstrip("/") + "/" + url.lstrip("/")
+    # 带上 token
+    token = market_token(store)
+    if token and "?" not in url:
+        url += "?token=" + token
+    elif token:
+        url += "&token=" + token
+    blob, last = None, ""
+    for cand in url_candidates(url):
+        try:
+            blob = http_get(store, cand, timeout=60)
+            break
+        except Exception as e:
+            last = "%s" % e
+    if blob is None:
+        return False, "下载失败（GitHub 与镜像都不通）：%s" % last
+    # sha256 校验
+    want = (plugin.get("sha256") or "").lower()
+    if want:
+        got = hashlib.sha256(blob).hexdigest()
+        if got != want:
+            return False, "校验失败：sha256 不符（期望 %s）" % want[:12]
+    # 落盘交给 store.install_pkg
+    K = os.path.join(store.D, "pkgs")
+    store.makedirs(K)
+    fn = os.path.basename(url.split("?")[0]) or (plugin["id"] + ".tar.gz")
+    dst = os.path.join(K, fn)
+    with open(dst, "wb") as f:
+        f.write(blob)
+    msg = store.install_pkg(dst)
+    if not msg.startswith("已安装"):
+        return False, msg
+    report_install(store, plugin["id"])
+    return True, msg
+
+
+def report_install(store, plugin_id):
+    """安装成功上报，后端去重计 install_count；失败静默，不影响安装。"""
+    base = market_url(store)
+    token = market_token(store)
+    if not base or not token:
+        return
+    try:
+        payload = json.dumps({
+            "device_id": device_id(store),
+            "plugin_id": plugin_id,
+        }).encode("utf-8")
+        req = Request(base + "/api/install", data=payload,
+                      headers={"X-Token": token, "Content-Type": "application/json"})
+        urlopen(req, timeout=8).read()
+    except Exception:
+        pass
+
+
+def merge_remote(local_plugins, remote_plugins):
+    """合并：已装的带上远程计数/最新版本；未装的作为可安装项返回。
+    返回 (installed_merged, available)。"""
+    local_ids = {p["id"]: p for p in local_plugins}
+    available = []
+    for rp in remote_plugins:
+        if rp.get("status") not in ("verified", "listed"):
+            continue
+        pid = rp.get("id")
+        lp = local_ids.get(pid)
+        if lp:
+            lp["remote"] = rp
+            lp["download_count"] = rp.get("download_count", 0)
+            lp["install_count"] = rp.get("install_count", 0)
+            lp["function"] = rp.get("function", "")
+            lp["guide"] = rp.get("guide", [])
+            lp["risk"] = rp.get("risk", "")
+            lp["remote_ver"] = rp.get("version", "")
+            lp["updatable"] = bool(rp.get("version") and str(lp.get("ver", "")) != str(rp.get("version")))
+        else:
+            available.append(rp)
+    return local_plugins, available
