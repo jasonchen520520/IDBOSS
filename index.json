@@ -156,8 +156,8 @@
       "type": "script",
       "min_fw": "3001",
       "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.0.tar.gz",
-      "sha256": "12b2cd8005a6cbb6d13c45c8671ada929f4dff097fad75aedfda1627e7feec5d",
-      "size": 32183,
+      "sha256": "d4600e531780a7381d512708f343260c11a57b942fd53c2c923e04c7207b9c98",
+      "size": 32308,
       "desc": "装一次，把商店换成本地能点的「更新中心」：以后界面、插件都在车上点按钮更新，不用 SSH、U 盘、文件管理。",
       "function": "把 base 里的 index.html、store.py、market.py 覆盖到 /data/idboss（各留 .bak-时间戳），杀掉商店进程并自动拉起。商店从此带「↓ 更新」按钮和更新中心；GitHub 拉不动时自动改走 gh-proxy / jsDelivr 镜像，点同步、点更新就能直接用。",
       "guide": [

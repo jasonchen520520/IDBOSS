@@ -112,10 +112,11 @@ def fetch_index(store):
         return [], "未配置 MARKET_URL"
     url = base + "/index.json"
     last = ""
+    bust = ("&" if "?" in url else "?") + "t=%d" % int(time.time())
     for cand in url_candidates(url):
         for attempt in (1, 2):
             try:
-                blob = http_get(store, cand, timeout=10)
+                blob = http_get(store, cand + bust, timeout=10)
                 data = json.loads(blob.decode("utf-8", "ignore"))
                 pl = listed_only(data.get("plugins", []))
                 if pl:
@@ -149,21 +150,24 @@ def download_and_install(store, plugin, on_log=None):
         url += "?token=" + token
     elif token:
         url += "&token=" + token
-    blob, last = None, ""
+    want = (plugin.get("sha256") or "").lower()
+    blob, last, bad = None, "", ""
+    # 代理会缓存旧包：带 sha 前 8 位当版本号绕缓存，并且校验不过就换下一条线
+    bust = ("&" if "?" in url else "?") + "v=" + (want[:8] or str(int(time.time())))
     for cand in url_candidates(url):
         try:
-            blob = http_get(store, cand, timeout=60)
-            break
+            got = http_get(store, cand + bust, timeout=60)
         except Exception as e:
             last = "%s" % e
+            continue
+        if want:
+            if hashlib.sha256(got).hexdigest() != want:
+                bad = "缓存里是旧包"
+                continue
+        blob = got
+        break
     if blob is None:
-        return False, "下载失败（GitHub 与镜像都不通）：%s" % last
-    # sha256 校验
-    want = (plugin.get("sha256") or "").lower()
-    if want:
-        got = hashlib.sha256(blob).hexdigest()
-        if got != want:
-            return False, "校验失败：sha256 不符（期望 %s）" % want[:12]
+        return False, "下载失败（代理/镜像都不通：%s；%s）" % (last, bad)
     # 落盘交给 store.install_pkg
     K = os.path.join(store.D, "pkgs")
     store.makedirs(K)

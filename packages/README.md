@@ -8,7 +8,7 @@
 
 | 文件 | 版本 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|---|
-| [IDBOSS-ID4-1.1.zip](IDBOSS-ID4-1.1.zip) | 1.1（2026-12-28 清理：catalog 保留 5 个插件；商店前端换青春活力皮肤；新增「更新中心」（界面一键更新/回滚、插件全部更新；插件更新后自动重启生效）；默认走公共代理 gh-proxy，GitHub 只当仓库；代理不通再回落 GitHub / jsDelivr，所有车友都能直接点；默认走公共代理 gh-proxy，GitHub 只当仓库；代理不通再回落 GitHub / jsDelivr，所有车友都能直接点） | 62,543 B | `cde4b9cb2b44d8a8744dcbe34deb8cece59299e78e4ed0a26facfe8dcea6614d` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、5 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
+| [IDBOSS-ID4-1.1.zip](IDBOSS-ID4-1.1.zip) | 1.1（2026-12-28 清理：catalog 保留 5 个插件；商店前端换青春活力皮肤；新增「更新中心」（界面一键更新/回滚、插件全部更新；插件更新后自动重启生效）；GitHub 被墙时自动改走 gh-proxy / jsDelivr 镜像；默认走公共代理 gh-proxy，GitHub 只当仓库；代理不通再回落 GitHub / jsDelivr，所有车友都能直接点；默认走公共代理 gh-proxy，GitHub 只当仓库；代理不通再回落 GitHub / jsDelivr，所有车友都能直接点） | 62,672 B | `d167fea92a464fe2a7239195aa9ff37e9050e0cc2fe5c917a9819bd676a3ee2f` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、5 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
 
 底座装完提供 root SSH、8091 插件商店、8090 文件管理、开机自启守护。**不是安卓 APK，不会在桌面多图标。**
 
@@ -16,7 +16,7 @@
 
 | 文件 | 大小 | 用途 |
 |---|---|---|
-| [IDBOSS-ID4-底座更新-1.0.0.tar.gz](IDBOSS-ID4-底座更新-1.0.0.tar.gz) | 32,183 B | 一次性：把旧 8091 商店换成本地可点的「更新中心」。装法：8091 →「同步目录」→「在线安装」→ 点一次「重启」→ 刷新页面，顶栏出现「↓ 更新」。之后界面更新/回滚、插件全部更新都在车上点按钮完成；插件更新后自动重启，点完即生效。 |
+| [IDBOSS-ID4-底座更新-1.0.0.tar.gz](IDBOSS-ID4-底座更新-1.0.0.tar.gz) | 32,308 B | 一次性：把旧 8091 商店换成本地可点的「更新中心」。装法：8091 →「同步目录」→「在线安装」→ 点一次「重启」→ 刷新页面，顶栏出现「↓ 更新」。之后界面更新/回滚、插件全部更新都在车上点按钮完成；插件更新后自动重启，点完即生效。 |
 
 覆盖前自动备份 `index.html.bak-时间戳`、`store.py.bak-时间戳`；本机版本不比本包旧时自动跳过，不会把新界面打回旧版。只换这两个文件，不碰原厂组件。
 
