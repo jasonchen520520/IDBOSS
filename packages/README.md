@@ -8,7 +8,7 @@
 
 | 文件 | 版本 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|---|
-| [IDBOSS-ID4-1.1.zip](IDBOSS-ID4-1.1.zip) | 1.1（2026-12-28 清理：catalog 保留 5 个插件） | 51,632 B | `888a8c2d2c99b777f069dcb35df9ef555db6e0ac5e5b5c1127cfff4014c7072a` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、4 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
+| [IDBOSS-ID4-1.1.zip](IDBOSS-ID4-1.1.zip) | 1.1（2026-12-28 清理：catalog 保留 5 个插件；商店前端换新版） | 58,383 B | `4642aa3d25f4c54aea7cb75c347ccb79bccfec059dbb6288c252af7f1c7ebd17` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、5 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
 
 底座装完提供 root SSH、8091 插件商店、8090 文件管理、开机自启守护。**不是安卓 APK，不会在桌面多图标。**
 
