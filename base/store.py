@@ -49,7 +49,7 @@ PORT = int(os.environ.get("IDBOSS_PORT", "8091"))
 VERSION = "2.1.0"
 UI_URL = os.environ.get(
     "IDBOSS_UI_URL",
-    "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/docs/store-preview.html")
+    "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/base/index.html")
 
 
 # ---------------- 基础 ----------------
@@ -118,6 +118,10 @@ def ui_local():
 
 
 def _ui_get(url, timeout=25):
+    if "?" in url:
+        url += "&t=%d" % int(time.time())
+    else:
+        url += "?t=%d" % int(time.time())
     try:
         from urllib.request import urlopen, Request
     except ImportError:
@@ -135,7 +139,11 @@ def ui_update(force=False):
     if not data.startswith(b"<!doctype") or len(data) < 20000 or b"IDBOSS" not in data:
         return {"ok": False, "msg": "下载内容不对，已放弃（%d 字节）" % len(data)}
     rver = _ui_ver(data)
-    if rver and rver == loc["ver"] and not force:
+    if not rver:
+        return {"ok": False, "msg": "远端页面没有版本号，已放弃（可能拿到缓存旧页）"}
+    if loc["ver"] and rver < loc["ver"]:
+        return {"ok": False, "msg": "远端版本 %s 比本机 %s 旧（GitHub 缓存没刷新），过几分钟再试" % (rver, loc["ver"])}
+    if rver == loc["ver"] and not force:
         return {"ok": True, "same": True, "ver": rver, "msg": "已是最新（%s）" % rver}
     try:
         if os.path.exists(_ui_path()):
