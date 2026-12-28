@@ -69,7 +69,7 @@ U 盘 FAT32 放 IDBOSS-ID4-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 
 永久链接：<https://jasonchen520520.github.io/IDBOSS-ID4/qr.html>（页面内二维码每周轮换）
 
-<img src="docs/assets/group-qr.png" width="200" alt="微信群二维码（当前批次）">
+<img src="docs/assets/group-qr.png?v=20261228" width="200" alt="微信群二维码（当前批次）">
 
 ## English (summary)
 
