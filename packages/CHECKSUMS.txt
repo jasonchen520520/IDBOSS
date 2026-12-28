@@ -48,3 +48,7 @@ a27f27f7e4646a42a96bd06d7ec3813743dd21157bace9aa20d89e4a654d424a  hud-lyric-sync
 79ae20870e8d13dcbad0fbc2246a6f3fa1ae807dae871163f3158e6da43f432b  IDBOSS-HUD同步红绿灯倒计时-0.3.0.tar.gz
 fba9df02963a5cef49f64719e168b96dbd84f52e91261f75d2ede4e79d4ac90a  hud-lyric-sync-0.4.0.tar.gz
 5ddc1befb236e9ebc8b68bd07b12cc8c9586d62198e6166b5ac7df44c0bcd4bc  IDBOSS-HUD歌词同步-0.4.0.tar.gz
+66f3872dfef33db402c9a8b449da3804048092834439cd72a7aa3d9511bb9a14  hud-bt-lyric-0.1.0.tar.gz
+53b67cea6393686d05e21cc0b44ac73d010f233386eec151f612394d4f1c74d9  hud-carlife-lyric-0.1.0.tar.gz
+0d4521a0576cd2895af046462a011fcd304da9117f782d74b8581edae3c0429f  IDBOSS-HUD蓝牙歌词-0.1.0.tar.gz
+3ea0c3ee32062d9dee92daf4591d9550ee44a0b9369e964de1c849af611aec23  IDBOSS-HUD-CarLife歌词-0.1.0.tar.gz

@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "id": "hud-bt-lyric",
+  "name": "IDBOSS HUD 蓝牙歌词",
+  "version": "0.1.0",
+  "cat": "显示",
+  "type": "daemon",
+  "enabled": true,
+  "autostart": true,
+  "run": "/bin/sh /data/idboss/plugins/hud-bt-lyric/run.sh",
+  "match": "bt_watcher.sh",
+  "start_timeout_sec": 15,
+  "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件①）：只管手机蓝牙连接/蓝牙媒体播放，把当前歌词逐句投到 AR-HUD；只管蓝牙，不抢 CarLife 的歌词。红绿灯倒计时已移除，不抓屏。",
+  "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153；首次需 root+SSH 驻车 P 挡安装 HUD 注入本体。蓝牙歌词逐句同步已在 0.4.0 合并版实车验证；本 0.1.0 拆分包的安装/与 CarLife 插件并存及锁车后再上车自恢复链路未单独实车验收。不要与旧「IDBOSS HUD 歌词同步」同时启用；禁止整机重启；保留 SSH 退路。",
+  "guide": [
+    "准备：ID.4 CROZZ / 固件 3001 / HCN1.1.153 / AR-HUD；先装 IDBoss 底座并验收 SSH+商店 8091；操作驻车 P 挡。",
+    "若装过旧「IDBOSS HUD 歌词同步 0.4.0」：先在插件页停用并卸载旧插件，避免新旧看守同抢 HUD。",
+    "首次安装 HUD 注入本体：SSH 执行 CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh（已装过 HUD 本体的可跳过）。",
+    "IDBOSS 商店 http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS HUD 蓝牙歌词」→「在线安装」→ 回插件页「启用」。",
+    "启用后插件把 bt_watcher.sh、bt_hud_lyric.py 与公共 HUD 核心同步到 /data/local/hud 并拉起蓝牙看守；验收：wget -qO- http://127.0.0.1:8100/state 有返回，手机蓝牙播放歌曲时 lyric.text 随歌词逐句变化；只投 AR-HUD，不投中控屏。",
+    "锁车后再上车：蓝牙重新连接/播放后看守自动拉起 daemon、bt_hud_lyric.py 并 /on；断开后自动清屏、停 bg、清缓存；若同时启用「IDBOSS HUD CarLife歌词」，两边会自动让位不互抢。",
+    "停用/卸载：插件页停用即停蓝牙看守；卸载只删插件目录，HUD 注入本体仍在，要回原厂另执行 uninstall.sh；不要动另一个 CarLife 歌词插件。"
+  ]
+}

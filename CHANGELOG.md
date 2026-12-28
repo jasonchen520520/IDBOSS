@@ -1,3 +1,15 @@
+## 2026-12-28 — HUD 歌词拆成两个独立插件 0.1.0（IDBOSS HUD 蓝牙歌词 / IDBOSS HUD CarLife歌词）
+
+- **拆分**：按用户要求把原合并版 `hud-lyric-sync` 拆成两个互相独立的商店插件，显示名都以 `IDBOSS` 开头，各自带完整 HUD 公共核心，可单独装、也可同时启用：
+  - `hud-bt-lyric` —「IDBOSS HUD 蓝牙歌词」：只管手机蓝牙连接/蓝牙媒体播放，`bt_watcher.sh` 看守；运行 daemon 时 `HUD_DISABLE_PLAYBACK=1` 关闭 CarLife 轮询，不会抢 CarLife 歌词。
+  - `hud-carlife-lyric` —「IDBOSS HUD CarLife歌词」：只管 CarLife 连接车机播放，`carlife_watcher.sh` 看守；`HUD_DISABLE_PLAYBACK=0` 开启 CarLife 轮询。
+- **并存分工**：两个看守各自独立锁/日志，通过 `/proc/$pid/environ` 检测当前 daemon 模式，模式不同才重启我方 `hud_daemon`（`start_hud.sh` 加 flock 串行化防双拉）；一边断开时若另一边仍活跃则保留 daemon，两边都空闲才清屏停后台清缓存；`run.sh` 只同步/重启本插件的看守与脚本，不互删；清掉旧合并 `hud_watcher.sh`。
+- **锁车恢复**：沿用 `boot_hud.sh` + HMI 钩子 + 看守 `TERM` 待命 + 播放/连接时自动拉起 daemon/脚本并 `/on`；`bt_watcher.sh` 负责 `bt_hud_lyric.py`，CarLife 看守负责轮询，断连清屏停后台清缓存。
+- **红绿灯**：`HUD_CAPTURE=0`，不抓屏、不落截图、日志不写歌词正文。
+- **验证状态**：蓝牙逐句同步（v6.2）与 CarLife 直读当前行（0.2.9）已实车验证；本次 0.1.0 拆分包装/共存分工/锁车后再上车整链路尚未单独实车验收。
+- **商店**：`index.json` 移除合并版 `hud-lyric-sync` 条目，上架两条新条目（`listed` / `tested_not_verified`）；旧合并版包保留仓库历史，装过旧版的先在插件页停用并卸载旧插件再装新拆分插件。
+- **包**：`packages/hud-bt-lyric-0.1.0.tar.gz`（sha256 `66f3872dfef33db402c9a8b449da3804048092834439cd72a7aa3d9511bb9a14`）、`packages/hud-carlife-lyric-0.1.0.tar.gz`（sha256 `53b67cea6393686d05e21cc0b44ac73d010f233386eec151f612394d4f1c74d9`）；完整源码包 `packages/IDBOSS-HUD蓝牙歌词-0.1.0.tar.gz`、`packages/IDBOSS-HUD-CarLife歌词-0.1.0.tar.gz`。
+
 ## 2026-12-28 — IDBOSS HUD 歌词同步 0.4.0（蓝牙歌词上 HUD / 移除红绿灯 / 卡句修复）
 
 - **蓝牙歌词上 AR-HUD**：新增 `bt_hud_lyric.py` v6.2，从车机 `btapp` 匿名 rw 堆读取 AVRCP 媒体通知 TLV（当前歌词行、曲目 id），推送到 `hud_daemon /lyric`；10Hz 快扫 + 2Hz 全堆 16MB 回退，0.8 秒续期 TTL，日志只记 `new-line id=...`，不写歌词正文。
