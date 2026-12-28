@@ -55,10 +55,10 @@ ssh root@10.173.189.1 'idboss list; ls -l /data/idboss/tmp/carlife-fullscreen-v1
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-CarLife-Fullscreen-V14-14.0.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-CarLife全屏V14-14.0.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/carlife-fullscreen-v14
-tar -xzf /tmp/IDBOSS-ID4-CarLife-Fullscreen-V14-14.0.tar.gz -C /data/idboss/plugins/carlife-fullscreen-v14
+tar -xzf /tmp/IDBOSS-ID4-CarLife全屏V14-14.0.tar.gz -C /data/idboss/plugins/carlife-fullscreen-v14
 chmod +x /data/idboss/plugins/carlife-fullscreen-v14/*.sh
 idboss list   # 商店同步/登记后启用，或按底座方式登记
 ```

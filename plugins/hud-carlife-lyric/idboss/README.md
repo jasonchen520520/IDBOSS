@@ -73,10 +73,10 @@ CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD-CarLife-Lyric-0.1.0.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.0.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-carlife-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife-Lyric-0.1.0.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife歌词-0.1.0.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
 chmod +x /data/idboss/plugins/hud-carlife-lyric/*.sh /data/idboss/plugins/hud-carlife-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh
