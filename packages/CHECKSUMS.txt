@@ -1,7 +1,7 @@
 c5ebe43fa017fa60368a463b57958fcf960f0e7b22a1d6f6642f81ef1ff64924  carlife-fullscreen-v14-14.0.tar.gz
 eecff2e0669beaefa024b44ae1a8ac0b42e894e9c3a935b439bdbefbe61f4199  hud-bt-lyric-0.1.0.tar.gz
 01138469c4e7a7bab8679d8f1e2fef5a272d8dbe06e91a921ac482dfc9f839be  hud-carlife-lyric-0.1.0.tar.gz
-ef5f661e927c4c5c49d1762f1f906718368681c29cd1d75002c2d01f9767e0c1  IDBOSS-1.1.zip
+51e0336fc644708b0f9efae3eb48e54d7fc8ec39b6bd50aa162a79c9c247d942  IDBOSS-1.1.zip
 7d85eb8659063ac0fb84409db4270a110fe17f55445d7af3b7fc34dbcf791e8d  IDBOSS-HUD-CarLife歌词-0.1.0.tar.gz
 cd50ceb543dce92403f64eb176d048ba0111cb06675bf957bf290cc35a5c84c3  IDBOSS-HUD蓝牙歌词-0.1.0.tar.gz
 6309f09197423c09dce408658c8968b6d85932ee1a95fa5eaca9b3bdd2516edb  weather-card-keepalive-1.0.0.tar.gz

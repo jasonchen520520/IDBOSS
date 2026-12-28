@@ -1,5 +1,11 @@
 # 更新日志
 
+## 2026-12-28 — 底座补回关键脚本备份（hook.sh / addkey.sh）
+
+- `packages/IDBOSS-1.1.zip` 增加 `scripts/hook.sh`（车机 `/data/lge/wlan/hook.sh` 备份，管 SSH `--serve` 与 ADB `--adb`）、`scripts/addkey.sh`、`scripts/README.md`；根目录原有 `addkey.sh`/`install`/`rollback` 不动。
+- 仓库同步补 `scripts/addkey.sh`，`scripts/README.md` 写明这些关键文件不能删。
+- 底座包重打：51,498 B，sha256 `51e0336fc644708b0f9efae3eb48e54d7fc8ec39b6bd50aa162a79c9c247d942`；`packages/README.md`、`packages/CHECKSUMS.txt`、`docs/车友安装指南.md`、包内说明同步更新。
+
 ## 2026-12-28 — CarLife 全屏只留 V14：旧全屏版本全部下架，V14 上架商店
 
 - **删**：`carplay-carlife-fullscreen-v6`（V2.2/V2.8）和 `carlife-fullscreen`（上游 0.1.2）两条商店条目、对应 `packages/*.tar.gz` 与 `plugins/` 目录全部删除；底座 `IDBOSS-1.1.zip` 内 `catalog/plugins.tsv` 同步去掉这两条。

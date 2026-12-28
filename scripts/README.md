@@ -16,4 +16,14 @@
 **铁律**：每行调用后台 `&`，不能阻塞或改变退出码，否则 `wlanmgr.service` 失败触发 `reboot-immediate` 重启循环。
 改完 `sh -n hook.sh` 查语法再重启验证。
 
+## addkey.sh —— 把 U 盘公钥加进车机 SSH 授权（车上跑 `sh /tmp/swdlusb/addkey.sh`）
+
+从 U 盘根目录找 `id_ed25519.pub`（或任意 `*.pub`），追加到 `/data/lge/ssh/authorized_keys`。装完底座不跑它 SSH 会 `Permission denied`。
+
+## 重要文件保留说明
+
+- `hook.sh`（车机 `/data/lge/wlan/hook.sh`）：**SSH `--serve` 与 ADB `--adb` 都靠它，不能删**。
+- `addkey.sh`：SSH 登录授权入口，不能删。
+- 这两个备份已随 `packages/IDBOSS-1.1.zip` 的 `scripts/` 目录一起放进底座包；U 盘根目录仍有可直接执行的 `addkey.sh`。
+
 维护步骤见 [../docs/实跑记录-U盘键盘笔记本SSH.md](../docs/实跑记录-U盘键盘笔记本SSH.md) 第 8.5 节。
