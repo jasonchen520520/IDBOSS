@@ -1,8 +1,8 @@
-# IDBOSS — 一汽-大众 ID. 车机插件仓库
+# IDBOSS ID4 — 一汽-大众 ID. 车机插件仓库
 
 面向 **ID.4 CROZZ / ID.3 / ID.4 X**（ICAS3 / MEB Gen1 车机，实车验证基线：SW 3001 + HMI HCN1.1.153 + 1560×700 + 原厂 AR-HUD）。
 
-本仓库只保留 **4 个插件 + IDBOSS 底座包 + 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS 商店在线清单，只列这 4 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
+本仓库只保留 **4 个插件 + IDBOSS ID4 底座包 + 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS ID4 商店在线清单，只列这 4 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
 
 > 刷机有风险，出问题自负；仅个人学习交流，禁止商业用途。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
@@ -10,10 +10,10 @@
 
 | 插件 | 版本 | 作用 | 适用 / 验证状态 | 完整说明（前置/脚本/安装/验收/回滚/避坑） |
 |---|---|---|---|---|
-| IDBOSS CarLife 全屏 V14 | 14.0 | CarLife 投屏铺满 1558×696、盖掉左侧 195px 侧栏，退出恢复原厂 | ID.4 CROZZ 3001/HCN1.1.153/1560×700；实车跑过、问题最少的一版；两个小瑕疵：左上角时间字印、图标偏小 | [plugins/carlife-fullscreen-v14/README.md](plugins/carlife-fullscreen-v14/README.md) |
-| IDBOSS 天气常驻卡片 | 1.0.0 | 开机自动修网络并拉起天气 App 补数，上车不用手点天气卡 | ID.4 CROZZ 3001/HCN1.1.153；已实车验证 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
-| IDBOSS HUD 蓝牙歌词 | 0.1.0 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 v6.2 已实车验证，拆分包待单独复验 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
-| IDBOSS HUD CarLife歌词 | 0.1.0 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 0.2.9 已实车验证，拆分包待单独复验 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
+| IDBOSS ID4 CarLife 全屏 V14 | 14.0 | CarLife 投屏铺满 1558×696、盖掉左侧 195px 侧栏，退出恢复原厂 | ID.4 CROZZ 3001/HCN1.1.153/1560×700；实车跑过、问题最少的一版；两个小瑕疵：左上角时间字印、图标偏小 | [plugins/carlife-fullscreen-v14/README.md](plugins/carlife-fullscreen-v14/README.md) |
+| IDBOSS ID4 天气常驻卡片 | 1.0.0 | 开机自动修网络并拉起天气 App 补数，上车不用手点天气卡 | ID.4 CROZZ 3001/HCN1.1.153；已实车验证 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
+| IDBOSS ID4 HUD 蓝牙歌词 | 0.1.0 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 v6.2 已实车验证，拆分包待单独复验 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
+| IDBOSS ID4 HUD CarLife歌词 | 0.1.0 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 0.2.9 已实车验证，拆分包待单独复验 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
 
 **规则：**
 - CarLife 全屏只留 V14 一版，仓库里其它全屏版本已全部删除；不要和任何旧全屏插件同时启用。
@@ -23,7 +23,7 @@
 
 ## 从零开始（第一次装看这里）
 
-1. [车友安装指南](docs/车友安装指南.md)：准备 U 盘 + USB 键盘 + 笔记本，装 IDBOSS 底座，验收 SSH/8091/8090，回滚。
+1. [车友安装指南](docs/车友安装指南.md)：准备 U 盘 + USB 键盘 + 笔记本，装 IDBOSS ID4 底座，验收 SSH/8091/8090，回滚。
 2. [已上架插件操作流程](docs/已上架插件操作流程.md)：4 个插件前置、安装、验收、停用卸载、回滚总览（每个插件细节以各自 README 为准）。
 3. [插件清单](docs/插件清单.md) / [插件能不能用总表](docs/插件能不能用总表.md)：4 个保留插件的状态、固件、验证边界。
 4. [packages/README.md](packages/README.md)：底座包、4 个商店包、2 个完整源码包与校验值。
@@ -31,7 +31,7 @@
 最短流程：
 
 ```text
-U 盘 FAT32 放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
+U 盘 FAT32 放 IDBOSS-ID4-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 → 车机 P 挡通电插 U 盘/键盘，Ctrl+Alt+F1 进 root（用户 root，空密码）
 → sh /tmp/swdlusb/install
 → sh /tmp/swdlusb/addkey.sh
@@ -51,7 +51,7 @@ U 盘 FAT32 放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 | 路径 | 内容 |
 |---|---|
 | `plugins/` | 仅 4 个保留插件目录；每个目录内 README 写清 root/SSH/ADB 前置、脚本、安装、验收、回滚、避坑 |
-| `packages/` | `IDBOSS-1.1.zip` 底座、4 个商店包、2 个 HUD 完整源码包、`CHECKSUMS.txt`、`README.md` |
+| `packages/` | `IDBOSS-ID4-1.1.zip` 底座、4 个商店包、2 个 HUD 完整源码包、`CHECKSUMS.txt`、`README.md` |
 | `docs/车友安装指南.md` | 底座安装/SSH/验收/回滚 + 4 个插件总览 |
 | `docs/已上架插件操作流程.md` | 4 个插件操作流程总览（链接到各插件 README） |
 | `docs/插件清单.md`、`docs/插件能不能用总表.md` | 保留插件清单、验证状态 |
@@ -62,7 +62,7 @@ U 盘 FAT32 放 IDBOSS-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 
 ## 底座与持久化
 
-- IDBOSS 底座是 Web 控制台（不是安卓 APK）：`http://<车机IP>:8090/` 文件管理、`http://<车机IP>:8091/` 插件商店；装完带 root SSH、开机自启守护。
+- IDBOSS ID4 底座是 Web 控制台（不是安卓 APK）：`http://<车机IP>:8090/` 文件管理、`http://<车机IP>:8091/` 插件商店；装完带 root SSH、开机自启守护。
 - 车机根文件系统只读，持久化走 `/lge/app_rw/wlan/wlan_startup.sh` 注入 + `busybox.suid` 提权 + 原厂 sshd 22 端口，不新建 systemd 单元、不抢 22 端口；详见 [docs/持久化-自研说明.md](docs/持久化-自研说明.md)。
 
 ## 群聊

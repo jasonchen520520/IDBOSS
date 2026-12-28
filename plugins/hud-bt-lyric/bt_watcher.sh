@@ -1,5 +1,5 @@
 #!/bin/sh
-# IDBOSS HUD 蓝牙歌词 看守 v1.0
+# IDBOSS ID4 HUD 蓝牙歌词 看守 v1.0
 # 只管手机蓝牙（A2DP 连接或蓝牙媒体播放）：拉起/切换 HUD daemon（模式 1：关闭 CarLife 轮询）、
 # 拉起 bt_hud_lyric.py、/on、播放中 AR 自愈；断开后清屏停后台清缓存。
 # 红线：只启停我方 daemon/bt_hud_lyric.py；仅播放中可受控重启 arcreator.service 单服务；不碰 vw-hmi/整机。
@@ -42,7 +42,7 @@ on_term(){
 }
 trap 'on_term' TERM INT
 
-log "bt_watcher v1.0 start (IDBOSS HUD 蓝牙歌词)"
+log "bt_watcher v1.0 start (IDBOSS ID4 HUD 蓝牙歌词)"
 sleep "$GRACE"
 
 while true; do

@@ -1,9 +1,9 @@
-# IDBOSS HUD CarLife歌词（0.1.0）
+# IDBOSS ID4 HUD CarLife歌词（0.1.0）
 
 > 状态：CarLife 歌词直读当前行（0.2.9）与自动起停旧版看守已实车验证（2026-12-28）；本 0.1.0 拆分包的安装脚本、与蓝牙歌词并存、锁车后再上车整链路未单独实车验收，只做了语法与逻辑核对。
 > 适用：一汽-大众 ID.4 CROZZ / 车机软件 `3001` / HMI `HCN1.1.153` / 原厂 AR-HUD。其他固件不要装。
 > 作用：只管 CarLife 连接车机播放歌曲时的歌词，逐句投到 AR-HUD。红绿灯倒计时已彻底移除（`HUD_CAPTURE=0`，不抓屏、不落截图）；只投 AR-HUD，不投中控屏；日志不写歌词正文。
-> 另有独立插件「IDBOSS HUD 蓝牙歌词」只管手机蓝牙媒体，两个可同时启用、各管各的来源。
+> 另有独立插件「IDBOSS ID4 HUD 蓝牙歌词」只管手机蓝牙媒体，两个可同时启用、各管各的来源。
 
 ## 1. 需要什么（缺一样先别装）
 
@@ -13,9 +13,9 @@
 | SSH | **需要**。在线安装前先用 root SSH 装 HUD 注入本体、验状态、回滚。车机热点网关常见 `10.173.189.1:22`，以实际为准。 |
 | ADB | **不需要**。本车 3001 没开 5555，本插件不走 ADB。 |
 | USB 有线键盘 | 日常不用；建议留一套救机（`Ctrl+Alt+F1` 进 root 控制台）。 |
-| IDBOSS 底座 | **必须先装**（`IDBOSS-1.1.zip`），商店 `http://<车机IP>:8091` 可用，SSH 可登录。 |
+| IDBOSS ID4 底座 | **必须先装**（`IDBOSS-ID4-1.1.zip`），商店 `http://<车机IP>:8091` 可用，SSH 可登录。 |
 | Python 3.11 | **本插件不需要**。CarLife 看守不调用 `/data/idboss/py311`；只有蓝牙歌词插件需要 Python3.11。`install.sh` 生成/修补 HUD 配置时用系统 `python`（车机自带，若缺失可先补齐）。 |
-| HUD 注入本体 | 首次要执行 `CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh`；已装过 IDBOSS HUD 本体的可跳过。 |
+| HUD 注入本体 | 首次要执行 `CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh`；已装过 IDBOSS ID4 HUD 本体的可跳过。 |
 | 车辆状态 | 安装/更新/回滚必须**驻车 P 挡**，安装会重启 `arcreator.service`，HUD 闪一下。 |
 | 手机/线 | 安卓手机装百度 CarLife（或手机自带 CarLife），USB 线能传数据；无线按原车方式。 |
 | 运行依赖 | 车机 `sh`、`curl`、`flock`、`awk`、`sed`、`grep`、`ps`、`pidof`、`systemctl`、`python`（安装时配置用）、`/data/local/hud/hud_daemon`（本包带 arm64 二进制）、`libar_hud.so`。 |
@@ -24,8 +24,8 @@
 
 | 文件 | 用途 |
 |---|---|
-| `idboss/manifest.json` | 商店登记：ID `hud-carlife-lyric`，显示名「IDBOSS HUD CarLife歌词」，版本 `0.1.0`，入口 `idboss/run.sh`，匹配进程 `carlife_watcher.sh`，`autostart:true`，并带完整操作指引。 |
-| `idboss/run.sh` | IDBOSS 托管入口：把公共核心与 `carlife_watcher.sh` 从插件目录同步到 `/data/local/hud`，清旧 `hud_watcher.sh`，必要时重启看守，拉起 `carlife_watcher.sh`。 |
+| `idboss/manifest.json` | 商店登记：ID `hud-carlife-lyric`，显示名「IDBOSS ID4 HUD CarLife歌词」，版本 `0.1.0`，入口 `idboss/run.sh`，匹配进程 `carlife_watcher.sh`，`autostart:true`，并带完整操作指引。 |
+| `idboss/run.sh` | IDBOSS ID4 托管入口：把公共核心与 `carlife_watcher.sh` 从插件目录同步到 `/data/local/hud`，清旧 `hud_watcher.sh`，必要时重启看守，拉起 `carlife_watcher.sh`。 |
 | `install.sh` | **首次装 HUD 注入本体**（驻车 P 挡、`CONFIRM=YES sh install.sh`）：备份原厂 `imu.txt`/`/vw/hmiroot.sh` → 放 daemon/探针/看守脚本 → 改 `imu.txt`、写 systemd override（`FailureAction=none`）、写 boot-root 钩子、挂阻塞欢迎图 → 重启 `arcreator.service` 并验证 `libar_probe.so` 映射；失败自动回滚。 |
 | `uninstall.sh` | **回原厂**：清屏、杀 watcher/daemon、删 systemd override、摘 boot-root 钩子、还原 `imu.txt`/`hmiroot.sh`、删探针与临时帧，重启 `arcreator.service`，输出 `STOCK_OK`。两个 HUD 歌词插件共用此本体，执行前先停用两个插件。 |
 | `start_hud.sh` | 启动 `hud_daemon`（带 flock 串行）；CarLife 模式 `HUD_DISABLE_PLAYBACK=0`，开启 daemon 播放轮询。 |
@@ -44,16 +44,16 @@
 
 ## 3. 安装前清旧版
 
-1. 商店「插件」页先停用并卸载旧「IDBOSS HUD 歌词同步」（`hud-lyric-sync` 0.4.0）及旧 `hud-lyric`、`hud-lyric-cl`、`hud-traffic-light-hud` 等旧插件。
+1. 商店「插件」页先停用并卸载旧「IDBOSS ID4 HUD 歌词同步」（`hud-lyric-sync` 0.4.0）及旧 `hud-lyric`、`hud-lyric-cl`、`hud-traffic-light-hud` 等旧插件。
 2. 如果装过旧的红绿灯倒计时/抓屏插件，确保已卸载；本插件 `HUD_CAPTURE=0` 不抓屏。
-3. 若同时要用蓝牙歌词，另装「IDBOSS HUD 蓝牙歌词」；两个插件共用 `/data/local/hud` 公共核心，**不要**再手动运行旧 `hud_watcher.sh`（`run.sh` 会自动清掉）。
+3. 若同时要用蓝牙歌词，另装「IDBOSS ID4 HUD 蓝牙歌词」；两个插件共用 `/data/local/hud` 公共核心，**不要**再手动运行旧 `hud_watcher.sh`（`run.sh` 会自动清掉）。
 4. 核对没有旧进程：`ps -ef | grep -E 'hud_watcher|carlife_watcher|hud_daemon|bt_hud_lyric|light_capture' | grep -v grep`。
 
 ## 4. 安装步骤
 
 ### 第 1 步：首次装 HUD 注入本体（驻车 P 挡）
 
-先装好 IDBOSS 底座（见 [车友安装指南](../../docs/车友安装指南.md)），然后：
+先装好 IDBOSS ID4 底座（见 [车友安装指南](../../docs/车友安装指南.md)），然后：
 
 ```sh
 # 商店在线安装插件后（或先把本插件包解到 /data/idboss/plugins/hud-carlife-lyric）
@@ -61,22 +61,22 @@ ssh root@10.173.189.1
 CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 ```
 
-期望输出：`INJECT_OK daemon_pid=<pid>` 和「已安装 IDBOSS HUD CarLife歌词。红绿灯倒计时已关闭，只投 AR-HUD 歌词。」。安装会重启 `arcreator.service`，HUD 闪一下属正常；失败会自动回滚并打印 `INJECT_FAIL`（保留 `/tmp/ar_override.log` 与 `/data/local/hud/backup_*` 排查）。
+期望输出：`INJECT_OK daemon_pid=<pid>` 和「已安装 IDBOSS ID4 HUD CarLife歌词。红绿灯倒计时已关闭，只投 AR-HUD 歌词。」。安装会重启 `arcreator.service`，HUD 闪一下属正常；失败会自动回滚并打印 `INJECT_FAIL`（保留 `/tmp/ar_override.log` 与 `/data/local/hud/backup_*` 排查）。
 
 ### 第 2 步：商店在线安装并启用
 
 1. 车机连手机热点/家里 Wi-Fi。
 2. 浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」。
-3. 找到「IDBOSS HUD CarLife歌词」→「在线安装」。
+3. 找到「IDBOSS ID4 HUD CarLife歌词」→「在线安装」。
 4. 到「插件」页点「启用」。启用后 `idboss/run.sh` 会把插件里的最新文件同步到 `/data/local/hud` 并拉起 `carlife_watcher.sh`；重启车机后 `autostart:true` 自动拉起。
 
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/hud-carlife-lyric-0.1.0.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD-CarLife-Lyric-0.1.0.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-carlife-lyric
-tar -xzf /tmp/hud-carlife-lyric-0.1.0.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife-Lyric-0.1.0.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
 chmod +x /data/idboss/plugins/hud-carlife-lyric/*.sh /data/idboss/plugins/hud-carlife-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh

@@ -1,16 +1,23 @@
 # 更新日志
 
+## 2026-12-28 — 全仓统一加车型 ID4：仓库/插件显示名/安装包文件名全部改为 IDBOSS ID4
+
+- GitHub 仓库改名：`IDBOSS` → `IDBOSS-ID4`，`IDBOSS-dev` → `IDBOSS-ID4-dev`，`id4-carlife-fullscreen` → `IDBOSS-ID4-carlife-fullscreen`。
+- 4 个插件显示名统一为：`IDBOSS ID4 CarLife 全屏 V14`、`IDBOSS ID4 天气常驻卡片`、`IDBOSS ID4 HUD 蓝牙歌词`、`IDBOSS ID4 HUD CarLife歌词`。
+- 安装包/底座文件名同步改：`IDBOSS-ID4-1.1.zip`、`IDBOSS-ID4-CarLife-Fullscreen-V14-14.0.tar.gz`、`IDBOSS-ID4-Weather-Card-Keepalive-1.0.0.tar.gz`、`IDBOSS-ID4-HUD-BT-Lyric-0.1.0.tar.gz`、`IDBOSS-ID4-HUD-CarLife-Lyric-0.1.0.tar.gz` 及两个 `IDBOSS-ID4-HUD*` 完整源码包。
+- `index.json` 仓库地址/下载地址/homepage、底座 `market.py` 默认清单地址、`catalog/plugins.tsv`、各 README/文档/包内 manifest 全部同步；包重打、哈希与 `CHECKSUMS.txt` 更新。
+
 ## 2026-12-28 — 底座补回关键脚本备份（hook.sh / addkey.sh）
 
-- `packages/IDBOSS-1.1.zip` 增加 `scripts/hook.sh`（车机 `/data/lge/wlan/hook.sh` 备份，管 SSH `--serve` 与 ADB `--adb`）、`scripts/addkey.sh`、`scripts/README.md`；根目录原有 `addkey.sh`/`install`/`rollback` 不动。
+- `packages/IDBOSS-ID4-1.1.zip` 增加 `scripts/hook.sh`（车机 `/data/lge/wlan/hook.sh` 备份，管 SSH `--serve` 与 ADB `--adb`）、`scripts/addkey.sh`、`scripts/README.md`；根目录原有 `addkey.sh`/`install`/`rollback` 不动。
 - 仓库同步补 `scripts/addkey.sh`，`scripts/README.md` 写明这些关键文件不能删。
 - 底座包重打：51,498 B，sha256 `51e0336fc644708b0f9efae3eb48e54d7fc8ec39b6bd50aa162a79c9c247d942`；`packages/README.md`、`packages/CHECKSUMS.txt`、`docs/车友安装指南.md`、包内说明同步更新。
 
 ## 2026-12-28 — CarLife 全屏只留 V14：旧全屏版本全部下架，V14 上架商店
 
-- **删**：`carplay-carlife-fullscreen-v6`（V2.2/V2.8）和 `carlife-fullscreen`（上游 0.1.2）两条商店条目、对应 `packages/*.tar.gz` 与 `plugins/` 目录全部删除；底座 `IDBOSS-1.1.zip` 内 `catalog/plugins.tsv` 同步去掉这两条。
+- **删**：`carplay-carlife-fullscreen-v6`（V2.2/V2.8）和 `carlife-fullscreen`（上游 0.1.2）两条商店条目、对应 `packages/*.tar.gz` 与 `plugins/` 目录全部删除；底座 `IDBOSS-ID4-1.1.zip` 内 `catalog/plugins.tsv` 同步去掉这两条。
 - **留 + 上架**：`carlife-fullscreen-v14` 14.0 —— 实车跑过、问题最少的一版（`snap-layout-v3.5.jar` 38,853 B md5 `92ce985a4e99604202a86dc5d589f1d5` + `watch.sh` v3.5 + `attach-loader.jar`，attach 进 HMI 改运行时布局）。两个已知小瑕疵按用户意思保留不修：进 CarLife 时左上角原厂半透明时间/温度字印、CarLife 图标偏小（点进到铺满约 0.5 秒并有一次拉扯）。
-- **包与清单**：新包 `packages/carlife-fullscreen-v14-14.0.tar.gz`（54,937 B，sha256 `c5ebe43fa017fa60368a463b57958fcf960f0e7b22a1d6f6642f81ef1ff64924`，含补全的 V14 README：root/SSH/ADB、清旧版、在线与 SSH 手动安装、验收、停用卸载、避坑红线）；`index.json` 只留 4 条；`packages/CHECKSUMS.txt` 重算；`IDBOSS-1.1.zip` 重打（46,909 B，sha256 `ef5f661e927c4c5c49d1762f1f906718368681c29cd1d75002c2d01f9767e0c1`）；根 README、`plugins/README.md`、`packages/README.md`、`docs/` 同步改成 4 个插件。
+- **包与清单**：新包 `packages/IDBOSS-ID4-CarLife-Fullscreen-V14-14.0.tar.gz`（54,937 B，sha256 `c5ebe43fa017fa60368a463b57958fcf960f0e7b22a1d6f6642f81ef1ff64924`，含补全的 V14 README：root/SSH/ADB、清旧版、在线与 SSH 手动安装、验收、停用卸载、避坑红线）；`index.json` 只留 4 条；`packages/CHECKSUMS.txt` 重算；`IDBOSS-ID4-1.1.zip` 重打（46,909 B，sha256 `ef5f661e927c4c5c49d1762f1f906718368681c29cd1d75002c2d01f9767e0c1`）；根 README、`plugins/README.md`、`packages/README.md`、`docs/` 同步改成 4 个插件。
 - **验证状态照实**：V14 只 3001/HCN1.1.153/1560×700 实车跑过，未重复走完整验收测试；其它固件不要装。
 
 ## 2026-12-28 — 仓库大清理：只保留 5 个成功插件 + 全量文档/包更新
@@ -22,14 +29,14 @@
   4. `hud-bt-lyric` 0.1.0（补入 `install-py311.sh`）
   5. `hud-carlife-lyric` 0.1.0
 - **每个插件文档写透**：5 个插件 README 与 manifest `guide` 统一写清适用车型/固件、验证状态、root/SSH/ADB 要求、其他前置依赖、包内每个文件/脚本用途、清旧版、商店与 SSH 手动安装步骤、验收命令、停用/卸载/回滚、避坑红线。
-- **包与清单**：重新打包 5 个商店包（V2.8 全屏、CarLife 全屏 0.1.2、天气常驻 1.0.0、HUD 蓝牙歌词 0.1.0、HUD CarLife歌词 0.1.0）与 2 个 HUD 完整源码包；`IDBOSS-1.1.zip` 底座同步清理：`catalog/plugins.tsv` 只留 5 个，`install` 移除旧插件预登记，`store.py`/说明/车友安装说明移除旧插件内容；`index.json` 只留 5 条并更新 V2.8 文件名/哈希/大小；`packages/CHECKSUMS.txt` 重算；根 README、`plugins/README.md`、`packages/README.md`、`docs/` 总览同步更新。
+- **包与清单**：重新打包 5 个商店包（V2.8 全屏、CarLife 全屏 0.1.2、天气常驻 1.0.0、HUD 蓝牙歌词 0.1.0、HUD CarLife歌词 0.1.0）与 2 个 HUD 完整源码包；`IDBOSS-ID4-1.1.zip` 底座同步清理：`catalog/plugins.tsv` 只留 5 个，`install` 移除旧插件预登记，`store.py`/说明/车友安装说明移除旧插件内容；`index.json` 只留 5 条并更新 V2.8 文件名/哈希/大小；`packages/CHECKSUMS.txt` 重算；根 README、`plugins/README.md`、`packages/README.md`、`docs/` 总览同步更新。
 - **验证状态照实**：全屏 V2.2、CarLife 全屏 0.1.2、天气卡片 1.0.0 已实车验证；V2.8 全屏按实车部署记录收起，包未单独复测；HUD 两个 0.1.0 拆分包的底层功能（蓝牙 v6.2 / CarLife 0.2.9）已实车验证，拆分包装/并存/锁车恢复链路待单独实车复验。
 
-## 2026-12-28 — HUD 歌词拆成两个独立插件 0.1.0（IDBOSS HUD 蓝牙歌词 / IDBOSS HUD CarLife歌词）
+## 2026-12-28 — HUD 歌词拆成两个独立插件 0.1.0（IDBOSS ID4 HUD 蓝牙歌词 / IDBOSS ID4 HUD CarLife歌词）
 
 - 按用户要求把原合并版拆成两个互相独立的商店插件，显示名均以 `IDBOSS` 开头，可单独装、也可同时启用：
-  - `hud-bt-lyric` —「IDBOSS HUD 蓝牙歌词」：只管手机蓝牙连接/蓝牙媒体播放，`bt_watcher.sh` 看守；运行 daemon 时 `HUD_DISABLE_PLAYBACK=1` 关闭 CarLife 轮询。
-  - `hud-carlife-lyric` —「IDBOSS HUD CarLife歌词」：只管 CarLife 连接车机播放，`carlife_watcher.sh` 看守；`HUD_DISABLE_PLAYBACK=0` 开启 CarLife 轮询。
+  - `hud-bt-lyric` —「IDBOSS ID4 HUD 蓝牙歌词」：只管手机蓝牙连接/蓝牙媒体播放，`bt_watcher.sh` 看守；运行 daemon 时 `HUD_DISABLE_PLAYBACK=1` 关闭 CarLife 轮询。
+  - `hud-carlife-lyric` —「IDBOSS ID4 HUD CarLife歌词」：只管 CarLife 连接车机播放，`carlife_watcher.sh` 看守；`HUD_DISABLE_PLAYBACK=0` 开启 CarLife 轮询。
 - 两个看守各自独立锁/日志，一边断开时另一边活跃则保留 daemon；两边都空闲才清屏停后台清缓存；`run.sh` 只同步/重启本插件看守，清掉旧合并 `hud_watcher.sh`。
 - 红绿灯倒计时保持移除：`HUD_CAPTURE=0`，不抓屏、不落截图、日志不写歌词正文。
 - 蓝牙逐句同步（v6.2）与 CarLife 直读当前行（0.2.9）已实车验证；拆分包安装/共存/锁车后再上车整链路未单独实车验收。

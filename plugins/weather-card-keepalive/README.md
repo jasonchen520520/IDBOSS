@@ -1,9 +1,9 @@
-# IDBOSS 天气常驻卡片（1.0.0）
+# IDBOSS ID4 天气常驻卡片（1.0.0）
 
 > 状态：✅ ID.4 CROZZ / 固件 3001 / HCN1.1.153 实车验证：冷启动后桌面天气卡自动出温度，不用手点天气。
 > 适用：一汽-大众 ID.4 CROZZ（ICAS3 / HCN1.1.153 / 3001）实车验证；同系统其他 ID 车型理论可用但未实车验证。
 > 作用：纯脚本、不改固件/只读分区、不杀原厂进程。开机自动修网络（补默认路由、修 DNS）+ 自动「拉起天气 App → 等推数 → 回桌面」，解决车机天气卡每次上车显示「天气应用程序不可用」。
-> 中文名「IDBOSS 天气常驻卡片」；插件 ID `weather-card-keepalive`。
+> 中文名「IDBOSS ID4 天气常驻卡片」；插件 ID `weather-card-keepalive`。
 
 ## 1. 现象与根因（一句话版）
 
@@ -19,7 +19,7 @@
 | SSH | **需要**。手动安装/验收/回滚走 root SSH；车机热点网关常见 `10.173.189.1:22`，以实际为准。在线商店安装后也建议 SSH 验状态。 |
 | ADB | **不需要**。本车 3001 没开 5555，本插件不走 ADB。 |
 | USB 有线键盘 | 日常不用；建议留一套救机（`Ctrl+Alt+F1` 进 root 控制台，防止网络脚本把网搞坏时 SSH 进不去）。 |
-| IDBOSS 底座 | **在线安装需要**（`http://<车机IP>:8091` 可打开）；**纯 SSH 手动安装不需要底座**，只要 root+SSH。 |
+| IDBOSS ID4 底座 | **在线安装需要**（`http://<车机IP>:8091` 可打开）；**纯 SSH 手动安装不需要底座**，只要 root+SSH。 |
 | 车机系统 | ID.4 CROZZ / 3001 / HCN1.1.153 已实车验证；manifest 写支持 2961/2978/2995/3001，但只有 3001 实车验证。 |
 | 环境文件 | 必须有 `/lge/app_rw/wlan/boot-root.sh`（可写）；车机带 Androidcontrol/displayintentcenter/天气 App。 |
 | 运行依赖 | 车机 `sh`、`curl`、`flock`、`iw`、`ip`、`nslookup`、`sed`、`awk`、`grep`（均车机自带）。不需要 Java、Python3.11、ADB。 |
@@ -28,7 +28,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| `manifest.json` | 商店登记：ID `weather-card-keepalive`，显示名「IDBOSS 天气常驻卡片」，版本 `1.0.0`，type `script`，入口 `weather_kick.sh`，安装脚本 `install.sh`，清理 `cleanup.sh`，支持系统版本 2961/2978/2995/3001。 |
+| `manifest.json` | 商店登记：ID `weather-card-keepalive`，显示名「IDBOSS ID4 天气常驻卡片」，版本 `1.0.0`，type `script`，入口 `weather_kick.sh`，安装脚本 `install.sh`，清理 `cleanup.sh`，支持系统版本 2961/2978/2995/3001。 |
 | `install.sh` | 部署脚本：把 `weather_kick.sh` 放到 `/data/local/weather/`；备份 `/lge/app_rw/wlan/boot-root.sh` 到 `.bak_before_weather`；在 `exit 0` 前插幂等钩子 `# >>> IDBOSS-WEATHER >>>`；`sh -n` 校验后立即拉起 `boot` 常驻。 |
 | `weather_kick.sh` | 主脚本：`boot`（先修网最多 2 分钟，再拉起 `watch`）、`watch`（常驻守卫，退出 10 秒内重起）、`check`（打印 route/dns/net/tile 四行状态）、`kick`（单次补数）。 |
 | `cleanup.sh` | 停看守 + 摘除 boot-root 钩子 + 还原本插件改过的 `/etc/resolv.conf`（有备份时）。 |
@@ -40,7 +40,7 @@
 ### 方式 A：商店在线安装（推荐）
 
 1. 车机连手机热点/家里 Wi-Fi（能联网）。
-2. 浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「IDBOSS 天气常驻卡片」→「在线安装」。
+2. 浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」→ 找到「IDBOSS ID4 天气常驻卡片」→「在线安装」。
 3. 回「插件」页点「启用」。
 4. SSH 验收（第 5 节）；在线安装若失败，用方式 B 手动装（两者幂等，不要重复插钩子，脚本会识别）。
 

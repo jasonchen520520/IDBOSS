@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "weather-card-keepalive",
-  "name": "IDBOSS 天气常驻卡片",
+  "name": "IDBOSS ID4 天气常驻卡片",
   "version": "1.0.0",
   "supported_system_versions": [
     "2961",
@@ -41,7 +41,7 @@
   "guide": [
     "适用：ID.4 CROZZ / 3001 / HCN1.1.153 实车验证；manifest 写支持 2961/2978/2995/3001，但仅 3001 实车验证。",
     "前置：需要 root 权限 + root SSH；不需要 ADB；需要可写 /lge/app_rw/wlan/boot-root.sh；依赖车机自带 sh/curl/flock/iw/ip/nslookup/sed/awk/grep，不需要 Java/Python3.11。",
-    "安装方式A：http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS 天气常驻卡片」→「在线安装」→「插件」页「启用」。",
+    "安装方式A：http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS ID4 天气常驻卡片」→「在线安装」→「插件」页「启用」。",
     "安装方式B（不走商店）：把插件目录传到车机 /tmp/weather-src，root SSH 执行 sh /tmp/weather-src/install.sh；脚本会部署到 /data/local/weather、备份 boot-root.sh、在 exit 0 前插幂等钩子并启动。",
     "验收：sh /data/local/weather/weather_kick.sh check 输出 route/dns/net/tile 四行；整车下电再上电，不手点天气，30～90 秒桌面天气卡自动出温度；日志 tail -f /data/local/weather/weather_kick.log。",
     "停用/卸载/回滚：sh /data/idboss/plugins/weather-card-keepalive/cleanup.sh（商店安装）或 sh /tmp/weather-src/cleanup.sh（SSH 手动安装）（停看守+摘钩子+还原 resolv.conf）；回滚后恢复原厂需手点天气。",

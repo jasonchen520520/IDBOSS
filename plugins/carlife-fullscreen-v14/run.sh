@@ -1,5 +1,5 @@
 #!/bin/sh
-# IDBOSS CarLife 全屏 V14 (3001 / HCN1.1.153 / 1560x700)
+# IDBOSS ID4 CarLife 全屏 V14 (3001 / HCN1.1.153 / 1560x700)
 # 只做运行时布局：watch.sh 守住 displaymanagement 的 CarLife 画布，
 # 通过 attach loader 把 SnapLayoutAgentV14 挂进 HMI JVM 里改布局，不改原厂 JAR。
 set -u

@@ -1,5 +1,5 @@
 #!/bin/sh
-# IDBOSS HUD CarLife歌词 看守 v1.0
+# IDBOSS ID4 HUD CarLife歌词 看守 v1.0
 # 只管 CarLife 手机投屏会话：连接时拉起/切换 HUD daemon（模式 0：开启 CarLife 播放轮询）、/on、
 # 播放中 AR 自愈；断开后清屏停后台清缓存（若蓝牙歌词插件仍在播放则保留 daemon）。
 # 红线：只启停我方 daemon；仅播放中可受控重启 arcreator.service 单服务；不碰 vw-hmi/整机。
@@ -37,7 +37,7 @@ on_term(){
 }
 trap 'on_term' TERM INT
 
-log "carlife_watcher v1.0 start (IDBOSS HUD CarLife歌词)"
+log "carlife_watcher v1.0 start (IDBOSS ID4 HUD CarLife歌词)"
 sleep "$GRACE"
 
 while true; do

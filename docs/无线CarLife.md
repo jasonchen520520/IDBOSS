@@ -1,7 +1,7 @@
 # 无线 CarLife 连接（原厂功能，零成本，不用盒子）
 
 > 这是车机**原厂自带**的百度 CarLife 无线连接，不需要盒子、不用 root、不用装插件。
-> 全屏铺满仍由 `carlife-fullscreen-v14`（IDBOSS CarLife 全屏 V14）负责，两者配合：无线只负责「怎么连上」，全屏负责「连上后铺满」。
+> 全屏铺满仍由 `carlife-fullscreen-v14`（IDBOSS ID4 CarLife 全屏 V14）负责，两者配合：无线只负责「怎么连上」，全屏负责「连上后铺满」。
 
 ## 先说清楚：哪些能无线、哪些不能
 

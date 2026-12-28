@@ -1,4 +1,4 @@
-# IDBOSS CarLife 全屏 V14
+# IDBOSS ID4 CarLife 全屏 V14
 
 > 状态：✅ ID.4 CROZZ / 3001 / HMI HCN1.1.153 / 1560×700 实车跑过、问题最少的一版（V14 基线）。
 > 作用：CarLife 连接后把画面铺满整屏（1558×696）、盖掉左侧 195px 原厂侧栏，退出后恢复原厂界面。只处理 CarLife，不主动拉宽 CarPlay。
@@ -9,11 +9,11 @@
 
 | 项目 | 要求 |
 |---|---|
-| root | **需要**。挂载 HMI 动态代理、写插件/日志/状态都要 root；先按《车友安装指南》装好 IDBOSS 底座。 |
+| root | **需要**。挂载 HMI 动态代理、写插件/日志/状态都要 root；先按《车友安装指南》装好 IDBOSS ID4 底座。 |
 | SSH | **需要**。安装/启用/查日志/清残留/手动 cleanup 都走 root SSH（车机热点网关常见 `10.173.189.1:22`，以实际为准）。 |
 | ADB | **不需要**。本车 3001 没开 5555，本插件不走 ADB。 |
 | USB 有线键盘 | 日常不用；建议留一套救机（`Ctrl+Alt+F1` 进 root 控制台可停插件）。 |
-| IDBOSS 底座 | **必须先装**，商店 `http://<车机IP>:8091` 可打开。 |
+| IDBOSS ID4 底座 | **必须先装**，商店 `http://<车机IP>:8091` 可打开。 |
 | 车机固件 | 只适用 ID.4 CROZZ / 软件 `3001` / HMI `HCN1.1.153` / 屏幕 `1560×700`；其他固件不要装。 |
 | 手机/线 | 安卓手机装百度 CarLife（或手机自带 CarLife），USB 线要能传数据；无线按原车方式。 |
 | 车机 Java/HMI | 运行时用原车 `/lge/hmi/jvm/bin/java` 和 `tools.jar` 动态挂载，不改原厂 JAR、不改原厂文件。 |
@@ -23,7 +23,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| `manifest.json` | 商店登记：ID `carlife-fullscreen-v14`，显示名「IDBOSS CarLife 全屏 V14」，版本 `14.0`，type `agent`，入口 `run.sh`，清理 `cleanup.sh`，匹配进程 `watch.sh`，`enabled:false`/`autostart:false`（装完手动启用）。 |
+| `manifest.json` | 商店登记：ID `carlife-fullscreen-v14`，显示名「IDBOSS ID4 CarLife 全屏 V14」，版本 `14.0`，type `agent`，入口 `run.sh`，清理 `cleanup.sh`，匹配进程 `watch.sh`，`enabled:false`/`autostart:false`（装完手动启用）。 |
 | `run.sh` | 插件入口：设置 `snap-layout-v3.5.jar`、`PORT=47671`、`POLL=0.10`、`layout14.cmd/status/lock`、`factory.state`，写 `ready`，拉起 `watch.sh`。 |
 | `watch.sh` | v3.5 主看守（带 `early_enter`）：每 0.10 秒轮询 displaymanagement 的 CarLife 画布，通过 attach loader / 常驻 daemon 下发全屏或原厂布局；处理空调/菜单浮层与 HMI 重启自愈。 |
 | `snap-layout-v3.5.jar` | V14 布局代理（38,853 B，md5 `92ce985a4e99604202a86dc5d589f1d5`），attach 进 HMI JVM 改运行时布局。 |
@@ -44,7 +44,7 @@
 
 1. 车机连手机热点/家里 Wi-Fi。
 2. 浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」。
-3. 同步后应只看到 4 个插件；找到「IDBOSS CarLife 全屏 V14」→「在线安装」。
+3. 同步后应只看到 4 个插件；找到「IDBOSS ID4 CarLife 全屏 V14」→「在线安装」。
 4. 回「插件」页点「启用」。等 30～60 秒让它 attach 进 HMI。
 5. SSH 核对：
 
@@ -55,10 +55,10 @@ ssh root@10.173.189.1 'idboss list; ls -l /data/idboss/tmp/carlife-fullscreen-v1
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/carlife-fullscreen-v14-14.0.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-CarLife-Fullscreen-V14-14.0.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/carlife-fullscreen-v14
-tar -xzf /tmp/carlife-fullscreen-v14-14.0.tar.gz -C /data/idboss/plugins/carlife-fullscreen-v14
+tar -xzf /tmp/IDBOSS-ID4-CarLife-Fullscreen-V14-14.0.tar.gz -C /data/idboss/plugins/carlife-fullscreen-v14
 chmod +x /data/idboss/plugins/carlife-fullscreen-v14/*.sh
 idboss list   # 商店同步/登记后启用，或按底座方式登记
 ```
