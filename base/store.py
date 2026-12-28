@@ -475,6 +475,36 @@ def set_enabled(dirname, on):
     return "%s 已停用" % pid
 
 
+def restart_if_running(dirname):
+    """更新/覆盖后：在跑的插件立刻换新代码，不用让人再去点重启。"""
+    d = os.path.join(P, dirname)
+    m = read_manifest(d) or {}
+    if not m or not m.get("enabled"):
+        return ""
+    pid = m.get("id", dirname)
+    pat = m.get("match") or ""
+    pf = os.path.join(S, "%s.pid" % pid)
+    running = bool(pat and alive(pat)) or os.path.exists(pf)
+    if not running:
+        return ""
+    kill_plugin(pid, d)
+    time.sleep(0.6)
+    # 清掉 120 秒启动冷却，否则刚更新完的插件会被框架压着不起
+    for sfx in (".try", ".failed"):
+        try:
+            os.remove(os.path.join(S, pid + sfx))
+        except Exception:
+            pass
+    for cmd in ("idboss start %s", "/data/idboss/idboss.sh start %s"):
+        try:
+            if os.system(cmd % pid) == 0:
+                break
+        except Exception:
+            pass
+    log("更新后重启 %s" % pid)
+    return "，已重启"
+
+
 def uninstall(dirname):
     d = os.path.join(P, dirname)
     if not os.path.isdir(d):
@@ -804,6 +834,8 @@ class H(BaseHTTPRequestHandler):
                 m = read_manifest(os.path.join(P, target["id"])) or {}
                 if not m.get("enabled"):
                     msg += "（点「启用」开机自动拉起）"
+                else:
+                    msg += restart_if_running(target["id"])
             return self._json({"ok": ok, "msg": msg})
         if path == "/api/install":
             ct = self.headers.get("Content-Type", "")
