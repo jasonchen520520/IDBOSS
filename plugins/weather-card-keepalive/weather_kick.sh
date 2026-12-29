@@ -21,6 +21,7 @@ LOG=$DIR/weather_kick.log
 LOCK=$DIR/weather_kick.lock
 STATE=$DIR/last_ok
 WAIT_OPEN=${WAIT_OPEN:-5}
+WAIT_MAX=${WAIT_MAX:-6}
 REFRESH=${REFRESH:-1800}
 PROBE=https://hu-mod4.mosc.faw-vw.com
 
@@ -87,19 +88,38 @@ running_app() { json "$AC/androidcontrol/informations/" | sed -n 's/.*"androidRu
 
 kick() {
   t0=$(date +%s)
+  st0=$(tile_status)
   w=$(weather_entry); h=$(home_entry)
   if [ -z "$w" ] || [ -z "$h" ]; then log "kick: entry not found (w=$w h=$h)"; return 1; fi
   r=$(curl -s --max-time 6 -X POST -H 'Content-Type: application/json' \
       -d "{\"entryPoint\":\"$w\",\"status\":\"pending\",\"type\":\"showEntryPoint\"}" \
       "$AC/androidcontrol/appEntryTransactions/" 2>/dev/null)
   case "$r" in *ok*) : ;; *) log "kick: open failed $r"; return 1 ;; esac
-  sleep "$WAIT_OPEN"
+  # v6：不再固定等 5 秒。
+  # 卡片本来没数据（补数）：每 1 秒查一次，一出数立刻回桌面，最短 1~2 秒。
+  # 卡片本来有数据（30 分钟保鲜）：数据一直在，只能固定等 App 取回新值。
+  wt=0
+  if [ "$st0" = "available" ]; then
+    sleep "${WAIT_OPEN:-5}"; wt="${WAIT_OPEN:-5}"
+  else
+    i=0
+    while [ "$i" -lt "${WAIT_MAX:-6}" ]; do
+      sleep 1; i=$((i+1))
+      if [ "$(tile_status)" = "available" ]; then wt="$i"; break; fi
+    done
+    [ "$wt" = "0" ] && wt="max"
+  fi
   curl -s --max-time 6 -X POST -H 'Content-Type: application/json' \
     -d "{\"parameter\":\"\",\"showIntent\":\"$h\",\"status\":\"pending\"}" \
     "$DIC/displayintentcenter/displayIntents/" >/dev/null 2>&1
-  sleep 2
+  # v6：回桌面后最多等 3 秒，看到前台已不是天气就走（原来固定 2 秒）
+  i=0
+  while [ "$i" -lt 3 ]; do
+    sleep 1; i=$((i+1))
+    case "$(running_app)" in *weatheronline*) : ;; *) break ;; esac
+  done
   st=$(tile_status)
-  log "kick: done status=$st cost=$(( $(date +%s) - t0 ))s"
+  log "kick: done status=$st cost=$(( $(date +%s) - t0 ))s wait=${wt}s st0=${st0:-?}"
   [ "$st" = "available" ]
 }
 
@@ -113,9 +133,10 @@ check() {
 watch() {
   exec 9>"$LOCK"
   flock -n 9 || { log "watch: already running"; exit 0; }
-  log "watch: start v5 pid=$$"
+  log "watch: start v6 pid=$$"
   backoff=15
-  last_nf=0
+  # v6：首轮不体检网络，先把卡补出来；之后每 60 秒体检一次（v5 首轮先跑 nslookup/curl 会白拖几秒）
+  last_nf=$(date +%s)
   while :; do
     # 网络体检：最多 60 秒一次；v4 每轮都跑 nslookup/curl（各带超时），是出卡慢的主因之一
     if [ "$(( $(date +%s) - last_nf ))" -ge 60 ]; then
@@ -145,13 +166,10 @@ watch() {
 }
 
 boot() {
-  # v5：不再死等 Linux 侧网络（媒体流量场景 Linux 永远没网），最多 3 轮就去补数
-  i=0
-  while [ $i -lt 3 ]; do
-    net_fix >/dev/null 2>&1 && break
-    i=$((i+1)); [ $i -lt 3 ] && sleep 3
-  done
-  log "boot: net i=$i $(net_ok && echo ok || echo fail) — 进入补数"
+  # v6：开机不再先修网。天气 App 在安卓侧取数，Linux 侧修网帮不上它；
+  # v5 那最多 3 轮 net_fix（每轮 nslookup/curl 各带超时）会白等十几秒，是「开机慢一丢丢」的主因。
+  # 现在直接进 watch：首轮立即补数，网络体检交给 watch 每 60 秒做一次。
+  log "boot: 直接补数（网络体检交给 watch）"
   while :; do
     /bin/sh "$0" watch
     sleep 10
