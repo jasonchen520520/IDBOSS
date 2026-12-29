@@ -11,6 +11,7 @@
 - `index.json` 每个插件新增 `whats_new`（一句人话的「本次更新了什么」）；`market.py` 合并远端时把它挂到已装插件上；界面插件行直接显示「本次更新 …」标签行，详情面板新增「本次更新了什么」章节。
 - `store.py` 新增 `ui_check()`（只比版本、不下载不写盘）；`/api/uiinfo` 返回 `check.local / check.remote / check.updatable`；更新中心写清「当前界面 / 最新」并显示「有新版可更新 / 已是最新」，有新版的按钮改成「更新到 <版本>」并高亮。
 - 商店 `VERSION` 2.1.0 → 2.2.0；界面版本标记 `2026-12-29.2` → `2026-12-29.3`。
+- `market.py` 拉清单改「多线比对取最新」：gh-proxy / GitHub / jsDelivr 三条线都拉一遍，取 `meta.updated` 最新的那份——代理缓存旧清单时车友照样能看到新版（实测 raw 还是旧缓存、镜像已是新版，商店取到了新版）。
 - 底座更新包加 `run_once`：车机上点「更新」装完 3 秒后自动跑一次新版（以前一次性脚本装完不跑，界面不会变），跑完自动重启商店；版本守卫仍是本机不旧就跳过。
 
 **本次更新了什么（车友在车机上看得到）**
@@ -19,7 +20,7 @@
 - 依旧不用 SSH / U 盘 / 文件管理，8091 页面上点按钮就能更新界面和插件。
 
 **同步**
-- `IDBOSS-ID4-底座更新-1.0.1.tar.gz`（34,010 B，sha256 `81c7da86e1e3c7a4fbbb9894355305735be8b167465cce49b26d8c28efa679d4`），内含新 `base/` 三件套（index.html / store.py / market.py），装完自动重启商店。
+- `IDBOSS-ID4-底座更新-1.0.1.tar.gz`（34,244 B，sha256 `fd3dede21a29db0daeb2e41a19bb5c29ac7357b091caafdaa6d2cd3a80907521`），内含新 `base/` 三件套（index.html / store.py / market.py），装完自动重启商店。
 - `index.json`：selfupdate 升 1.0.1 并带 `whats_new`；6 个插件条目全部补 `whats_new`；`packages/CHECKSUMS.txt` 追加新包。
 
 ## 2026-12-29 — 天气常驻卡片升 1.0.1（v5）：修「出卡慢、数据越用越旧」

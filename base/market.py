@@ -106,13 +106,15 @@ def listed_only(plugins):
 
 
 def fetch_index(store):
-    """拉取远程清单，返回 (plugins列表, 错误信息)。WiFi优先，失败按策略回落。"""
+    """拉取远程清单，返回 (plugins列表, 错误信息)。WiFi优先，失败按策略回落。
+    多线（gh-proxy / GitHub / jsDelivr）都拉到就取 meta.updated 最新那份——代理缓存旧清单时车友仍能看到新版。"""
     base = market_url(store)
     if not base:
         return [], "未配置 MARKET_URL"
     url = base + "/index.json"
     last = ""
     bust = ("&" if "?" in url else "?") + "t=%d" % int(time.time())
+    got = []
     for cand in url_candidates(url):
         for attempt in (1, 2):
             try:
@@ -120,9 +122,9 @@ def fetch_index(store):
                 data = json.loads(blob.decode("utf-8", "ignore"))
                 pl = listed_only(data.get("plugins", []))
                 if pl:
-                    if cand != url:
-                        store.log("清单改走镜像：%s" % cand.split("/")[2])
-                    return pl, ""
+                    upd = str((data.get("meta") or {}).get("updated", ""))
+                    got.append((upd, pl, cand))
+                    break
                 last = "清单是空的"
                 break
             except URLError as e:
@@ -134,6 +136,14 @@ def fetch_index(store):
             except Exception as e:
                 last = "解析清单失败：%s" % e
                 break
+    if got:
+        if len(got) > 1:
+            got.sort(key=lambda x: x[0])
+            store.log("清单多线比对：%d 条线，取 updated=%s" % (len(got), got[-1][0] or "无"))
+        upd, pl, cand = got[-1]
+        if cand != url:
+            store.log("清单改走镜像：%s" % cand.split("/")[2])
+        return pl, ""
     return [], last or "联网失败（检查热点/MARKET_URL/token）"
 
 
