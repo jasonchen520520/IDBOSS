@@ -1,9 +1,11 @@
-# 插件总览（只保留 4 个插件）
+# 插件总览（6 个插件）
 
-2026-12-28 清理后，`plugins/` 下只剩 4 个插件目录；旧版、有 bug 的 CarLife 全屏目录全部删除。IDBOSS ID4 商店 `index.json`、底座 `catalog/plugins.tsv` 与下面一致，均只有 4 个。
+2026-12-29 起 `plugins/` 下保留 6 个插件目录：5 个可装插件 + 1 个底座更新；旧版、有 bug 的 CarLife 全屏目录全部删除。IDBOSS ID4 商店 `index.json` 与下面一致。
 
 | 插件 | 版本 | 分类 | 状态 | 适用 | root/SSH/ADB | 详细说明 |
 |---|---|---|---|---|---|---|
+| [IDBOSS ID4 底座更新](selfupdate/README.md) | 1.0.1 | 系统 | 底座工具，装一次；1.0.1 起商店显示「本次更新了什么」与界面版本对比 | ID.4 CROZZ 3001 | root 需要 / SSH 需要（或旧商店直接在线装）/ ADB 不需要 | [README](selfupdate/README.md) |
+| [IDBOSS ID4 联网体检](net-doctor/README.md) | 1.0.0 | 诊断 | 纯只读，未实车跑过 | ID.4 CROZZ 3001 | root 需要 / SSH 需要 / ADB 不需要 | [README](net-doctor/README.md) |
 | [IDBOSS ID4 CarLife 全屏 V14](carlife-fullscreen-v14/README.md) | 14.1 | 投屏 | ✅ 实车跑过；14.1 修复左上角时间/温度字印（待复验）；仍有图标偏小、点进约 0.5 秒拉扯 | ID.4 CROZZ 3001/HCN1.1.153/1560×700 | root 需要 / SSH 需要 / ADB 不需要 | [README](carlife-fullscreen-v14/README.md) |
 | [IDBOSS ID4 天气常驻卡片](weather-card-keepalive/README.md) | 1.0.1 | 系统 | 1.0.0 已实车验证；1.0.1（v5 提速+保鲜）待实车复验 | ID.4 CROZZ 3001/HCN1.1.153 | root 需要 / SSH 需要 / ADB 不需要 | [README](weather-card-keepalive/README.md) |
 | [IDBOSS ID4 HUD 蓝牙歌词](hud-bt-lyric/README.md) | 0.1.1 | 显示 | 底层 v6.2 实车验证；0.1.1 修复旧歌词残留，待实车复验 | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需 Python3.11 | root 需要 / SSH 需要 / ADB 不需要 | [README](hud-bt-lyric/README.md) |

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1a29">
-<meta name="idboss-ui" content="2026-12-29.2">
+<meta name="idboss-ui" content="2026-12-29.3">
 <title>IDBOSS · 车机插件中心</title>
 <style>
 :root{
@@ -182,6 +182,8 @@ body:after{
 .tag{font-size:10px;letter-spacing:.08em;color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:1px 6px;white-space:nowrap}
 .tag.ver{color:#9aa6b4}
 .row .desc{margin-top:4px;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .wn{margin-top:3px;font-size:12px;color:var(--ivory2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.wntag{display:inline-block;margin-right:5px;padding:0 5px;border-radius:4px;font-size:11px;color:var(--ivory);border:1px solid rgba(95,227,194,.35)}
 .row .meta{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 .row .meta b{color:var(--txt2);font-weight:500;font-size:11.5px}
 .st{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;white-space:nowrap}
@@ -557,7 +559,7 @@ body:after{opacity:.13;background-image:linear-gradient(90deg,rgba(150,220,255,.
     </div>
     <div class="urow">
       <div class="uk"><b>商店界面</b><span id="uUi">当前版本 —</span></div>
-      <div class="ubtns"><div class="btn pri" onclick="doUiUpdate()">更新界面</div><div class="btn" onclick="doUiRestore()">恢复上一版</div></div>
+      <div class="ubtns"><div class="btn pri" id="uBtnUi" onclick="doUiUpdate()">更新界面</div><div class="btn" onclick="doUiRestore()">恢复上一版</div></div>
     </div>
     <div class="urow">
       <div class="uk"><b>插件</b><span id="uPl">检查中…</span></div>
@@ -760,7 +762,8 @@ function row(p,opts){
     '<div style="min-width:0"><div class="name"><h4>'+name+'</h4>'+(ver?'<span class="tag ver">v'+ver+'</span>':'')+(p.cat?'<span class="tag">'+esc(p.cat)+'</span>':'')+
     (opts.market&&(p.verify==="unverified"||p.status==="unverified")?'<span class="tag">未实车验证</span>':'')+
     (p.updatable?'<span class="tag" style="color:#e8e0cd;border-color:rgba(95,227,194,.3)">可更新</span>':'')+
-    '</div><div class="desc">'+esc(p.desc||"")+'</div></div>'+
+    '</div><div class="desc">'+esc(p.desc||"")+'</div>'+
+    (p.whats_new?'<div class="wn"><span class="wntag">本次更新</span>'+esc(p.whats_new)+'</div>':'')+'</div>'+
     '<div>'+(opts.market?('<span class="st '+(inst?"idle":"off")+'"><span class="d"></span>'+(inst?"已安装":"未安装")+'</span>'):statusHtml(p))+'</div>'+meta+'<div class="acts">'+acts+'</div></div>';
 }
 function match(p){
@@ -839,6 +842,7 @@ function openInsp(id,market){
        '<div><div class="k">安装</div><div class="v">'+(p.install_count||0)+'</div></div></div>';
   }
   h+='<div class="sec"><h5>功能</h5><div class="fn">'+esc(p.function||p.desc||"（暂无功能说明）")+'</div></div>';
+  if(p.whats_new)h+='<div class="sec"><h5>本次更新了什么</h5><div class="fn">'+esc(p.whats_new)+'</div></div>';
   var g=p.guide||[];if(typeof g==="string")g=[g];
   h+='<div class="sec"><h5>使用方法</h5><ol>'+(g.length?g.map(function(x){return '<li>'+esc(x)+'</li>'}).join(""):'<li>暂无步骤</li>')+'</ol></div>';
   h+='<div class="sec"><h5>风险与边界</h5><div class="riskbox">'+esc(p.risk||"刷机有风险，保留 SSH / 键盘退路。")+'</div></div>';
@@ -880,12 +884,21 @@ function closeUpd(){$("upd").classList.remove("on")}
 function updList(){return (ST.available||[]).filter(function(p){return p.updatable})}
 function refreshUpd(){
   var v=uiVerDoc(),ups=updList();
-  $("uUi").textContent="当前界面 "+(v||"未知")+" · 右边从 GitHub 拉新版";
+  $("uUi").textContent="当前界面 "+(v||"未知")+" · 正在检查新版…";
   $("uPl").textContent=ups.length?("可更新 "+ups.length+" 个："+ups.map(function(p){return p.name+" → v"+(p.remote_ver||p.version)}).join("、")):"插件都是最新";
   var b=$("uBtnAll");b.style.opacity=ups.length?"1":".45";
   $("updBtn").classList.toggle("has",!!ups.length);
   api("/api/uiinfo").then(function(d){
-    if(d&&d.local&&d.local.ver&&d.local.ver!==v)$("uUi").textContent="服务端界面 "+d.local.ver;
+    var c=(d&&d.check)||{};
+    var loc=(c.local||(d&&d.local&&d.local.ver)||v||"未知");
+    var ub=$("uBtnUi");
+    if(c.remote){
+      $("uUi").textContent="当前界面 "+loc+" / 最新 "+c.remote+(c.updatable?" · 有新版可更新":" · 已是最新");
+      if(ub)ub.textContent=c.updatable?("更新到 "+c.remote):"已是最新，可重拉";
+      if(ub)ub.style.opacity=c.updatable?"1":".7";
+    }else{
+      $("uUi").textContent="当前界面 "+loc+" · 拿不到远端版本（车机没网时点更新会提示失败）";
+    }
   }).catch(function(){});
 }
 function doUiUpdate(){

@@ -46,7 +46,7 @@ CONF = os.path.join(D, "store.conf")
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 PORT = int(os.environ.get("IDBOSS_PORT", "8091"))
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 UI_URL = os.environ.get(
     "IDBOSS_UI_URL",
     "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/base/index.html")
@@ -128,6 +128,26 @@ def _ui_get(url, timeout=25):
         from urllib2 import urlopen, Request
     req = Request(url, headers={"User-Agent": "IDBOSS/" + VERSION})
     return urlopen(req, timeout=timeout).read()
+
+
+def ui_check(timeout=8):
+    """只比对版本，不下载不写盘：告诉界面「本机多少、远端多少、要不要更新」。"""
+    loc = ui_local()
+    out = {"local": loc.get("ver", ""), "remote": "", "updatable": False, "err": ""}
+    cands = MKT.url_candidates(UI_URL) if (MKT and hasattr(MKT, "url_candidates")) else [UI_URL]
+    for u in cands:
+        try:
+            data = _ui_get(u, timeout=timeout)
+        except Exception as e:
+            out["err"] = "%s" % e
+            continue
+        r = _ui_ver(data)
+        if r:
+            out["remote"] = r
+            out["updatable"] = bool(not out["local"] or r > out["local"])
+            out["err"] = ""
+            break
+    return out
 
 
 def ui_update(force=False):
@@ -732,7 +752,12 @@ class H(BaseHTTPRequestHandler):
         if path == "/api/uiinfo":
             if not self._auth():
                 return self._json({"ok": False, "need_pin": True}, 401)
-            return self._json({"ok": True, "local": ui_local(), "url": UI_URL})
+            chk = {}
+            try:
+                chk = ui_check()
+            except Exception as e:
+                chk = {"err": "%s" % e}
+            return self._json({"ok": True, "local": ui_local(), "check": chk, "url": UI_URL})
         if path in ("/", "/index.html"):
             idx = os.path.join(WEB, "index.html")
             if os.path.exists(idx):
@@ -842,6 +867,9 @@ class H(BaseHTTPRequestHandler):
                 m = read_manifest(os.path.join(P, target["id"])) or {}
                 if not m.get("enabled"):
                     msg += "（点「启用」开机自动拉起）"
+                elif m.get("run_once"):
+                    _ = os.system("( sleep 3; idboss start %s >/dev/null 2>&1 ) &" % target["id"])
+                    msg += "（3 秒后自动跑一次新版，约 30 秒后刷新页面）"
                 else:
                     msg += restart_if_running(target["id"])
             return self._json({"ok": ok, "msg": msg})

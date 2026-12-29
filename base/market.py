@@ -218,6 +218,7 @@ def merge_remote(local_plugins, remote_plugins):
             lp["guide"] = rp.get("guide", [])
             lp["risk"] = rp.get("risk", "")
             lp["remote_ver"] = rp.get("version", "")
+            lp["whats_new"] = rp.get("whats_new", "")
             lp["updatable"] = bool(rp.get("version") and str(lp.get("ver", "")) != str(rp.get("version")))
         else:
             available.append(rp)
