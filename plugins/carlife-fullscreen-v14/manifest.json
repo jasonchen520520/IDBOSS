@@ -1,6 +1,6 @@
 {
   "name": "IDBOSS ID4 CarLife 全屏 V14",
-  "version": "14.0",
+  "version": "14.1",
   "type": "agent",
   "cat": "投屏",
   "enabled": false,
@@ -17,7 +17,7 @@
   "start_timeout_sec": 30,
   "stop_timeout_sec": 10,
   "desc": "ID.4 CROZZ 3001 上把 CarLife 画面铺满整屏（1558×696），盖掉左侧 195px 原厂侧栏，退出后恢复原厂界面；本版只认 CarLife 画布，CarPlay 不主动拉宽。",
-  "risk": "仅 ID.4 CROZZ / 3001 / HCN1.1.153 / 1560×700 实车跑过；两个已知小瑕疵：进 CarLife 时左上角会留原厂半透明时间/温度字印、CarLife 图标偏小；点进到铺满约 0.5 秒并有一次拉扯。其他固件勿装；禁止 systemctl stop/restart vw-hmi（会触发整车重启）；保留 SSH 退路。",
+  "risk": "仅 ID.4 CROZZ / 3001 / HCN1.1.153 / 1560×700 实车跑过；14.1 修复左上角原厂左侧竖栏时钟/温度字印残留（进入后每 120ms 重藏、每秒整树复查并重绘，不再被 ovbar-v14.off 开关挡住）；仍保留：CarLife 图标偏小、点进到铺满约 0.5 秒并有一次拉扯（需静态改 viewhandler.jar，后续处理）。其他固件勿装；禁止 systemctl stop/restart vw-hmi（会触发整车重启）；保留 SSH 退路。",
   "schema_version": 2,
   "id": "carlife-fullscreen-v14",
   "guide": [

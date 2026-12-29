@@ -91,7 +91,7 @@ import java.util.concurrent.locks.ReentrantLock;
  *   port=N                      diagnostic socket port (default 47654)
  *   log=/path/daemon.log        daemon log
  */
-public final class SnapLayoutAgentV14 {
+public final class SnapLayoutAgentV14f {
     private static ClassLoader cl;
     private static Object ed;
     private static volatile Object DM;
@@ -100,7 +100,7 @@ public final class SnapLayoutAgentV14 {
     private static final ReentrantLock APPLY_LOCK = new ReentrantLock();
 
     /** Bumped with every agent change: the JVM keeps the first class of a name. */
-    private static final String MYVER = "v14";
+    private static final String MYVER = "v14f";
 
     /**
      * Method cache. getClass().getMethods() copies the whole array on every
@@ -132,7 +132,7 @@ public final class SnapLayoutAgentV14 {
         "CanvasMask"
     };
 
-    private SnapLayoutAgentV14() {}
+    private SnapLayoutAgentV14f() {}
 
     public static void agentmain(String args, Instrumentation inst) {
         INST = inst;
@@ -478,26 +478,35 @@ public final class SnapLayoutAgentV14 {
     }
 
     private static void ovTick(Config cfg) {
-        if (new File(OV_OFF).exists()) { ovTicks = 0; return; }
         if (!projFull) { ovTicks = 0; return; }
-        // Shallow lookups, not indexAll(): this runs 8x per second and a full
-        // tree walk with reflection measured ~3 % of one core on the car. Both
-        // names are children of the desktop root, so the BFS finds them within
-        // a handful of nodes.
         Object st = findUnder(ovRoot(), "ScreenAreaStage");
         Object sb = ovBar();
         if (st == null || sb == null) return;
         boolean stageVis = Boolean.TRUE.equals(call(st, "is_visible"));
         boolean barVis = Boolean.TRUE.equals(call(sb, "is_visible"));
-        // v13: the VW clock ticks / rebuilds and re-shows its text layers.
-        // Re-hide anything the statusline subtree re-showed every ~0.4 s.
+        // v14f: the ghost clock/temperature in the CarLife top-left comes from
+        // the OEM left MainBar subtree; HMI does not cascade visibility to its
+        // children and its clock timer re-shows those text layers. Re-hide the
+        // recorded nodes every 120 ms on the HMI thread (+ repaint), and do a
+        // full statusline/MainBar rescan once a second. This block used to sit
+        // after the ovbar-v14.off early-return, so with that file present the
+        // ghost was never re-hidden after the first frame.
         if (stageVis) {
             long now = System.currentTimeMillis();
-            if (now - lastGhostAt >= 400) {
-                lastGhostAt = now;
-                ghost(false, null);
-            }
+            boolean needFull = now - lastGhostAt >= 1000;
+            if (needFull) lastGhostAt = now;
+            final boolean doFull = needFull;
+            final StringBuilder l = new StringBuilder();
+            onHmi(new Runnable() {
+                public void run() {
+                    boolean hid = rehideGhostsLight();
+                    if (doFull) hid |= ghost(false, l);
+                    if (hid) refresh(l);
+                }
+            });
+            if (l.length() > 0) appendFile(cfg.logPath, stamp() + " " + oneLine(l) + "\n");
         }
+        if (new File(OV_OFF).exists()) { ovTicks = 0; return; }
 
         if (!stageVis) {
             if (!barVis) {
@@ -913,7 +922,21 @@ public final class SnapLayoutAgentV14 {
             }
         }
         if (log != null && n > 0) log.append("ghost=hidden ").append(n).append('\n');
-        return false;
+        return n > 0;
+    }
+
+    /** v14f: cheap re-hide of clock/temp nodes we already hid once. */
+    private static synchronized boolean rehideGhostsLight() {
+        int n = 0;
+        for (Object o : GHOSTS) {
+            try {
+                if (o != null && Boolean.TRUE.equals(call(o, "is_visible"))) {
+                    call(o, "set_visible", Boolean.FALSE);
+                    n++;
+                }
+            } catch (Throwable t) { }
+        }
+        return n > 0;
     }
 
     private static String lastTrace;
@@ -1576,7 +1599,7 @@ public final class SnapLayoutAgentV14 {
                 if (c.getName().startsWith("de.vw.mib.")) { cl = c.getClassLoader(); return; }
             }
         } catch (Throwable t) {}
-        cl = SnapLayoutAgentV14.class.getClassLoader();
+        cl = SnapLayoutAgentV14f.class.getClassLoader();
     }
 
     private static synchronized void resolveEd() throws Exception {

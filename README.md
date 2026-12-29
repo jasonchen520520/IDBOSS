@@ -10,7 +10,7 @@
 
 | 插件 | 版本 | 作用 | 适用 / 验证状态 | 完整说明（前置/脚本/安装/验收/回滚/避坑） |
 |---|---|---|---|---|
-| IDBOSS ID4 CarLife 全屏 V14 | 14.0 | CarLife 投屏铺满 1558×696、盖掉左侧 195px 侧栏，退出恢复原厂 | ID.4 CROZZ 3001/HCN1.1.153/1560×700；实车跑过、问题最少的一版；两个小瑕疵：左上角时间字印、图标偏小 | [plugins/carlife-fullscreen-v14/README.md](plugins/carlife-fullscreen-v14/README.md) |
+| IDBOSS ID4 CarLife 全屏 V14 | 14.1 | CarLife 投屏铺满 1558×696、盖掉左侧 195px 侧栏，退出恢复原厂；14.1 修字印 | ID.4 CROZZ 3001/HCN1.1.153/1560×700；实车跑过+14.1字印修复待复验；仍有图标偏小、点进约 0.5 秒拉扯 | [plugins/carlife-fullscreen-v14/README.md](plugins/carlife-fullscreen-v14/README.md) |
 | IDBOSS ID4 天气常驻卡片 | 1.0.0 | 开机自动修网络并拉起天气 App 补数，上车不用手点天气卡 | ID.4 CROZZ 3001/HCN1.1.153；已实车验证 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
 | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.1 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 v6.2 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
 | IDBOSS ID4 HUD CarLife歌词 | 0.1.1 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 0.2.9 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |

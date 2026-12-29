@@ -2,7 +2,8 @@
 
 > 状态：✅ ID.4 CROZZ / 3001 / HMI HCN1.1.153 / 1560×700 实车跑过、问题最少的一版（V14 基线）。
 > 作用：CarLife 连接后把画面铺满整屏（1558×696）、盖掉左侧 195px 原厂侧栏，退出后恢复原厂界面。只处理 CarLife，不主动拉宽 CarPlay。
-> 已知两个小瑕疵（可接受、未修）：① 进 CarLife 时左上角留一块原厂半透明「时间/温度」字印（`ovTick()` 因 `/vw/carplay-fs/ovbar-v14.off` 存在提前返回）；② CarLife 图标偏小，点进去到真正铺满约 0.5 秒并有一次画面拉扯。
+> 14.1 修复：① 进 CarLife 后左上角残留的原厂左侧竖栏「时间/温度」字印——原 V14 的周期重藏写在 `ovTick()` 里，且被 `/vw/carplay-fs/ovbar-v14.off` 提前返回挡住；HMI 不会把隐藏级联到左栏子节点，时钟一刷新文字层又显示出来。14.1 在 HMI 线程每 120ms 重藏已记录的字层、每秒整树复查并重绘，早退开关只影响浮层逻辑，不再影响字印。
+> 仍保留：CarLife 图标偏小、点进去约 0.5 秒铺满并有一次拉扯（根因是没改原厂 viewhandler.jar 分辨率，纯运行时拉大；根治要静态补丁 jar，待做）。
 > 仓库只保留这一版 CarLife 全屏；旧 V2.2 / V2.8 / 上游 0.1.2 已全部删除，不要和任何旧全屏插件同时启用。
 
 ## 1. 需要什么（缺一样先别装）
@@ -23,12 +24,12 @@
 
 | 文件 | 用途 |
 |---|---|
-| `manifest.json` | 商店登记：ID `carlife-fullscreen-v14`，显示名「IDBOSS ID4 CarLife 全屏 V14」，版本 `14.0`，type `agent`，入口 `run.sh`，清理 `cleanup.sh`，匹配进程 `watch.sh`，`enabled:false`/`autostart:false`（装完手动启用）。 |
-| `run.sh` | 插件入口：设置 `snap-layout-v3.5.jar`、`PORT=47671`、`POLL=0.10`、`layout14.cmd/status/lock`、`factory.state`，写 `ready`，拉起 `watch.sh`。 |
+| `manifest.json` | 商店登记：ID `carlife-fullscreen-v14`，显示名「IDBOSS ID4 CarLife 全屏 V14」，版本 `14.1`，type `agent`，入口 `run.sh`，清理 `cleanup.sh`，匹配进程 `watch.sh`，`enabled:false`/`autostart:false`（装完手动启用）。 |
+| `run.sh` | 插件入口：设置 `snap-layout-v3.5f.jar`、`PORT=47671`、`POLL=0.10`、`layout14.cmd/status/lock`、`factory.state`，写 `ready`，拉起 `watch.sh`。 |
 | `watch.sh` | v3.5 主看守（带 `early_enter`）：每 0.10 秒轮询 displaymanagement 的 CarLife 画布，通过 attach loader / 常驻 daemon 下发全屏或原厂布局；处理空调/菜单浮层与 HMI 重启自愈。 |
-| `snap-layout-v3.5.jar` | V14 布局代理（38,853 B，md5 `92ce985a4e99604202a86dc5d589f1d5`），attach 进 HMI JVM 改运行时布局。 |
+| `snap-layout-v3.5f.jar` | V14f 布局代理（39,871 B，md5 `26d82df3815154b439f4c0c10d023904`，类名 `SnapLayoutAgentV14f`），在 V14 基础上修复字印重藏；attach 进 HMI JVM 改运行时布局。 |
 | `attach-loader.jar` | 与 V14 配套的挂载器（`carplay.loader.AttachLoader`，1,640 B）。 |
-| `SnapLayoutAgentV14.java` | V14 源码留档（在仓库插件目录里，商店包不含源码），便于以后改。 |
+| `SnapLayoutAgentV14f.java` | V14f 源码（含字印重藏修复；旧 V14 源码已被替换）。 |
 | `cleanup.sh` | 停用/清理：先杀本插件 `watch.sh`、删 `watch.pid`/`ready`，再尽力 attach `action=factory` 拉回原厂布局，写 `cleanup.status` 为 `CLEAN`。 |
 | `README.md` | 本说明。 |
 
@@ -55,10 +56,10 @@ ssh root@10.173.189.1 'idboss list; ls -l /data/idboss/tmp/carlife-fullscreen-v1
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-CarLife全屏V14-14.0.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-CarLife全屏V14-14.1.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/carlife-fullscreen-v14
-tar -xzf /tmp/IDBOSS-ID4-CarLife全屏V14-14.0.tar.gz -C /data/idboss/plugins/carlife-fullscreen-v14
+tar -xzf /tmp/IDBOSS-ID4-CarLife全屏V14-14.1.tar.gz -C /data/idboss/plugins/carlife-fullscreen-v14
 chmod +x /data/idboss/plugins/carlife-fullscreen-v14/*.sh
 idboss list   # 商店同步/登记后启用，或按底座方式登记
 ```
@@ -93,5 +94,5 @@ cat /data/idboss/tmp/carlife-fullscreen-v14/cleanup.status   # 期望 CLEAN
 3. **只 3001 / HCN1.1.153 / 1560×700 实车跑过**：其他固件几何/类名可能不同，不要照装。
 4. **商店停用不会自动跑 cleanup.sh**：要规范恢复原厂按第 6 节跑 `cleanup.sh` 看 `CLEAN`。
 5. **首次/更新后等 30～60 秒**：动态 attach 需要时间，没立刻全屏先看日志，不要连续重复启用。
-6. **已知小瑕疵**：左上角原厂半透明时间/温度字印、CarLife 图标偏小、点进约 0.5 秒拉扯；V14 已验证可用，未修。
+6. **14.1 已修字印**：左上角原厂左侧竖栏时钟/温度字印进入后会被持续隐藏（等待实车复验）；剩下的图标偏小与点进约 0.5 秒拉扯，根因是没改原厂 viewhandler.jar，纯运行时拉大，后续用静态补丁根治。
 7. **保留 SSH 或 USB 键盘退路**：异常时先停插件跑 cleanup，再断电重启中控。

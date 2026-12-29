@@ -2,7 +2,7 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS-ID4",
-    "updated": "2026-12-28T19:20:00+08:00",
+    "updated": "2026-12-29T08:50:00+08:00",
     "token_required": false,
     "note": "IDBOSS ID4 公开市场清单：只保留 4 个插件（旧版/有 bug 的旧包已全部删除）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。各插件适用固件、root/SSH/ADB 前置、安装/验收/回滚与避坑见 README。"
   },
@@ -11,14 +11,14 @@
       "id": "carlife-fullscreen-v14",
       "name": "IDBOSS ID4 CarLife 全屏 V14",
       "cat": "投屏",
-      "version": "14.0",
+      "version": "14.1",
       "type": "agent",
       "min_fw": "3001",
-      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-CarLife%E5%85%A8%E5%B1%8FV14-14.0.tar.gz",
-      "sha256": "56d1b78168a1d599f255284cab609d410bb39ff51ef3a3e7ccf57f898e111557",
-      "size": 54961,
-      "desc": "实车跑过、问题最少的一版 CarLife 全屏：画面铺满 1558×696、盖掉左侧 195px 原厂侧栏，退出恢复原厂界面。只处理 CarLife，不主动拉 CarPlay。",
-      "function": "watch.sh 轮询车机 displaymanagement 的 CarLife 画布，通过 attach loader 把 SnapLayoutAgentV14 常驻挂进 HMI JVM，运行时把 CarLife 容器从 1365 宽拉到整屏并隐藏左侧栏；不改原厂 JAR、不改原厂文件，退出或停用后恢复原厂。",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-CarLife%E5%85%A8%E5%B1%8FV14-14.1.tar.gz",
+      "sha256": "4515665f559b79aaf2170d29505d57969a3d3c719d74455d542557034a16c6b2",
+      "size": 56240,
+      "desc": "实车跑过、问题最少的一版 CarLife 全屏：画面铺满 1558×696、盖掉左侧 195px 原厂侧栏，退出恢复原厂界面。14.1 修复进 CarLife 后左上角残留的原厂左侧竖栏时间/温度字印；只处理 CarLife，不主动拉 CarPlay。",
+      "function": "watch.sh 轮询车机 displaymanagement 的 CarLife 画布，通过 attach loader 把 SnapLayoutAgentV14f 常驻挂进 HMI JVM，运行时把 CarLife 容器从 1365 宽拉到整屏并隐藏左侧栏；进入后在 HMI 线程每 120ms 重藏原厂左侧竖栏的时钟/温度文字层、每秒整树复查并重绘（14.1 修复字印）；不改原厂 JAR、不改原厂文件，退出或停用后恢复原厂。",
       "guide": [
         "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 屏幕 1560×700；其他车型固件不要装。",
         "前置：先装 IDBOSS-ID4-1.1.zip 底座；需要 root 权限 + root SSH（车机热点网关常见 10.173.189.1:22，以实际为准）；不需要 ADB；驻车 P 挡操作。",
@@ -28,7 +28,7 @@
         "停用/卸载：插件页停用后执行插件目录 cleanup.sh（会先杀掉 watch.sh，再尝试把原厂布局恢复）；若停用后画面仍全屏，整车下电锁车再上电即可回到原厂。",
         "红线：禁止 systemctl stop/restart vw-hmi；本插件不改原厂 JAR、不改原厂文件，只做运行时布局调整。"
       ],
-      "risk": "只 3001 / HCN1.1.153 / 1560×700 实车跑过，其他固件别装。已知两个小瑕疵（可接受、未修）：进 CarLife 时左上角留原厂半透明时间/温度字印；CarLife 图标偏小，点进去到铺满约 0.5 秒并有一次拉扯。禁止 systemctl stop/restart vw-hmi；保留 SSH 退路。",
+      "risk": "只 3001 / HCN1.1.153 / 1560×700 实车跑过，其他固件别装。14.1 修复左上角原厂左侧竖栏时间/温度字印（待实车复验）；仍有 CarLife 图标偏小、点进去到铺满约 0.5 秒并有一次拉扯（需静态改 viewhandler.jar 根治）。禁止 systemctl stop/restart vw-hmi；保留 SSH 退路。",
       "status": "listed",
       "verify": "tested_not_verified",
       "download_count": 0,

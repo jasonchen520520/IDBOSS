@@ -1,5 +1,12 @@
 # 更新日志
 
+## 2026-12-29 — CarLife 全屏 V14 升 14.1：修复左上角原厂左栏时间/温度字印残留
+
+- 根因：V14 的 `ovTick()` 一开头遇到 `/vw/carplay-fs/ovbar-v14.off` 就 return，而这台车上该文件存在；HMI 又不会把隐藏级联到左栏子节点、时钟每次刷新会把 `TextTime/Temperature` 等文字层重新显示，于是进入时藏一次之后没人再藏，左上角留下原厂左侧竖栏的半透明时间/温度字印。
+- 修复：新增 `SnapLayoutAgentV14f`（`snap-layout-v3.5f.jar`，39,871 B，md5 `26d82df3815154b439f4c0c10d023904`）：在 HMI 线程每 120ms 重藏已记录的字层、每秒整树复查并重绘；`ovbar-v14.off` 只影响浮层逻辑，不再挡字印重藏。`run.sh`/`cleanup.sh` 改指向新 jar。
+- 同步：`IDBOSS-ID4-CarLife全屏V14-14.1.tar.gz`（56,240 B，sha256 `4515665f559b79aaf2170d29505d57969a3d3c719d74455d542557034a16c6b2`），删除 14.0 包；`index.json`、`packages/CHECKSUMS.txt`、根 README、插件/包/文档清单同步改 14.1。
+- 未做：图标偏小与点进约 0.5 秒拉扯仍未修，根因是未改原厂 `viewhandler.jar`、纯运行时把 1354×666 画布拉到 1558×696；根治需静态补丁 jar（同行做法），等车机在线拉原厂 jar 再做。
+
 ## 2026-12-29 — HUD 蓝牙/CarLife歌词 0.1.1：修复没连手机前的旧歌词残留
 
 - 根因：停 daemon 后复制旧空帧，帧序号未递增，探针按 seq 忽略空帧，最后一首歌词留在 AR-HUD；daemon 不在时也没人写新帧。

@@ -4,7 +4,7 @@
 
 | 插件 | 版本 | 分类 | 状态 | 适用 | root/SSH/ADB | 详细说明 |
 |---|---|---|---|---|---|---|
-| [IDBOSS ID4 CarLife 全屏 V14](carlife-fullscreen-v14/README.md) | 14.0 | 投屏 | ✅ 实车跑过、问题最少的一版；两个小瑕疵：左上角时间字印、图标偏小 | ID.4 CROZZ 3001/HCN1.1.153/1560×700 | root 需要 / SSH 需要 / ADB 不需要 | [README](carlife-fullscreen-v14/README.md) |
+| [IDBOSS ID4 CarLife 全屏 V14](carlife-fullscreen-v14/README.md) | 14.1 | 投屏 | ✅ 实车跑过；14.1 修复左上角时间/温度字印（待复验）；仍有图标偏小、点进约 0.5 秒拉扯 | ID.4 CROZZ 3001/HCN1.1.153/1560×700 | root 需要 / SSH 需要 / ADB 不需要 | [README](carlife-fullscreen-v14/README.md) |
 | [IDBOSS ID4 天气常驻卡片](weather-card-keepalive/README.md) | 1.0.0 | 系统 | ✅ 已实车验证 | ID.4 CROZZ 3001/HCN1.1.153 | root 需要 / SSH 需要 / ADB 不需要 | [README](weather-card-keepalive/README.md) |
 | [IDBOSS ID4 HUD 蓝牙歌词](hud-bt-lyric/README.md) | 0.1.1 | 显示 | 底层 v6.2 实车验证；0.1.1 修复旧歌词残留，待实车复验 | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需 Python3.11 | root 需要 / SSH 需要 / ADB 不需要 | [README](hud-bt-lyric/README.md) |
 | [IDBOSS ID4 HUD CarLife歌词](hud-carlife-lyric/README.md) | 0.1.1 | 显示 | 底层 0.2.9 实车验证；0.1.1 修复旧歌词残留，待实车复验 | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | root 需要 / SSH 需要 / ADB 不需要 | [README](hud-carlife-lyric/README.md) |
