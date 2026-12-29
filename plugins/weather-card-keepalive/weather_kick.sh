@@ -132,8 +132,9 @@ check() {
 
 watch() {
   exec 9>"$LOCK"
-  flock -n 9 || { log "watch: already running"; exit 0; }
-  log "watch: start v6 pid=$$"
+  flock -n 9 || exit 0
+  t_watch=$(date +%s)
+  log "watch: start v7 pid=$$"
   backoff=15
   # v6：首轮不体检网络，先把卡补出来；之后每 60 秒体检一次（v5 首轮先跑 nslookup/curl 会白拖几秒）
   last_nf=$(date +%s)
@@ -143,7 +144,9 @@ watch() {
       last_nf=$(date +%s)
       { have_route && dns_ok; } || net_fix >/dev/null 2>&1
     fi
-    if [ "$(tile_visible)" = "true" ]; then
+    # v7：开机前 90 秒不等卡片可见（桌面加载慢，实测白等 30 秒），直接补数
+    vis=$(tile_visible)
+    if [ "$vis" = "true" ] || [ "$(( $(date +%s) - t_watch ))" -lt 90 ]; then
       st=$(tile_status)
       app=$(running_app)
       if [ "$st" != "available" ]; then
@@ -161,18 +164,23 @@ watch() {
         fi
       fi
     fi
-    sleep 10
+    # v7：开机初期 3 秒一轮快速出数，120 秒后回到 10 秒
+    if [ "$(( $(date +%s) - t_watch ))" -lt 120 ]; then sleep 3; else sleep 10; fi
   done
 }
 
 boot() {
-  # v6：开机不再先修网。天气 App 在安卓侧取数，Linux 侧修网帮不上它；
-  # v5 那最多 3 轮 net_fix（每轮 nslookup/curl 各带超时）会白等十几秒，是「开机慢一丢丢」的主因。
-  # 现在直接进 watch：首轮立即补数，网络体检交给 watch 每 60 秒做一次。
+  # v6：开机不再先修网（天气 App 在安卓侧取数，Linux 侧修网帮不上）。
+  # v7：开机钩子会被触发多次，第二份 boot 直接退出；已有 watch 就静默等待，不再刷 already running。
+  exec 7>"$DIR/boot.lock"
+  flock -n 7 || exit 0
   log "boot: 直接补数（网络体检交给 watch）"
   while :; do
-    /bin/sh "$0" watch
-    sleep 10
+    if ps -ef 2>/dev/null | grep -q "[w]eather_kick.sh watch"; then
+      sleep 30
+    else
+      /bin/sh "$0" watch
+    fi
   done
 }
 
