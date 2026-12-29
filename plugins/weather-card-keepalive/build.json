@@ -1,7 +1,7 @@
 {
   "id": "weather-card-keepalive",
   "name": "IDBOSS ID4 天气常驻卡片",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "supported_system_versions": [
     "2961",
     "2978",
@@ -36,9 +36,14 @@
     "backend_probe": "https://hu-mod4.mosc.faw-vw.com"
   },
   "behavior": {
-    "boot_net_try": 3,
+    "backfill_gate": "status（卡片没数据就补，不看可见性）",
+    "boot_net_try": 0,
     "watch_interval_sec": 10,
+    "watch_interval_fast_sec": 3,
+    "fast_window_sec": 120,
+    "no_visible_gate_sec": 90,
     "wait_open_sec": 5,
+    "wait_max_sec": 6,
     "refresh_sec": 1800,
     "backoff_sec": [
       15,
@@ -49,11 +54,11 @@
     "restart_on_crash_sec": 10
   },
   "sources": {
-    "weather_kick.sh": "4e06900ed5d66a585dbf6f0c3a842863f13a15aaef4a35b6c49b59f4879935ce",
+    "weather_kick.sh": "164570cac4ba78bb910cd391f54285ef363bb11be64d579c9ffb84a1832779e7",
     "install.sh": "e56ee13ef868af54b88c12cd3f86ff192a820beaf70f93a571aaa6c60be02e1c",
     "cleanup.sh": "534eb1fbef5a6eabd21f5a4734044fde0b04b76190a7500739fb4fd6be43e5fd",
-    "manifest.json": "1bc9f07f9ee9eeed93d8184957b78e3f7bc44fbc649e7df1570dfd321671041a",
-    "README.md": "18fdb1890208cbd9e2869d31ab51f852f9a962fb39fa741aff0022122b8f2cb9"
+    "manifest.json": "e2bd68263b86a75a71b378a6c14f136b685d263a8b8824456c9c3847fdd3838f",
+    "README.md": "a32d747be929b79cc6addb6588821a78efe25c0cdb638daabebdfeb1591489fe"
   },
-  "notes": "纯 shell，不碰固件与原厂进程。v5：开机修网最多 3 轮（不再死等，媒体流量场景直接补数）、看守 10 秒一轮、网络体检 60 秒限频、卡片有数据后每 30 分钟保鲜刷新（REFRESH 可调，0 关闭）。入口 UUID 运行时动态查。"
+  "notes": "纯 shell，不碰固件与原厂进程。v8：补数按 status 走（没数据必补、失败 15/30/60 秒退避重试），不再被「卡片可见」卡死；status/visibility 合并一次请求。v7：开机前 90 秒不等可见、前 120 秒 3 秒一轮、boot 用 flock 防重复启动。v6：补数每秒查状态、一出数立刻回桌面（实测 1~3 秒），回桌面最多 3 秒，开机不先跑网络体检。保鲜每 30 分钟一次（REFRESH 可调，0 关闭）。"
 }

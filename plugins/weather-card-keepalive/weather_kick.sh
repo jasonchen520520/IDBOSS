@@ -11,6 +11,10 @@
 #   ③ 新增“保鲜刷新”：卡片有数据后每 30 分钟刷一次（桌面且无前台 App 时才做），
 #      否则原厂自动刷新被定位授权挡掉，温度/天气/更新时间会一直停在开机那次补数的值；
 #   ④ 补数等待 6 秒 → 5 秒（实测安卓 2.3~2.5 秒就推数），闪屏更短；每次补数/刷新耗时写日志。
+# v6（2026-12-29，修“补数白等”）：补数改每 1 秒查卡片、一出数立刻回桌面；回桌面最多 3 秒；开机不再先跑网络体检。
+# v7（2026-12-30，修“开机十几秒才出数”）：开机前 90 秒不等卡片可见；前 120 秒 3 秒一轮；boot 加 flock 防重复启动。
+# v8（2026-12-30，修“补数失败后再也不补”）：补数不再拿卡片可见当门禁，按 status 走——没数据必补、有数据才保鲜；
+#   同时状态与可见性合成一次请求，每轮少一次 weatherTileInfos 调用。
 # 用法：weather_kick.sh check | kick | watch | boot
 
 set -u
@@ -134,7 +138,7 @@ watch() {
   exec 9>"$LOCK"
   flock -n 9 || exit 0
   t_watch=$(date +%s)
-  log "watch: start v7 pid=$$"
+  log "watch: start v8 pid=$$"
   backoff=15
   # v6：首轮不体检网络，先把卡补出来；之后每 60 秒体检一次（v5 首轮先跑 nslookup/curl 会白拖几秒）
   last_nf=$(date +%s)
@@ -144,24 +148,26 @@ watch() {
       last_nf=$(date +%s)
       { have_route && dns_ok; } || net_fix >/dev/null 2>&1
     fi
-    # v7：开机前 90 秒不等卡片可见（桌面加载慢，实测白等 30 秒），直接补数
-    vis=$(tile_visible)
-    if [ "$vis" = "true" ] || [ "$(( $(date +%s) - t_watch ))" -lt 90 ]; then
-      st=$(tile_status)
-      app=$(running_app)
-      if [ "$st" != "available" ]; then
-        # 卡片没数据：补数（前台有 App 时不抢）
-        if [ -z "$app" ]; then
-          if kick; then date +%s >"$STATE"; backoff=15; sleep 30
-          else sleep "$backoff"; backoff=$((backoff*2)); [ $backoff -gt 60 ] && backoff=60; fi
-        fi
-      else
-        # 卡片有数据：定时保鲜，否则温度/天气/时间一直停在开机那次（原厂 15 分钟自动刷新被定位授权挡掉）
-        last=$(cat "$STATE" 2>/dev/null || echo 0)
-        [ -n "$last" ] || last=0
-        if [ -z "$app" ] && [ "${REFRESH:-0}" -gt 0 ] && [ "$(( $(date +%s) - last ))" -ge "$REFRESH" ]; then
-          if kick; then date +%s >"$STATE"; sleep 30; else sleep 120; fi
-        fi
+    # v8：卡片没数据就直接补，不再拿“桌面可见”当门禁。
+    #     v7 只在开机 90 秒内豁免可见判断，若补数失败（entry 没起来/没网）过了 90 秒又被卡住，
+    #     卡片一直是“不可用”就永远不会再补。现在按 status 走：没数据必补，有数据才做保鲜。
+    #     顺带把 status/visibility 合成一次请求，每轮少一次 weatherTileInfos 调用。
+    tile=$(city_tile)
+    st=$(echo "$tile" | sed -n 's/.*"status":"\([^"]*\)".*/\1/p')
+    vis=$(echo "$tile" | grep -q '"visibility":true' && echo true || echo false)
+    app=$(running_app)
+    if [ "$st" != "available" ]; then
+      # 卡片没数据：补数（前台有 App 时不抢，稍后重试）
+      if [ -z "$app" ]; then
+        if kick; then date +%s >"$STATE"; backoff=15; sleep 30
+        else sleep "$backoff"; backoff=$((backoff*2)); [ $backoff -gt 60 ] && backoff=60; fi
+      fi
+    elif [ "$vis" = "true" ] || [ "$(( $(date +%s) - t_watch ))" -lt 90 ]; then
+      # 卡片有数据：定时保鲜，否则温度/天气/时间一直停在开机那次（原厂 15 分钟自动刷新被定位授权挡掉）
+      last=$(cat "$STATE" 2>/dev/null || echo 0)
+      [ -n "$last" ] || last=0
+      if [ -z "$app" ] && [ "${REFRESH:-0}" -gt 0 ] && [ "$(( $(date +%s) - last ))" -ge "$REFRESH" ]; then
+        if kick; then date +%s >"$STATE"; sleep 30; else sleep 120; fi
       fi
     fi
     # v7：开机初期 3 秒一轮快速出数，120 秒后回到 10 秒
