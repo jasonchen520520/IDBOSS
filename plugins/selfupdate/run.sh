@@ -54,7 +54,8 @@ for pr in /proc/[0-9]*; do
 done
 if [ "$alive" = "0" ]; then
   say "加载器没拉起，自己启动商店"
-  ( nohup /usr/bin/python "$D/store.py" >>"$D/state/store.log" 2>&1 & )
+  PYB="$D/py311/bin/python3"; [ -x "$PYB" ] || PYB=/usr/bin/python
+  ( nohup "$PYB" "$D/store.py" >>"$D/state/store.log" 2>&1 & )
   sleep 1
 fi
 echo done > "$D/state/selfupdate.done"

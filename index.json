@@ -2,7 +2,7 @@
  "meta": {
   "schema": "3.0",
   "repo": "jasonchen520520/IDBOSS-ID4",
-  "updated": "2026-12-29T19:05:00+08:00",
+  "updated": "2026-12-30T07:04:38+08:00",
   "token_required": false,
   "note": "IDBOSS ID4 公开市场清单：只保留 4 个插件（旧版/有 bug 的旧包已全部删除）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。各插件适用固件、root/SSH/ADB 前置、安装/验收/回滚与避坑见 README。"
  },
@@ -158,13 +158,13 @@
    "id": "selfupdate",
    "name": "IDBOSS ID4 底座更新",
    "cat": "系统",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "type": "script",
    "min_fw": "3001",
-   "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.3.tar.gz",
-   "sha256": "e66eaf0c2dee50fe3d86f75446bd8d8c17f1738c6303442b43f0eac4e4875a07",
-   "size": 34296,
-   "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.3 修复旧版启动器找不到 run.sh 导致更新不执行。",
+   "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.4.tar.gz",
+   "sha256": "20005d084bdde68088fa6d396be2995145e87c1584af119e5c3dfc987a54cda4",
+   "size": 34346,
+   "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.4 修复自动补拉商店时误用系统 python2 导致 8091 短暂打不开的问题。",
    "function": "把 base 里的 index.html、store.py、market.py 覆盖到 /data/idboss（各留 .bak-时间戳），杀掉商店进程并自动拉起。商店从此带「↓ 更新」按钮和更新中心；GitHub 拉不动时自动改走 gh-proxy / jsDelivr 镜像，点同步、点更新就能直接用。",
    "guide": [
     "1. 车机通电、连热点，进 8091 商店",
@@ -178,7 +178,7 @@
    "download_count": 0,
    "install_count": 0,
    "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/selfupdate/README.md",
-   "whats_new": "修复 1.0.2 在旧版框架报「run.sh: No such file or directory」不执行的问题；装完点一次启用，商店就换成带「↓ 更新」的新版界面"
+   "whats_new": "修复底座更新后补拉商店误用系统 python2 导致 8091 短暂打不开的问题：优先用车上 py311 拉起商店；装完刷新页面即可"
   }
  ]
 }
