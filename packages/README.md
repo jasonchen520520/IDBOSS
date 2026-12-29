@@ -21,12 +21,12 @@
 覆盖前自动备份 `index.html.bak-时间戳`、`store.py.bak-时间戳`；本机版本不比本包旧时自动跳过，不会把新界面打回旧版。只换这两个文件，不碰原厂组件。
 
 
-## 二、IDBOSS ID4 商店包（5 个）
+## 二、IDBOSS ID4 商店包（5 个，天气另有 1.0.0 回退包）
 
 | 文件 | 插件显示名 | 版本 | 大小 | 实车验证状态 | SHA-256 |
 |---|---|---|---|---|---|
 | [IDBOSS-ID4-CarLife全屏V14-14.1.tar.gz](IDBOSS-ID4-CarLife全屏V14-14.1.tar.gz) | IDBOSS ID4 CarLife 全屏 V14 | 14.1 | 56,240 B | 14.1 修复左上角原厂左侧竖栏时间/温度字印（待实车复验）；底层 3001/HCN1.1.153/1560×700 实车跑过；仍有：图标偏小、点进约 0.5 秒拉扯 | `4515665f559b79aaf2170d29505d57969a3d3c719d74455d542557034a16c6b2` |
-| [IDBOSS-ID4-天气常驻卡片-1.0.0.tar.gz](IDBOSS-ID4-天气常驻卡片-1.0.0.tar.gz) | IDBOSS ID4 天气常驻卡片 | 1.0.0 | 9,423 B | ✅ 3001/HCN1.1.153 实车验证 | `1af79150ef79715a05430822af91a6fca0d383bf4fea003e5b84d2907586f53a` |
+| [IDBOSS-ID4-天气常驻卡片-1.0.1.tar.gz](IDBOSS-ID4-天气常驻卡片-1.0.1.tar.gz) | IDBOSS ID4 天气常驻卡片 | 1.0.1 | 10,798 B | 1.0.0 底层 3001/HCN1.1.153 实车验证；1.0.1＝v5 提速（出卡 15~30 秒）+ 30 分钟保鲜刷新，脚本自测通过、待实车复验；回退包 1.0.0 仍在本目录 | `aa923d3553e68ab616d6bf71c7684978108e18f09d4a0065bb271481973b8270` |
 | [IDBOSS-ID4-HUD蓝牙歌词-0.1.1.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.1.tar.gz) | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.1 | 3,985,940 B | 底层蓝牙歌词 v6.2 实车验证；0.1.1 修复旧歌词残留，待实车复验；仅 3001/HCN1.1.153/AR-HUD；需 Python3.11 | `dd7d4dc4791c7257976b0014a14255728f252cc4eb959d7eb7a4ef6fa3aa271f` |
 | [IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz) | IDBOSS ID4 HUD CarLife歌词 | 0.1.1 | 3,981,648 B | 底层 CarLife 歌词 0.2.9 实车验证；0.1.1 修复旧歌词残留，待实车复验；仅 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | `cb16278c88e1cfbae986d6a42ef1da99e99dfc64602fc74b8b163ed268dfdf27` |
 | [IDBOSS-ID4-联网体检-1.0.0.tar.gz](IDBOSS-ID4-联网体检-1.0.0.tar.gz) | IDBOSS ID4 联网体检 | 1.0.0 | 4,035 B | ⚠️ 只读诊断件，未实车跑过；不改任何规则 | `0dfac4def9bf6a91ac27900b1332a739eda188606abe26ee8fbc2588d49c35cf` |

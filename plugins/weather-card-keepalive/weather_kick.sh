@@ -1,11 +1,16 @@
 #!/bin/sh
-# IDBOSS 天气卡片常驻 — weather_kick.sh v4（2026-12-26）
+# IDBOSS ID4 天气常驻卡片 — weather_kick.sh v5（2026-12-29）
 # 背景：ID.4 原厂安卓天气App只在被拉到前台时才取数；冷启动首刷撞上网络没就绪就失败，之后不再重试，
 #       桌面卡片一直“天气应用程序不可用”，只有人手点开天气 App 才有数据。
-#       同车实测：车机“连着手机热点”也可能没有默认路由、DNS 解析超时，整机其实没网。
-# 做法：后台常驻 —— ①先把车机网络弄通（补默认路由 + 修 DNS）
-#                     ②桌面天气卡可见且没数据时，替用户“开天气→等推数→回桌面”
-#       不把 Linux 侧探测结果当硬门禁：车机自带“媒体流量”可能仍可用。
+#       同车实测：车机“连着手机热点”也可能没有默认路由、DNS 解析超时，整机其实没网；
+#       而车机自带“媒体流量”时（不连热点）点天气 App 反而能出数据 —— 所以 Linux 侧没网不能当门禁。
+# v5 相对 v4 的改动（2026-12-29，修“出卡慢、数据越用越旧”）：
+#   ① 开机不再死等 Linux 侧网络：v4 最多 30 轮×每轮约 20 秒（最坏近 10 分钟）才去补第一次；
+#      v5 最多 3 轮（约 10~40 秒）就去补数，媒体流量场景不再白等；
+#   ② 看守轮询 20 秒 → 10 秒，首轮立即查；网络体检 60 秒限频，不再每轮跑 nslookup/curl 长探测；
+#   ③ 新增“保鲜刷新”：卡片有数据后每 30 分钟刷一次（桌面且无前台 App 时才做），
+#      否则原厂自动刷新被定位授权挡掉，温度/天气/更新时间会一直停在开机那次补数的值；
+#   ④ 补数等待 6 秒 → 5 秒（实测安卓 2.3~2.5 秒就推数），闪屏更短；每次补数/刷新耗时写日志。
 # 用法：weather_kick.sh check | kick | watch | boot
 
 set -u
@@ -14,7 +19,9 @@ DIC="http://[::1]:49704"
 DIR=/data/local/weather
 LOG=$DIR/weather_kick.log
 LOCK=$DIR/weather_kick.lock
-WAIT_OPEN=6
+STATE=$DIR/last_ok
+WAIT_OPEN=${WAIT_OPEN:-5}
+REFRESH=${REFRESH:-1800}
 PROBE=https://hu-mod4.mosc.faw-vw.com
 
 mkdir -p "$DIR"
@@ -43,7 +50,7 @@ fix_dns() {
 }
 
 net_ok() {
-  code=$(curl -s -o /dev/null -m 8 -w '%{http_code}' "$PROBE" 2>/dev/null)
+  code=$(curl -s -o /dev/null -m 4 -w '%{http_code}' "$PROBE" 2>/dev/null)
   case "$code" in 2*|3*|4*|5*) return 0 ;; esac
   return 1
 }
@@ -79,6 +86,7 @@ tile_visible() { city_tile | grep -q '"visibility":true' && echo true || echo fa
 running_app() { json "$AC/androidcontrol/informations/" | sed -n 's/.*"androidRunningApp":"\([^"]*\)".*/\1/p'; }
 
 kick() {
+  t0=$(date +%s)
   w=$(weather_entry); h=$(home_entry)
   if [ -z "$w" ] || [ -z "$h" ]; then log "kick: entry not found (w=$w h=$h)"; return 1; fi
   r=$(curl -s --max-time 6 -X POST -H 'Content-Type: application/json' \
@@ -91,7 +99,7 @@ kick() {
     "$DIC/displayintentcenter/displayIntents/" >/dev/null 2>&1
   sleep 2
   st=$(tile_status)
-  log "kick: done status=$st"
+  log "kick: done status=$st cost=$(( $(date +%s) - t0 ))s"
   [ "$st" = "available" ]
 }
 
@@ -99,38 +107,51 @@ check() {
   echo "route: $(have_route && ip route show default || echo none)"
   echo "dns: $(dns_ok && echo ok || echo broken)"
   echo "net: $(net_ok && echo ok || echo fail)"
-  echo "tile: status=$(tile_status) visible=$(tile_visible) app=[$(running_app)]"
+  echo "tile: status=$(tile_status) visible=$(tile_visible) app=[$(running_app)] last=$(cat "$STATE" 2>/dev/null || echo -)"
 }
 
 watch() {
   exec 9>"$LOCK"
   flock -n 9 || { log "watch: already running"; exit 0; }
-  log "watch: start pid=$$"
-  backoff=30
+  log "watch: start v5 pid=$$"
+  backoff=15
+  last_nf=0
   while :; do
-    sleep 20
-    if ! have_route || ! dns_ok; then net_fix >/dev/null 2>&1; fi
-    [ "$(tile_visible)" = "true" ] || continue
-    [ "$(tile_status)" = "available" ] && continue
-    [ -n "$(running_app)" ] && continue
-    net_ok || log "watch: linux 侧无网，仍试一次（车机自带媒体流量可能可用）"
-    if kick; then
-      backoff=30; sleep 60
-    else
-      sleep $backoff
-      backoff=$((backoff*2)); [ $backoff -gt 600 ] && backoff=600
+    # 网络体检：最多 60 秒一次；v4 每轮都跑 nslookup/curl（各带超时），是出卡慢的主因之一
+    if [ "$(( $(date +%s) - last_nf ))" -ge 60 ]; then
+      last_nf=$(date +%s)
+      { have_route && dns_ok; } || net_fix >/dev/null 2>&1
     fi
+    if [ "$(tile_visible)" = "true" ]; then
+      st=$(tile_status)
+      app=$(running_app)
+      if [ "$st" != "available" ]; then
+        # 卡片没数据：补数（前台有 App 时不抢）
+        if [ -z "$app" ]; then
+          if kick; then date +%s >"$STATE"; backoff=15; sleep 30
+          else sleep "$backoff"; backoff=$((backoff*2)); [ $backoff -gt 60 ] && backoff=60; fi
+        fi
+      else
+        # 卡片有数据：定时保鲜，否则温度/天气/时间一直停在开机那次（原厂 15 分钟自动刷新被定位授权挡掉）
+        last=$(cat "$STATE" 2>/dev/null || echo 0)
+        [ -n "$last" ] || last=0
+        if [ -z "$app" ] && [ "${REFRESH:-0}" -gt 0 ] && [ "$(( $(date +%s) - last ))" -ge "$REFRESH" ]; then
+          if kick; then date +%s >"$STATE"; sleep 30; else sleep 120; fi
+        fi
+      fi
+    fi
+    sleep 10
   done
 }
 
 boot() {
-  # 开机先修网，再拉起看守（看守挂掉 10 秒内自动重起）
+  # v5：不再死等 Linux 侧网络（媒体流量场景 Linux 永远没网），最多 3 轮就去补数
   i=0
-  while [ $i -lt 30 ]; do
+  while [ $i -lt 3 ]; do
     net_fix >/dev/null 2>&1 && break
-    i=$((i+1)); sleep 4
+    i=$((i+1)); [ $i -lt 3 ] && sleep 3
   done
-  log "boot: net i=$i $(net_ok && echo ok || echo fail)"
+  log "boot: net i=$i $(net_ok && echo ok || echo fail) — 进入补数"
   while :; do
     /bin/sh "$0" watch
     sleep 10
