@@ -148,3 +148,11 @@ CarLife 导航走这套简化导航，不走原厂 1337 导航。
 - 手机锁屏、低电、来电时的会话变化；
 - CarPlay 实际连接后的会话和显示状态；
 - 连接失败时的自动重连和回退。
+
+---
+
+## 搜索关键词
+
+**相关搜索词**：百度 CarLife、CarLife 全屏、CarLife 全屏 V14、CarLife 1558×696、CarLife 投屏、CarLife 连接、CarLife 无线、CarLife 有线、CarLife 连接失败、CarLife 卡顿、手机互联、手机投屏车机、CarPlay、MirrorLink、smartlink、sdcm、spi-service、49533、App-Connect、投屏全屏、车机投屏、ID.4 CROZZ、ID.4 X、ID4、一汽-大众 ID.4、上汽大众 ID.4、大众 ID4、MEB 平台、ICAS3、MIB3、SW3001、HCN1.1.153、原厂车机、车机接口、车机数据、车机调试、车机 root、车机 SSH、车机 ADB、隐藏功能、IDBOSS、IDBOSS ID4、1560×700、大众车友、刷隐藏
+
+**标签**：#ID4CROZZ #大众ID4 #IDBOSS #车机接口 #百度CarLife #CarLife全屏 #CarLife全屏V14 #CarLife1558x696 #CarLife投屏 #CarLife连接 #CarLife无线 #CarLife有线 #CarLife连接失败 #CarLife卡顿 #手机互联 #手机投屏车机 #CarPlay #MirrorLink #smartlink #sdcm

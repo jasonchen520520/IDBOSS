@@ -123,3 +123,11 @@
 - 盲区/后方横向来车提示上抬显没有实车验证；
 - 原厂抬头显示每个功能区的精确像素坐标没有完整公开数据，需要按实车画面逐项标定；
 - 全车诊断类故障提示没有打通，不能声称能做。
+
+---
+
+## 搜索关键词
+
+**相关搜索词**：HUD、AR-HUD、抬头显示、HUD 歌词、车载 HUD 歌词、HUD 显示控制、HUD 亮度、HUD 位置、HUD 高度、HUD 投影、HUD 改装、HUD 接口、歌词上 HUD、蓝牙歌词、CarLife 歌词、ID.4 CROZZ、ID.4 X、ID4、一汽-大众 ID.4、上汽大众 ID.4、大众 ID4、MEB 平台、ICAS3、MIB3、SW3001、HCN1.1.153、原厂车机、车机接口、车机数据、车机调试、车机 root、车机 SSH、车机 ADB、隐藏功能、IDBOSS、IDBOSS ID4、1560×700、大众车友、刷隐藏
+
+**标签**：#ID4CROZZ #大众ID4 #IDBOSS #车机接口 #HUD #ARHUD #抬头显示 #HUD歌词 #车载HUD歌词 #HUD显示控制 #HUD亮度 #HUD位置 #HUD高度 #HUD投影 #HUD改装 #HUD接口 #歌词上HUD #蓝牙歌词 #CarLife歌词

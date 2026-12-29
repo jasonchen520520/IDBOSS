@@ -135,3 +135,11 @@
 - 加速度、陀螺仪、方向盘转角等传感器字段；
 - HUD 真实彩色画面的采集方法；
 - 高负载下 UI 树抓取的稳定性和耗时。
+
+---
+
+## 搜索关键词
+
+**相关搜索词**：UI 树、节点树、窗口层级、ScreenArea、Widget 控件、触摸输入、输入传感器、屏幕区域、Wayland、ivi-shell、图层管理、中控 UI、界面层级、焦点窗口、ID.4 CROZZ、ID.4 X、ID4、一汽-大众 ID.4、上汽大众 ID.4、大众 ID4、MEB 平台、ICAS3、MIB3、SW3001、HCN1.1.153、原厂车机、车机接口、车机数据、车机调试、车机 root、车机 SSH、车机 ADB、隐藏功能、IDBOSS、IDBOSS ID4、1560×700、大众车友、刷隐藏
+
+**标签**：#ID4CROZZ #大众ID4 #IDBOSS #车机接口 #UI树 #节点树 #窗口层级 #ScreenArea #Widget控件 #触摸输入 #输入传感器 #屏幕区域 #Wayland #ivishell #图层管理 #中控UI #界面层级 #焦点窗口 #ID4X

@@ -131,3 +131,11 @@
 - 360 截图自动打码工具；
 - 泊车雷达距离显示的原厂优先级规则；
 - 敏感截图自动清理和审计清单。
+
+---
+
+## 搜索关键词
+
+**相关搜索词**：HUD 歌词、AR-HUD、抬头显示、360 画面、360 全景截图、360 泊车画面、环视截图、泊车画面采集、抓屏、LayerManagerControl、screen dump、HUD 歌词注入、360 上屏、画面采集实测、ID.4 CROZZ、ID.4 X、ID4、一汽-大众 ID.4、上汽大众 ID.4、大众 ID4、MEB 平台、ICAS3、MIB3、SW3001、HCN1.1.153、原厂车机、车机接口、车机数据、车机调试、车机 root、车机 SSH、车机 ADB、隐藏功能、IDBOSS、IDBOSS ID4、1560×700、大众车友、刷隐藏
+
+**标签**：#ID4CROZZ #大众ID4 #IDBOSS #车机接口 #HUD歌词 #ARHUD #抬头显示 #360画面 #360全景截图 #360泊车画面 #环视截图 #泊车画面采集 #抓屏 #LayerManagerControl #screendump #HUD歌词注入 #360上屏 #画面采集实测 #ID4X
