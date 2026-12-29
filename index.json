@@ -2,7 +2,7 @@
  "meta": {
   "schema": "3.0",
   "repo": "jasonchen520520/IDBOSS-ID4",
-  "updated": "2026-12-29T18:40:00+08:00",
+  "updated": "2026-12-29T19:05:00+08:00",
   "token_required": false,
   "note": "IDBOSS ID4 公开市场清单：只保留 4 个插件（旧版/有 bug 的旧包已全部删除）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。各插件适用固件、root/SSH/ADB 前置、安装/验收/回滚与避坑见 README。"
  },
@@ -158,12 +158,12 @@
    "id": "selfupdate",
    "name": "IDBOSS ID4 底座更新",
    "cat": "系统",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "type": "script",
    "min_fw": "3001",
-   "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.1.tar.gz",
-   "sha256": "fd3dede21a29db0daeb2e41a19bb5c29ac7357b091caafdaa6d2cd3a80907521",
-   "size": 34244,
+   "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.2.tar.gz",
+   "sha256": "c2b188a41bbc414e6fd7d978e241fef9dc9a2574a10325233f404ea45933c95e",
+   "size": 34295,
    "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.1 让商店界面直接写清每个插件「本次更新了什么」，更新中心显示界面当前/最新版本，有新版按钮高亮。",
    "function": "把 base 里的 index.html、store.py、market.py 覆盖到 /data/idboss（各留 .bak-时间戳），杀掉商店进程并自动拉起。商店从此带「↓ 更新」按钮和更新中心；GitHub 拉不动时自动改走 gh-proxy / jsDelivr 镜像，点同步、点更新就能直接用。",
    "guide": [

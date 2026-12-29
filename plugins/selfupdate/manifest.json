@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "selfupdate",
   "name": "IDBOSS ID4 底座更新",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "cat": "系统",
   "type": "script",
   "enabled": true,
