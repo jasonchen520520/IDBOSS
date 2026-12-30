@@ -2,38 +2,40 @@
 
 面向 **ID.4 CROZZ / ID.3 / ID.4 X**（ICAS3 / MEB Gen1 车机，实车验证基线：SW 3001 + HMI HCN1.1.153 + 1560×700 + 原厂 AR-HUD）。
 
-本仓库只保留 **5 个插件 + IDBOSS ID4 底座包 + 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS ID4 商店在线清单，只列这 5 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
+本仓库只保留 **6 个插件 + IDBOSS ID4 底座包（当前 1.2）+ 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS ID4 商店在线清单，只列这 6 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
 
 > 刷机有风险，出问题自负；仅个人学习交流，禁止商业用途。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
-## 保留的 5 个插件
+## 保留的 6 个插件
 
 | 插件 | 版本 | 作用 | 适用 / 验证状态 | 完整说明（前置/脚本/安装/验收/回滚/避坑） |
 |---|---|---|---|---|
 | IDBOSS ID4 CarLife 全屏 V14 | 14.1 | CarLife 投屏铺满 1558×696、盖掉左侧 195px 侧栏，退出恢复原厂；14.1 修字印 | ID.4 CROZZ 3001/HCN1.1.153/1560×700；实车跑过+14.1字印修复待复验；仍有图标偏小、点进约 0.5 秒拉扯 | [plugins/carlife-fullscreen-v14/README.md](plugins/carlife-fullscreen-v14/README.md) |
-| IDBOSS ID4 天气常驻卡片 | 1.0.1 | 开机自动修网络并拉起天气 App 补数，上车不用手点天气卡；v5 出卡 15~30 秒、每 30 分钟保鲜刷新 | ID.4 CROZZ 3001/HCN1.1.153；1.0.0 已实车验证，1.0.1 待实车复验 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
+| IDBOSS ID4 天气常驻卡片 | 1.0.3 | 卡片没数据就拉起天气 App、每秒查状态、一出数立刻回桌面，补数实测 3 秒；开机不再死等卡片可见和安卓前台 | ID.4 CROZZ 3001/HCN1.1.153；1.0.0 已实车验证，1.0.3 装机实测出数 3 秒 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
 | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.1 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 v6.2 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
 | IDBOSS ID4 HUD CarLife歌词 | 0.1.1 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 0.2.9 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
 | IDBOSS ID4 联网体检 | 1.0.0 | 只读拍清联网栈：iptables 全表与 ANDROID_ISOLATION 链、白名单候选文件、23002/23003 监听、常用域名连通性，不改任何规则 | ID.4 CROZZ 3001/HCN1.1.153；只读诊断件，待实车跑 | [plugins/net-doctor/README.md](plugins/net-doctor/README.md) |
+| IDBOSS ID4 底座更新 | 1.0.4 | 把 8091 商店换成带「↓ 更新」与更新中心的 2.2.0；界面、插件都能在车上点按钮更新/回滚 | 老底座不用 U 盘、不用 SSH 就能升；1.0.4 修 python2 导致 8091 短暂打不开 | [plugins/selfupdate/README.md](plugins/selfupdate/README.md) |
 
 **规则：**
 - CarLife 全屏只留 V14 一版，仓库里其它全屏版本已全部删除；不要和任何旧全屏插件同时启用。
 - 两个 HUD 歌词插件相互独立，**可同时启用**，各管各的来源；红绿灯倒计时已移除，不抓屏、不落截图。
-- 全部插件**都不需要 ADB**；都需要 **root 权限 + root SSH**；首次装底座需要 U 盘 + USB 有线键盘（救机退路）；HUD 安装/回滚必须驻车 P 挡。
+- 全部插件**都不需要 ADB**；**前 5 个**都要 root 权限 + root SSH；第 6 个（底座更新）在 8091 商店里点装即可，不用另开 SSH。
+- 首次装底座要 U 盘 + USB 有线键盘 + **USB 扩展器（Type-C 一转多，U 盘和键盘要同时插）**；HUD 安装/回滚必须驻车 P 挡。
 - 蓝牙歌词额外需要 `/data/idboss/py311/bin/python3`（包内带 `install-py311.sh`，需另备 `py311.tar.gz`）；CarLife 歌词不需要 Python3.11。
 
 ## 从零开始（第一次装看这里）
 
 1. [车友安装指南](docs/车友安装指南.md)：准备 U 盘 + USB 键盘 + 笔记本，装 IDBOSS ID4 底座，验收 SSH/8091/8090，回滚。
-2. [已上架插件操作流程](docs/已上架插件操作流程.md)：5 个插件前置、安装、验收、停用卸载、回滚总览（每个插件细节以各自 README 为准）。
-3. [插件清单](docs/插件清单.md) / [插件能不能用总表](docs/插件能不能用总表.md)：5 个保留插件的状态、固件、验证边界。
-4. [packages/README.md](packages/README.md)：底座包、5 个商店包、2 个完整源码包与校验值。
+2. [已上架插件操作流程](docs/已上架插件操作流程.md)：6 个插件前置、安装、验收、停用卸载、回滚总览（每个插件细节以各自 README 为准）。
+3. [插件清单](docs/插件清单.md) / [插件能不能用总表](docs/插件能不能用总表.md)：6 个保留插件的状态、固件、验证边界。
+4. [packages/README.md](packages/README.md)：底座包（1.2）、6 个商店包、2 个完整源码包与校验值。
 5. [发布流程与写法](docs/发布流程与写法.md)：每次更新必须写清「问题 / 解决了什么 / 本次更新了什么」，并在同一次提交里同步 IDBOSS 商店清单（`index.json`）与安装包。
 
 最短流程：
 
 ```text
-U 盘 FAT32 放 IDBOSS-ID4-1.1.zip 解压文件 + 自己的 id_ed25519.pub
+U 盘 FAT32 放 IDBOSS-ID4-1.2.zip 解压文件 + 自己的 id_ed25519.pub
 → 车机 P 挡通电插 U 盘/键盘，Ctrl+Alt+F1 进 root（用户 root，空密码）
 → sh /tmp/swdlusb/install
 → sh /tmp/swdlusb/addkey.sh
@@ -66,11 +68,11 @@ U 盘 FAT32 放 IDBOSS-ID4-1.1.zip 解压文件 + 自己的 id_ed25519.pub
 
 | 路径 | 内容 |
 |---|---|
-| `plugins/` | 仅 5 个保留插件目录；每个目录内 README 写清 root/SSH/ADB 前置、脚本、安装、验收、回滚、避坑 |
+| `plugins/` | 仅 6 个保留插件目录；每个目录内 README 写清 root/SSH/ADB 前置、脚本、安装、验收、回滚、避坑 |
 | `posts/` | 整车各设备/功能深度分析帖子与总目录 |
-| `packages/` | `IDBOSS-ID4-1.1.zip` 底座、5 个商店包、2 个 HUD 完整源码包、`CHECKSUMS.txt`、`README.md` |
-| `docs/车友安装指南.md` | 底座安装/SSH/验收/回滚 + 5 个插件总览 |
-| `docs/已上架插件操作流程.md` | 5 个插件操作流程总览（链接到各插件 README） |
+| `packages/` | `IDBOSS-ID4-1.2.zip` 底座、6 个商店包、2 个 HUD 完整源码包、`CHECKSUMS.txt`、`README.md` |
+| `docs/车友安装指南.md` | 底座安装/SSH/验收/回滚 + 6 个插件总览 |
+| `docs/已上架插件操作流程.md` | 6 个插件操作流程总览（链接到各插件 README） |
 | `docs/插件清单.md`、`docs/插件能不能用总表.md` | 保留插件清单、验证状态 |
 | `docs/实跑记录-U盘键盘笔记本SSH.md` | 底座真实上车记录 |
 | `docs/持久化-自研说明.md` | 开机自启持久化原理 |

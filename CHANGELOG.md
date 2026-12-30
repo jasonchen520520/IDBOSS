@@ -1,3 +1,24 @@
+## 2026-12-30 底包 1.2（修「底包内容过期」）+ 全站文档口径统一
+
+**问题**
+- `packages/IDBOSS-ID4-1.1.zip` 是 12-29 07:46 打的，里面 `store.py` 31,761 B、`web/index.html` 60,725 B、`market.py` 8,315 B，全是旧版；线上 2.2.0 实际是 `store.py` 32,870 B / `index.html` 61,680 B / `market.py` 8,855 B。
+- zip 里 `catalog/plugins.tsv` 停在 `hmi-plugin-catalog 2026-12-28`：只有 5 个插件，CarLife 写 14.0、天气 1.0.0、两个歌词 0.1.0，而且没有「底座更新」这条。车友拿它全新装车，商店是旧界面、清单是旧版本，还得再点一次底座更新。
+- 文档口径三套：正文写 5 个插件、线上 `index.json` 是 6 个、下载区只列天气 1.0.1 与底座更新 1.0.2（实际已到 1.0.3 / 1.0.4）；准备清单没有 USB 扩展器，而安装过程必须 U 盘和键盘同时插。
+
+**解决了什么**
+- 重打底包 1.2：`store.py` / `web/index.html` / `market.py` 直接取 1.0.4 payload，与 `base/` 逐字节一致（sha `6161c6d5…` / `b200d55a…` / `92cf8027…`）；`catalog` 与线上 6 条对齐。
+- 新增 `base/catalog/plugins.tsv` 作为清单源（以前只有 zip 里有，改不了也没人改）。
+- README、packages/README、车友安装指南、已上架插件操作流程、插件清单、插件能不能用总表、实跑记录全部改口径：6 个插件、底包 1.2、天气 1.0.3、底座更新 1.0.4；1.1.zip 标旧版只留回退。
+- 准备清单补 **USB 扩展器（Type-C 一转多 Hub，带 USB-A 母口）**，写清「先插 U 盘再插键盘，顺序反了偶发认不到盘」。
+- 两个歌词 README 顶部加已知问题：0.1.1 包里歌词本体还是 `v6.2`，实车在跑的 `v6.8` + `hud_watcher v5.8` 未回流，0.1.2 待发。
+- 删掉未跟踪的一次性包 `IDBOSS-ID4-底座更新重跑-1.0.3.tar.gz`。
+
+**本次更新了什么**
+- 新增 `packages/IDBOSS-ID4-1.2.zip`（64,566 B，sha256 `c916143bb94d70e54beaba3ba19917546cafb9d912a15378482937be95171f87`），不覆盖 1.1。
+- 新增 `base/catalog/plugins.tsv`（`hmi-plugin-catalog 2026-12-30`，6 条，含底座更新 1.0.4）。
+- `packages/CHECKSUMS.txt` 补记 1.2；`packages/README.md` 补天气 1.0.3/1.0.2、底座更新 1.0.4 三行与回退说明。
+- 7 份文档改口径、2 份歌词 README 加已知问题；`index.json` 插件版本无变化。
+
 ## 2026-12-30 底座更新 1.0.4（修复补拉商店误用 python2）
 
 **问题**
