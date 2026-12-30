@@ -17,7 +17,8 @@
 - 新增 `packages/IDBOSS-ID4-1.2.zip`（64,566 B，sha256 `c916143bb94d70e54beaba3ba19917546cafb9d912a15378482937be95171f87`），不覆盖 1.1。
 - 新增 `base/catalog/plugins.tsv`（`hmi-plugin-catalog 2026-12-30`，6 条，含底座更新 1.0.4）。
 - `packages/CHECKSUMS.txt` 补记 1.2；`packages/README.md` 补天气 1.0.3/1.0.2、底座更新 1.0.4 三行与回退说明。
-- 7 份文档改口径、2 份歌词 README 加已知问题；`index.json` 插件版本无变化。
+- 7 份文档改口径、2 份歌词 README 加已知问题；`index.json` 的 note（原写「只保留 4 个插件」）与 3 处 guide 里的底包名改到 1.2，插件版本无变化。
+- 待办：各插件 `manifest.json` 内的「先装 1.1.zip」文字与 0.1.1 包内旧 `manifest` 需下次重打包时一并更新（本轮不动包，`CHECKSUMS.txt` 仍与实际包一致）。
 
 ## 2026-12-30 底座更新 1.0.4（修复补拉商店误用 python2）
 
