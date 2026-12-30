@@ -12,14 +12,14 @@
 |---|---|---|---|---|
 | IDBOSS ID4 CarLife 全屏 V14 | 14.1 | CarLife 投屏铺满 1558×696、盖掉左侧 195px 侧栏，退出恢复原厂；14.1 修字印 | ID.4 CROZZ 3001/HCN1.1.153/1560×700；实车跑过+14.1字印修复待复验；仍有图标偏小、点进约 0.5 秒拉扯 | [plugins/carlife-fullscreen-v14/README.md](plugins/carlife-fullscreen-v14/README.md) |
 | IDBOSS ID4 天气常驻卡片 | 1.0.4 | 卡片没数据就拉起天气 App、每秒查状态、一出数立刻回桌面，补数实测 2~3 秒；v10 开机头 90 秒只盯安卓入口（1 秒重试），计时改 `/proc/uptime`、日志带 `[up=Xs]`，修 boot 死后起不来 | ID.4 CROZZ 3001/HCN1.1.153；1.0.0 已实车验证，1.0.4 装机热替换 + `check`/`kick` 实测通过 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
-| IDBOSS ID4 HUD 蓝牙歌词 | 0.1.1 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 v6.2 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
-| IDBOSS ID4 HUD CarLife歌词 | 0.1.1 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 0.2.9 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
+| IDBOSS ID4 HUD 蓝牙歌词 | 0.1.2 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；0.1.2 把实车本体回流（v6.8 + 统一看守 v5.8），已实车验证，根治每次上车残留 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
+| IDBOSS ID4 HUD CarLife歌词 | 0.1.2 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；0.1.2 把实车本体回流（统一看守 v5.8 + 实车 daemon/字形表），已实车验证 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
 | IDBOSS ID4 联网体检 | 1.0.0 | 只读拍清联网栈：iptables 全表与 ANDROID_ISOLATION 链、白名单候选文件、23002/23003 监听、常用域名连通性，不改任何规则 | ID.4 CROZZ 3001/HCN1.1.153；只读诊断件，待实车跑 | [plugins/net-doctor/README.md](plugins/net-doctor/README.md) |
 | IDBOSS ID4 底座更新 | 1.0.4 | 把 8091 商店换成带「↓ 更新」与更新中心的 2.2.0；界面、插件都能在车上点按钮更新/回滚 | 老底座不用 U 盘、不用 SSH 就能升；1.0.4 修 python2 导致 8091 短暂打不开 | [plugins/selfupdate/README.md](plugins/selfupdate/README.md) |
 
 **规则：**
 - CarLife 全屏只留 V14 一版，仓库里其它全屏版本已全部删除；不要和任何旧全屏插件同时启用。
-- 两个 HUD 歌词插件相互独立，**可同时启用**，各管各的来源；红绿灯倒计时已移除，不抓屏、不落截图。
+- 两个 HUD 歌词插件相互独立、包各自独立，**可同时启用**；0.1.2 起两者共用同一个统一看守（装一个即可同时管蓝牙与 CarLife），插件的两份包仍分开，红绿灯倒计时已移除，不抓屏、不落截图。
 - 全部插件**都不需要 ADB**；**前 5 个**都要 root 权限 + root SSH；第 6 个（底座更新）在 8091 商店里点装即可，不用另开 SSH。
 - 首次装底座要 U 盘 + USB 有线键盘 + **USB 扩展器（Type-C 一转多，U 盘和键盘要同时插）**；HUD 安装/回滚必须驻车 P 挡。
 - 蓝牙歌词额外需要 `/data/idboss/py311/bin/python3`（包内带 `install-py311.sh`，需另备 `py311.tar.gz`）；CarLife 歌词不需要 Python3.11。
@@ -92,4 +92,4 @@ U 盘 FAT32 放 IDBOSS-ID4-1.2.zip 解压文件 + 自己的 id_ed25519.pub
 
 ## English (summary)
 
-VW ID. head-unit plugin repo for ICAS3 / MEB Gen1 (verified baseline: ID.4 CROZZ SW 3001 / HCN1.1.153 / 1560×700 / AR-HUD). Only 4 plugins remain: CarLife fullscreen V14 (the only fullscreen build, other fullscreen versions deleted), weather card keepalive 1.0.0, HUD Bluetooth lyrics 0.1.1, HUD CarLife lyrics 0.1.1. No ADB needed; root + SSH required; never run `systemctl stop/restart vw-hmi`. Modding your car can brick the head unit and may void the warranty; use at your own risk.
+VW ID. head-unit plugin repo for ICAS3 / MEB Gen1 (verified baseline: ID.4 CROZZ SW 3001 / HCN1.1.153 / 1560×700 / AR-HUD). 6 plugins listed: CarLife fullscreen V14.1 (the only fullscreen build, other fullscreen versions deleted), weather card keepalive 1.0.4, HUD Bluetooth lyrics 0.1.2, HUD CarLife lyrics 0.1.2 (both share one unified watcher since 0.1.2), net-doctor 1.0.0, self-update 1.0.4. No ADB needed; root + SSH required; never run `systemctl stop/restart vw-hmi`. Modding your car can brick the head unit and may void the warranty; use at your own risk.

@@ -1,3 +1,21 @@
+## 2026-12-30 两个歌词插件 0.1.2：把实车修好的本体回流仓库（根治每次上车残留）
+
+**问题**
+- 0.1.1 包里装的本体还是老的：`bt_hud_lyric.py` v6.2 + 拆开的 `bt_watcher.sh` / `carlife_watcher.sh`；车里真正修好「每次上车挂着上一首」的那套是 `bt_hud_lyric.py` v6.8 + 统一看守 `hud_watcher.sh` v5.8，当时只在车机上改着，仓库里没有。
+- 后果是同一版号两种表现：自己车上不残留，车友装 0.1.1 照样残留。另有 `hud_common.sh` 是死文件（车上那版不 source 它），`stop_hud.sh` 会删 `/dev/shm/hud_rect.bin` 导致探针挂住最后一句。
+
+**解决了什么**
+- 仓库里的本体改成车上那一套，逐字节一致（sha256 已核）：`bt_hud_lyric.py` v6.8（14,599 B）、`hud_watcher.sh` v5.8（8,350 B）、`start_hud.sh` / `stop_hud.sh` / `cleanup_cache.sh` / `boot_hud.sh` / `hud_doctor.sh`、`hud_rect_empty.bin`（12 B 空帧）、`hud_daemon`（7,864,472 B）、`glyph36.gly`（2,673,604 B）。
+- 残留根治点落在看守：开机先盖一次空帧（不依赖后台进程）、没连手机时开机头 120 秒每轮盖、之后每 30 秒盖；断开/暂停两轮确认后清屏再停后台；空帧带递增序号、帧文件永不删只覆盖；必须真的 playing 才投放。
+- 两个插件共用这一个看守，装任一个即可同时管蓝牙与 CarLife；0.1.2 自动清掉 0.1.1 遗留的两个小看守与其进程，避免两套看守打架。
+
+**本次更新了什么**
+- 两个插件目录换成本体全套（含 daemon 与字形表），删除 `bt_watcher.sh` / `carlife_watcher.sh`；`hud-carlife-lyric` 刻意不带 `bt_hud_lyric.py`（蓝牙歌词只在蓝牙包）。
+- `install.sh` 统一装 `hud_watcher.sh` 并落 `hud_rect_empty.bin`、`glyph36.gly`；`idboss/run.sh` 改为同步整套并只起统一看守；`idboss/manifest.json` 升 0.1.2、`match` 改 `hud_watcher.sh`、`guide` 改口径。
+- 新增 `packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.2.tar.gz`（4,811,973 B，sha256 `fe836c6cc3c89d713f3a9144a02a7029dc3fba237682d21d7c6445ce958bfca5`）与 `packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.2.tar.gz`（4,807,466 B，sha256 `879e91b20c61b1dc6ae6f6048fd33c8e6587f59a106c3d790d3fb818d62b8b0f`），不覆盖 0.1.1。
+- `index.json` 两条改 0.1.2 / file_url / sha256 / size / desc / function / risk / whats_new / guide；`packages/README.md`、`packages/CHECKSUMS.txt`、`base/catalog/plugins.tsv`、根 `README.md`、两份插件 README、`docs/插件清单.md`、`docs/插件能不能用总表.md`、`docs/车友安装指南.md`、`docs/已上架插件操作流程.md`、`docs/store-preview.html` 同步。
+- 没做：本轮没有重启车机，没有做「锁车 10 分钟再上车」的整车复验；这条仍要实车走一遍才算完整验收。
+
 ## 2026-12-30 天气插件 1.0.4（v10）：修「重启后还要十几秒」残留 + 修 boot 死后起不来
 
 **问题**

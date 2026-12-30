@@ -1,7 +1,20 @@
-# IDBOSS ID4 HUD CarLife歌词（0.1.1）
-> ⚠️ 已知问题（2026-12-30）：0.1.1 包里的歌词本体仍是 `v6.2` / 看守 `bt_watcher.sh` 旧版。实车已在跑 `bt_hud_lyric.py v6.8` + `hud_watcher.sh v5.8`（修复上车没连手机时残留、假播放不清屏），但那份代码还没回流仓库，**装 0.1.1 仍可能在下次上车看到上一首残留**。下一步：回流 v6.8/v5.8 并另发 0.1.2，不覆盖 0.1.1。
+# IDBOSS ID4 HUD CarLife歌词（0.1.2）
 
-> 状态：CarLife 歌词直读当前行（0.2.9）与自动起停旧版看守已实车验证（2026-12-28）；本 0.1.1 修复版增加了启动/暂停/断开时递增序号空帧清旧歌词；与蓝牙歌词并存、锁车后再上车整链路仍需实车复验。
+> 状态：0.1.2 已把实车跑通的本体回流仓库（统一看守 `hud_watcher.sh` v5.8 + 同一套 daemon/字形表，整车 3001/HCN1.1.153 实测）；0.1.1 包保留可回退。
+
+## 0.1.2 发布（2026-12-30）：把实车修好的本体回流仓库
+
+**问题**：0.1.1 的包里装的仍是老本体（`bt_hud_lyric.py v6.2` + 拆开的 `bt_watcher.sh` / `carlife_watcher.sh`），而车上真正修好残留的那套（`bt_hud_lyric.py v6.8` + 统一看守 `hud_watcher.sh v5.8`）当时只在车机上，没进仓库。结果车友装 0.1.1 还是会在下次上车看到上一首歌词；自己车上因为直接改了文件所以看不到。
+
+**解决了什么**
+- 仓库里现在就是车上那一套，逐字节一致（sha256 已核）：`bt_hud_lyric.py` v6.8（14599 B）、`hud_watcher.sh` v5.8（8350 B）、`start_hud.sh` / `stop_hud.sh` / `cleanup_cache.sh` / `boot_hud.sh` / `hud_doctor.sh`、`hud_rect_empty.bin`（12 B 空帧）、`hud_daemon`（7864472 B）、`glyph36.gly`（2673604 B）。
+- 残留是怎么根治的：看守开机先盖一次空帧（不依赖任何后台进程）；没连手机时开机头 120 秒每轮盖、之后每 30 秒盖；断开/暂停两轮后清屏并停后台；`stop_hud.sh` 不再删 `/dev/shm/hud_rect.bin`（删了探针就挂着最后一句）；空帧带递增序号，探针才会认。
+- 蓝牙与 CarLife 现在共用这一个看守：装任一个插件都能同时管两种来源；0.1.2 会自动清掉 0.1.1 遗留的 `bt_watcher.sh` / `carlife_watcher.sh`，不会两套看守打架。
+
+**本次更新了什么**：两个插件版本升 0.1.2，包内换成本体全套（含 daemon 与字形表）；`install.sh` 改为统一装 `hud_watcher.sh` 并落 `hud_rect_empty.bin`；`idboss/run.sh` 改为同步整套并只起统一看守；`manifest.json` 的 `match` 改成 `hud_watcher.sh`，前置说明改到底座 1.2。
+
+**没做什么 / 还差什么**：两个插件共用同一个看守，插件页里两个插件会同时显示在运行（同一个进程），这是预期；要彻底验证「锁车 10 分钟再上车、手机没连时 HUD 是空的」，得你实车走一遍，本轮没重启车机。
+
 > 适用：一汽-大众 ID.4 CROZZ / 车机软件 `3001` / HMI `HCN1.1.153` / 原厂 AR-HUD。其他固件不要装。
 > 作用：只管 CarLife 连接车机播放歌曲时的歌词，逐句投到 AR-HUD。红绿灯倒计时已彻底移除（`HUD_CAPTURE=0`，不抓屏、不落截图）；只投 AR-HUD，不投中控屏；日志不写歌词正文。
 > 另有独立插件「IDBOSS ID4 HUD 蓝牙歌词」只管手机蓝牙媒体，两个可同时启用、各管各的来源。
@@ -32,15 +45,14 @@
 
 | 文件 | 用途 |
 |---|---|
-| `idboss/manifest.json` | 商店登记：ID `hud-carlife-lyric`，显示名「IDBOSS ID4 HUD CarLife歌词」，版本 `0.1.1`，入口 `idboss/run.sh`，匹配进程 `carlife_watcher.sh`，`autostart:true`，并带完整操作指引。 |
-| `idboss/run.sh` | IDBOSS ID4 托管入口：把公共核心与 `carlife_watcher.sh` 从插件目录同步到 `/data/local/hud`，清旧 `hud_watcher.sh`，必要时重启看守，拉起 `carlife_watcher.sh`。 |
+| `idboss/manifest.json` | 商店登记：ID `hud-carlife-lyric`，显示名「IDBOSS ID4 HUD CarLife歌词」，版本 `0.1.2`，入口 `idboss/run.sh`，匹配进程 `hud_watcher.sh`，`autostart:true`，并带完整操作指引。 |
+| `idboss/run.sh` | IDBOSS ID4 托管入口：把公共核心、`hud_watcher.sh`、空帧、daemon、字形表从插件目录同步到 `/data/local/hud`，清掉 0.1.1 遗留的 `bt_watcher.sh` / `carlife_watcher.sh`，必要时重启看守，拉起统一看守 `hud_watcher.sh`。 |
 | `install.sh` | **首次装 HUD 注入本体**（驻车 P 挡、`CONFIRM=YES sh install.sh`）：备份原厂 `imu.txt`/`/vw/hmiroot.sh` → 放 daemon/探针/看守脚本 → 改 `imu.txt`、写 systemd override（`FailureAction=none`）、写 boot-root 钩子、挂阻塞欢迎图 → 重启 `arcreator.service` 并验证 `libar_probe.so` 映射；失败自动回滚。 |
 | `uninstall.sh` | **回原厂**：清屏、杀 watcher/daemon、删 systemd override、摘 boot-root 钩子、还原 `imu.txt`/`hmiroot.sh`、删探针与临时帧，重启 `arcreator.service`，输出 `STOCK_OK`。两个 HUD 歌词插件共用此本体，执行前先停用两个插件。 |
 | `start_hud.sh` | 启动 `hud_daemon`（带 flock 串行）；CarLife 模式 `HUD_DISABLE_PLAYBACK=0`，开启 daemon 播放轮询。 |
 | `stop_hud.sh` | 停我方 `hud_daemon`（只停自己的进程）。 |
 | `boot_hud.sh` | boot-root 开机钩子调用：等 HMI/AR 就绪后拉起本插件看守。 |
-| `carlife_watcher.sh` | CarLife 看守（锁 `/data/local/hud/carlife_watcher.lock`，日志 `/data/local/hud/carlife_watcher.log`）：检测 CarLife 会话（49533 `phoneInstances` 或 `smartphoneIntegrationSessions` 的 `data` 非空）→ 拉起 daemon（模式 0）、`POST /on`；断开两轮确认后清屏、停 daemon、清缓存；若蓝牙插件仍在播放则保留 daemon 给它。 |
-| `hud_common.sh` | 两个 HUD 插件共用：CarLife/蓝牙连接判定、清屏、空闲收尾、AR 自愈（仅播放中且 `FailureAction=none` 时受控重启 `arcreator.service`，20 秒冷却、最多 5 次）。 |
+| `hud_watcher.sh` | 统一看守 v5.8（锁 `/data/local/hud/hud_watcher.lock`，日志 `hud_watcher.log`）：每 2 秒只读探测 CarLife 会话与蓝牙媒体是否在播 → 需要时拉起 `hud_daemon` 与 `bt_hud_lyric.py` 并 `POST /on`；断开/暂停两轮确认后清屏、停后台、清缓存；**开机先盖一次空帧，没连手机时开机头 120 秒每轮盖、之后每 30 秒盖**（残留根治点）；播放中 AR 异常仅受控重启 `arcreator.service`（先确认 FailureAction=none，20 秒冷却、最多 5 次），绝不整机重启。 |
 | `hud_daemon` | 自研 HUD 叠加守护（arm64），状态 HTTP `127.0.0.1:8100`（`/state`、`/lyric`、`/on`、`/off`），只写 AR-HUD screen1/layer4000；CarLife 播放时读当前歌词行（0.2.9：`title=当前歌词行、artist=歌名 — 歌手`直接采用当前行，不再按 LRC 时间轴错推）。 |
 | `libar_hud.so` | 注入 `AR_Creator` 的叠加库（通过 `imu.txt` 路径加载），只画歌词，不抓屏。 |
 | `patch_ar_creator.py` | 生成/修补 HUD 注入配置的辅助脚本。 |
@@ -55,7 +67,7 @@
 1. 商店「插件」页先停用并卸载旧「IDBOSS ID4 HUD 歌词同步」（`hud-lyric-sync` 0.4.0）及旧 `hud-lyric`、`hud-lyric-cl`、`hud-traffic-light-hud` 等旧插件。
 2. 如果装过旧的红绿灯倒计时/抓屏插件，确保已卸载；本插件 `HUD_CAPTURE=0` 不抓屏。
 3. 若同时要用蓝牙歌词，另装「IDBOSS ID4 HUD 蓝牙歌词」；两个插件共用 `/data/local/hud` 公共核心，**不要**再手动运行旧 `hud_watcher.sh`（`run.sh` 会自动清掉）。
-4. 核对没有旧进程：`ps -ef | grep -E 'hud_watcher|carlife_watcher|hud_daemon|bt_hud_lyric|light_capture' | grep -v grep`。
+4. 核对没有旧进程：`ps -ef | grep -E 'hud_watcher|hud_daemon|bt_hud_lyric|light_capture' | grep -v grep`。
 
 ## 4. 安装步骤
 
@@ -76,15 +88,15 @@ CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 1. 车机连手机热点/家里 Wi-Fi。
 2. 浏览器打开 `http://<车机IP>:8091` →「仓库」→「同步目录」。
 3. 找到「IDBOSS ID4 HUD CarLife歌词」→「在线安装」。
-4. 到「插件」页点「启用」。启用后 `idboss/run.sh` 会把插件里的最新文件同步到 `/data/local/hud` 并拉起 `carlife_watcher.sh`；重启车机后 `autostart:true` 自动拉起。
+4. 到「插件」页点「启用」。启用后 `idboss/run.sh` 会把插件里的最新文件同步到 `/data/local/hud` 并拉起统一看守 `hud_watcher.sh`；重启车机后 `autostart:true` 自动拉起。
 
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.2.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-carlife-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife歌词-0.1.2.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
 chmod +x /data/idboss/plugins/hud-carlife-lyric/*.sh /data/idboss/plugins/hud-carlife-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh
@@ -100,20 +112,20 @@ CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 ```sh
 wget -qO- http://127.0.0.1:8100/state | head -c 500; echo
 sh /data/local/hud/hud_doctor.sh
-ps -ef | grep -E 'carlife_watcher\.sh|hud_daemon' | grep -v grep
-tail -n 40 /data/local/hud/carlife_watcher.log
+ps -ef | grep -E 'hud_watcher\.sh|hud_daemon' | grep -v grep
+tail -n 40 /data/local/hud/hud_watcher.log
 tail -n 40 /data/local/hud/hud.log
 ```
 
 - `state` 有返回；CarLife 放歌时 `lyric.text` 随歌词逐句变化。
 - 断开 CarLife 两轮后：若蓝牙歌词插件没在活跃，HUD 清空、停 `hud_daemon`、清缓存；若蓝牙插件在播放则保留 daemon 给蓝牙。
-- **锁车后再上车**：CarLife 重新连接后 `carlife_watcher.sh` 自动拉起 daemon 并 `/on`（本拆分包的该链路待实车复验）。
+- **锁车后再上车**：锁车断开时看守先盖空帧再停后台，所以下次上车、手机还没连时 HUD 是空的；蓝牙/CarLife 重新连上播放后看守自动拉起 daemon 与歌词读取并 `/on`，不用手动开关（v5.8 已在本车实车验证）。
 - 同时装了蓝牙歌词插件时：两边各守各的来源，CarLife 连着时蓝牙看守把 daemon 切到混合模式（CarLife 轮询开、蓝牙脚本仍管蓝牙）；断开时只清自己那边，不互杀。
 
 ## 6. 停用、卸载、回滚
 
 ```sh
-# 1) 暂时不用：商店「插件」页点停用（停 carlife_watcher.sh；HUD 注入本体保留）
+# 1) 暂时不用：商店「插件」页点停用（停统一看守 hud_watcher.sh；HUD 注入本体保留）
 sh /data/local/hud/cleanup_cache.sh
 
 # 2) 只卸载 CarLife 歌词插件：商店点卸载；插件目录删除后不影响蓝牙歌词插件

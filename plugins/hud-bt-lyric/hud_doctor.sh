@@ -25,15 +25,13 @@ echo "===== HUD 复验 $(date '+%F %T') ====="
 
 # 2. 进程
 pidof hud_daemon >/dev/null 2>&1 && pass "hud_daemon 在跑 pid=$(pidof hud_daemon)" || fail "hud_daemon 没在跑"
-bp=""; for p in /proc/[0-9]*; do [ -r "$p/cmdline" ] && tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -Fq "bt_hud_lyric.py" && bp="$bp ${p#/proc/}"; done
-[ -n "$bp" ] && pass "bt_hud_lyric.py 在跑 pid=$(echo $bp|awk '{print $1}')" || warn "bt_hud_lyric.py 未在跑（蓝牙未播放/未连接时属正常；CarLife 播放中应运行）"
-if pidof light_capture >/dev/null 2>&1; then warn "发现旧 light_capture 进程（0.4.0 已移除红绿灯，不应用它）"; fi
-anyw=0
-for w in bt_watcher.sh carlife_watcher.sh; do
-  wp=""; for p in /proc/[0-9]*; do [ -r "$p/cmdline" ] && tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -Fq "$w" && wp="$wp ${p#/proc/}"; done
-  if [ -n "$wp" ]; then pass "$w 在跑 pid=$(echo $wp|awk '{print $1}')"; anyw=1; fi
-done
-[ "$anyw" = "1" ] && pass "已安装的 HUD 歌词看守在跑" || warn "没有 HUD 歌词看守在跑（未启用或未连接/未播放）"
+if [ -x "$LIGHT" ] || pidof light_capture >/dev/null 2>&1; then
+  pidof light_capture >/dev/null 2>&1 && pass "light_capture 在跑 pid=$(pidof light_capture)" || fail "light_capture 装了但没跑"
+else
+  warn "light_capture 未安装（只装歌词底座可忽略）"
+fi
+wp=""; for p in /proc/[0-9]*; do [ -r "$p/cmdline" ] && tr '\0' ' ' < "$p/cmdline" 2>/dev/null | grep -Fq "hud_watcher.sh" && wp="$wp ${p#/proc/}"; done
+[ -n "$wp" ] && pass "hud_watcher 在跑 pid=$(echo $wp|awk '{print $1}')" || fail "hud_watcher 没在跑（断连准入/清屏不会生效）"
 
 # 3. 探针注入 AR 进程（枚举全部 AR_Creator 进程，不只 MainPID；AR 可能起双进程）
 ar_pids=""

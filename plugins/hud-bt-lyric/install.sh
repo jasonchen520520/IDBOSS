@@ -18,18 +18,15 @@ HMIROOT_BAK=$HUD/hmiroot.sh.orig
 UNIT=/run/systemd/system/arcreator.service.d/override.conf
 STAMP=$(date +%Y%m%d_%H%M%S)
 
-if [ -s "$SRC/bt_watcher.sh" ]; then
-  WATCHER=bt_watcher.sh; KIND="蓝牙歌词"
-elif [ -s "$SRC/carlife_watcher.sh" ]; then
-  WATCHER=carlife_watcher.sh; KIND="CarLife歌词"
-else
-  echo "缺少看守脚本：bt_watcher.sh / carlife_watcher.sh"; exit 1
-fi
+# 0.1.2：蓝牙与 CarLife 共用统一看守 hud_watcher.sh v5.8（实车验证：开机、没连手机、断开都自动盖空帧清残留）
+WATCHER=hud_watcher.sh
+[ -s "$SRC/$WATCHER" ] || { echo "缺少看守脚本：hud_watcher.sh"; exit 1; }
+if [ -s "$SRC/bt_hud_lyric.py" ]; then KIND="蓝牙歌词"; else KIND="CarLife歌词"; fi
 
-for f in hud_daemon libar_hud.so start_hud.sh stop_hud.sh cleanup_cache.sh hud_common.sh ar_start_wait.sh "$WATCHER" hud_doctor.sh boot_hud.sh blank_welcome_1225x490.png patch_ar_creator.py; do
+for f in hud_daemon glyph36.gly libar_hud.so start_hud.sh stop_hud.sh cleanup_cache.sh ar_start_wait.sh hud_watcher.sh hud_rect_empty.bin hud_doctor.sh boot_hud.sh blank_welcome_1225x490.png patch_ar_creator.py; do
   [ -s "$SRC/$f" ] || { echo "缺少文件：$f"; exit 1; }
 done
-if [ "$WATCHER" = "bt_watcher.sh" ]; then
+if [ "$KIND" = "蓝牙歌词" ]; then
   [ -s "$SRC/bt_hud_lyric.py" ] || { echo "缺少文件：bt_hud_lyric.py"; exit 1; }
 fi
 
@@ -51,7 +48,7 @@ for p in /proc/[0-9]*; do
 done
 for p in $(pidof light_capture 2>/dev/null); do kill -9 "$p" 2>/dev/null || true; done
 sleep 2
-for f in "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$HUD/cleanup_cache.sh" "$HUD/hud_common.sh" "$DAEMON_DIR/hud_daemon" "$HUD/bt_hud_lyric.py" "$HUD/hud_watcher.sh" "$HUD/$WATCHER" "$HUD/bt_watcher.sh" "$HUD/carlife_watcher.sh"; do
+for f in "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$HUD/cleanup_cache.sh" "$DAEMON_DIR/hud_daemon" "$DAEMON_DIR/glyph36.gly" "$HUD/bt_hud_lyric.py" "$HUD/hud_watcher.sh" "$HUD/hud_rect_empty.bin" "$HUD/bt_watcher.sh" "$HUD/carlife_watcher.sh"; do
   [ -f "$f" ] && cp -p "$f" "$HUD/backup_$STAMP/" 2>/dev/null || true
 done
 
@@ -62,19 +59,20 @@ if [ -f "$DAEMON_DIR/hud_daemon" ]; then
   cat "$SRC/start_hud.sh" > "$HUD/start_hud.sh"
   cat "$SRC/stop_hud.sh" > "$HUD/stop_hud.sh"
   cat "$SRC/cleanup_cache.sh" > "$HUD/cleanup_cache.sh"
-  cat "$SRC/hud_common.sh" > "$HUD/hud_common.sh"
-  cat "$SRC/$WATCHER" > "$HUD/$WATCHER"
+  cat "$SRC/hud_watcher.sh" > "$HUD/hud_watcher.sh"
+  cat "$SRC/hud_rect_empty.bin" > "$HUD/hud_rect_empty.bin"
+  cat "$SRC/glyph36.gly" > "$DAEMON_DIR/glyph36.gly"
   if [ -f "$SRC/bt_hud_lyric.py" ]; then cat "$SRC/bt_hud_lyric.py" > "$HUD/bt_hud_lyric.py"; fi
   cat "$SRC/hud_doctor.sh" > "$HUD/hud_doctor.sh"
   cat "$SRC/boot_hud.sh" > "$HUD/boot_hud.sh"
   cat "$SRC/blank_welcome_1225x490.png" > "$HUD/blank_welcome_1225x490.png"
   cat "$SRC/patch_ar_creator.py" > "$HUD/patch_ar_creator.py"
-  rm -f "$HUD/hud_watcher.sh"
+  rm -f "$HUD/bt_watcher.sh" "$HUD/carlife_watcher.sh"
   rm -rf "$HUD/__pycache__"
 else
   echo "DAEMON_COPY_FAIL"; exit 1
 fi
-chmod 755 "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$HUD/cleanup_cache.sh" "$HUD/$WATCHER" "$HUD/hud_doctor.sh" "$HUD/boot_hud.sh" "$HUD/patch_ar_creator.py"
+chmod 755 "$HUD/start_hud.sh" "$HUD/stop_hud.sh" "$HUD/cleanup_cache.sh" "$HUD/hud_watcher.sh" "$HUD/hud_doctor.sh" "$HUD/boot_hud.sh" "$HUD/patch_ar_creator.py" "$DAEMON_DIR/glyph36.gly"
 [ -f "$HUD/bt_hud_lyric.py" ] && chmod 755 "$HUD/bt_hud_lyric.py" || true
 
 # 3. 备份原厂 imu.txt（只备份一次）
@@ -198,8 +196,7 @@ while [ $i -lt 25 ]; do
       fi
       return 0
     }
-    start_watcher "$WATCHER"
-    if [ "$WATCHER" = "bt_watcher.sh" ]; then start_watcher carlife_watcher.sh; else start_watcher bt_watcher.sh; fi
+    start_watcher hud_watcher.sh
     ok=1
     break
   fi
