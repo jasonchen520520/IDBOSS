@@ -1,3 +1,23 @@
+## 2026-12-31 底座 1.3：商店清单不再被 CDN 缓存骗 + 8091 崩了自己回来
+
+**问题**
+- 0.1.4 已推仓库、tag `v0.1.4` 也打了，但车机上点「同步目录」拿到的还是 0.1.3：jsDelivr 对 `@main` 有约 12 小时缓存，`fastly .../@main/index.json` 一直是旧的（20,698 B，updated 2026-12-30T17:58），而 `@v0.1.4` 已能拉到新版（21,612 B，updated 2026-12-31T07:50）。
+- 8091 商店进程挂了没人拉起：实测 `kill` 掉 store.py，24 秒后端口仍不在。`watchdog.sh` 只巡 22/8090/4445，`idboss.sh` 的插件保活周期更长。
+
+**解决了什么**
+- `market.py` 新增 `index_bases()`：`MARKET_URL` 写着 `@main` 时，先问 `https://data.jsdelivr.com/v1/packages/gh/<user>/<repo>` 要最新版本号，按 `@v<版本>` / `@<版本>` 拉清单（结果缓存 10 分钟），拉不到再回 `@main`；`fetch_index()` 改成按 base 依次试、命中即返回，请求数不增加。
+- 新增 `store_guard.sh`：每 5 秒看 8091，不在就拉起 store.py，单实例、日志 64KB 滚动；`watchdog.sh` 每轮保证它活着。
+- 车机实测（2026-12-31，只动商店进程与这两个脚本，未重启车机、未动 arcreator）：`store.conf` 保持标准 `@main`，`/api/sync` 拿到 `hud-bt-lyric 0.1.4`，`store.log` 记「清单走版本标签：…@v0.1.4」；`kill` 掉 store.py 后 1 秒内 8091 重新监听、`http 200`。
+
+**本次更新了什么**
+- `base/market.py`（11,358 B，sha256 `cf38d5af178acfe520764787cfb56649914ac36823c954aef9519cfb0fffb915`）、新增 `base/store_guard.sh`（811 B）、`base/catalog/plugins.tsv` 中 `hud-bt-lyric` 版本改 0.1.4。
+- 新底座包（不覆盖同名，旧 1.1/1.2 删除）：`packages/IDBOSS-ID4-1.3.zip`（67,396 B，sha256 `f9b0d15bca68fc4a34c8cb6ec474f74c85d321d42a8e56e02d897264387bd256`），包内 `market.py` 为新版、新增 `store_guard.sh`、`watchdog.sh` 加守护引导、`catalog/plugins.tsv` 与线上对齐、`说明.md` / `车友安装说明.txt` 升 1.3。
+- 清理旧包：天气 1.0.0~1.0.3、底座更新 1.0.0/1.0.2/1.0.3、底座 1.1/1.2 全部删除，`packages/CHECKSUMS.txt` 重算。
+- 同步文档：`README.md`、`packages/README.md`、`docs/车友安装指南.md`、`docs/已上架插件操作流程.md` 底座版本统一 1.3。
+
+**验证**
+- 车机 8091 页面 `http 200`；`/api/sync` 返回 `hud-bt-lyric` 0.1.4；HUD 三个进程（守护 3250、看守 5511、取词 1409）未受影响，`/state` 正常。
+
 ## 2026-12-31 HUD 蓝牙歌词 0.1.4：根治「歌词一下有一 下没有」（上车门槛 5→20 秒、清屏线 12→45 秒）
 
 **问题**

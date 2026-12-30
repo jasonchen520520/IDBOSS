@@ -8,7 +8,7 @@
 
 | 文件 | 版本 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|---|
-| [IDBOSS-ID4-1.2.zip](IDBOSS-ID4-1.2.zip) | **1.2（当前版，2026-12-30）** 商店前端/后端换成 2.2.0 那套（`store.py` 32,870 B、`web/index.html` 61,680 B、`market.py` 8,855 B），插件目录 `catalog/plugins.tsv` 与线上 `index.json` 对齐为 **6 个**；说明文件补上 USB 扩展器、6 个插件清单与前置条件 | 64,566 B | `c916143bb94d70e54beaba3ba19917546cafb9d912a15378482937be95171f87` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`fileman.py`、`watchdog.sh`、`web/index.html`、6 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
+| [IDBOSS-ID4-1.3.zip](IDBOSS-ID4-1.3.zip) | **1.3（当前版，2026-12-31）** 修两件事：① `market.py` 先问 jsDelivr 数据接口要仓库最新版本号，按版本标签（如 `@v0.1.4`）拉清单，绕开 `@main` 约 12 小时 CDN 缓存，拉不到再回 `@main`；② 新增 `store_guard.sh`（每 5 秒看 8091，不在就拉起，实测 1 秒内回），`watchdog.sh` 每轮保证它活着。商店仍是 2.2.0，插件目录仍 6 个 | 67,396 B | `f9b0d15bca68fc4a34c8cb6ec474f74c85d321d42a8e56e02d897264387bd256` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`store_guard.sh`、`fileman.py`、`watchdog.sh`、`web/index.html`、6 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
 | [IDBOSS-ID4-1.1.zip](IDBOSS-ID4-1.1.zip) | 1.1（2026-12-29，**旧版，别再用它新装**）商店是旧前端，`catalog` 只有 5 个插件且版本全是老的（CarLife 14.0 / 天气 1.0.0 / 歌词 0.1.0），装完还得再点一次底座更新 | 62,672 B | `d167fea92a464fe2a7239195aa9ff37e9050e0cc2fe5c917a9819bd676a3ee2f` | 只作已装车友回退留存 |
 
 底座装完提供 root SSH、8091 插件商店、8090 文件管理、开机自启守护。**不是安卓 APK，不会在桌面多图标。**
@@ -38,7 +38,7 @@
 | [IDBOSS-ID4-联网体检-1.0.0.tar.gz](IDBOSS-ID4-联网体检-1.0.0.tar.gz) | IDBOSS ID4 联网体检 | 1.0.0 | 4,035 B | ⚠️ 只读诊断件，未实车跑过；不改任何规则 | `0dfac4def9bf6a91ac27900b1332a739eda188606abe26ee8fbc2588d49c35cf` |
 | [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | IDBOSS ID4 底座更新 | **1.0.4（当前版）** | 34,346 B | 商店里的第 6 个插件：界面/插件都能在车上点按钮更新；修 python2 导致 8091 打不开 | `20005d084bdde68088fa6d396be2995145e87c1584af119e5c3dfc987a54cda4` |
 
-**安装前提（前 5 个一样）：** 需要 root 权限 + root SSH；**都不需要 ADB**；先装 `IDBOSS-ID4-1.2.zip` 底座（天气卡片也可按 README 纯 SSH 手动装）；HUD 两个歌词插件首次必须由 root SSH 在驻车 P 挡执行插件目录 `install.sh` 装 HUD 注入本体；蓝牙歌词还要先装 `/data/idboss/py311/bin/python3`。
+**安装前提（前 5 个一样）：** 需要 root 权限 + root SSH；**都不需要 ADB**；先装 `IDBOSS-ID4-1.3.zip` 底座（天气卡片也可按 README 纯 SSH 手动装）；HUD 两个歌词插件首次必须由 root SSH 在驻车 P 挡执行插件目录 `install.sh` 装 HUD 注入本体；蓝牙歌词还要先装 `/data/idboss/py311/bin/python3`。
 **第 6 个（底座更新）不一样：** 在 8091 商店里点「在线安装」就行，不用另开 SSH；它是拿来把商店和插件都在车上点按钮更新的。
 
 **可共存：**

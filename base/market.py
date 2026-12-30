@@ -114,45 +114,109 @@ def listed_only(plugins):
     return [p for p in (plugins or []) if isinstance(p, dict) and p.get("status") in ("verified", "listed")]
 
 
+# ---- 版本标签优先：jsDelivr 对 @main 有约 12 小时缓存，直接拉 @main 会拿到旧清单 ----
+_VER_CACHE = {}
+
+
+def _num_key(v):
+    out = []
+    for p in str(v).lstrip("vV").split("."):
+        n = ""
+        for ch in p:
+            if ch.isdigit():
+                n += ch
+            else:
+                break
+        out.append(int(n) if n else 0)
+    return out
+
+
+def repo_latest_version(store, user, repo, ttl=600):
+    """问 jsDelivr 数据接口要仓库最新版本号（tag），查不到返回空串。结果缓存 ttl 秒。"""
+    key = user + "/" + repo
+    now = time.time()
+    c = _VER_CACHE.get(key)
+    if c and (now - c[0]) < ttl:
+        return c[1]
+    ver = ""
+    api = "https://data.jsdelivr.com/v1/packages/gh/%s/%s?t=%d" % (user, repo, int(now))
+    try:
+        blob = http_get(store, api, timeout=8)
+        d = json.loads(blob.decode("utf-8", "ignore"))
+        vs = [str(v.get("version")) for v in (d.get("versions") or []) if v.get("version")]
+        if vs:
+            vs.sort(key=_num_key)
+            ver = vs[-1]
+    except Exception:
+        ver = ""
+    _VER_CACHE[key] = (now, ver)
+    return ver
+
+
+def index_bases(store, base):
+    """清单地址候选：最新版本标签优先，@main 兜底（缓存旧清单时才用）。"""
+    out = [base]
+    try:
+        tail = base.split("/gh/", 1)[1]
+        user, rest = tail.split("/", 1)
+        repo, ref = rest.split("@", 1)
+        repo = repo.split("/", 1)[0]
+        if ref in ("main", "master"):
+            ver = repo_latest_version(store, user, repo)
+            if ver:
+                v0 = ver.lstrip("vV")
+                head = base[:-(len(ref))]
+                out = [head + "v" + v0, head + v0, base]
+    except Exception:
+        pass
+    return out
+
+
 def fetch_index(store):
-    """拉取远程清单，返回 (plugins列表, 错误信息)。WiFi优先，失败按策略回落。
-    多线（gh-proxy / GitHub / jsDelivr）都拉到就取 meta.updated 最新那份——代理缓存旧清单时车友仍能看到新版。"""
+    """拉取远程清单，返回 (plugins列表, 错误信息)。
+    先按最新版本标签取（绕开 jsDelivr @main 约 12 小时缓存），标签不通再回 @main；
+    同一份清单多线（gh-proxy / 直连 / jsDelivr）都拉到就取 meta.updated 最新那份。"""
     base = market_url(store)
     if not base:
         return [], "未配置 MARKET_URL"
-    url = base + "/index.json"
+    bust = "?t=%d" % int(time.time())
     last = ""
-    bust = ("&" if "?" in url else "?") + "t=%d" % int(time.time())
-    got = []
-    for cand in url_candidates(url):
-        for attempt in (1, 2):
-            try:
-                blob = http_get(store, cand + bust, timeout=10)
-                data = json.loads(blob.decode("utf-8", "ignore"))
-                pl = listed_only(data.get("plugins", []))
-                if pl:
-                    upd = str((data.get("meta") or {}).get("updated", ""))
-                    got.append((upd, pl, cand))
+    for b in index_bases(store, base):
+        url = b + "/index.json"
+        got = []
+        for cand in url_candidates(url):
+            for attempt in (1, 2):
+                try:
+                    blob = http_get(store, cand + bust, timeout=10)
+                    data = json.loads(blob.decode("utf-8", "ignore"))
+                    pl = listed_only(data.get("plugins", []))
+                    if pl:
+                        upd = str((data.get("meta") or {}).get("updated", ""))
+                        got.append((upd, pl, cand))
+                        break
+                    last = "清单是空的"
                     break
-                last = "清单是空的"
-                break
-            except URLError as e:
-                last = "联网失败：%s" % e
-                # 第一遍失败、且 WiFi 占着不能出网时，再试一次走蜂窝
-                if attempt == 1 and allow_cellular(store) and _has_wifi():
-                    continue
-                break
-            except Exception as e:
-                last = "解析清单失败：%s" % e
-                break
-    if got:
-        if len(got) > 1:
-            got.sort(key=lambda x: x[0])
-            store.log("清单多线比对：%d 条线，取 updated=%s" % (len(got), got[-1][0] or "无"))
-        upd, pl, cand = got[-1]
-        if cand != url:
-            store.log("清单改走镜像：%s" % cand.split("/")[2])
-        return pl, ""
+                except URLError as e:
+                    last = "联网失败：%s" % e
+                    if attempt == 1 and allow_cellular(store) and _has_wifi():
+                        continue
+                    break
+                except Exception as e:
+                    last = "解析清单失败：%s" % e
+                    break
+        if got:
+            if len(got) > 1:
+                got.sort(key=lambda x: x[0])
+                store.log("清单多线比对：%d 条线，取 updated=%s" % (len(got), got[-1][0] or "无"))
+            upd, pl, cand = got[-1]
+            if b != base:
+                store.log("清单走版本标签：%s" % b.split("/gh/")[-1])
+            if cand != url:
+                try:
+                    store.log("清单改走镜像：%s" % cand.split("/")[2])
+                except Exception:
+                    pass
+            return pl, ""
     return [], last or "联网失败（检查热点/MARKET_URL/token）"
 
 

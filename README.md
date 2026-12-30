@@ -2,7 +2,7 @@
 
 面向 **ID.4 CROZZ / ID.3 / ID.4 X**（ICAS3 / MEB Gen1 车机，实车验证基线：SW 3001 + HMI HCN1.1.153 + 1560×700 + 原厂 AR-HUD）。
 
-本仓库只保留 **6 个插件 + IDBOSS ID4 底座包（当前 1.2）+ 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS ID4 商店在线清单，只列这 6 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
+本仓库只保留 **6 个插件 + IDBOSS ID4 底座包（当前 1.3）+ 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS ID4 商店在线清单，只列这 6 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
 
 > 刷机有风险，出问题自负；仅个人学习交流，禁止商业用途。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
@@ -29,13 +29,13 @@
 1. [车友安装指南](docs/车友安装指南.md)：准备 U 盘 + USB 键盘 + 笔记本，装 IDBOSS ID4 底座，验收 SSH/8091/8090，回滚。
 2. [已上架插件操作流程](docs/已上架插件操作流程.md)：6 个插件前置、安装、验收、停用卸载、回滚总览（每个插件细节以各自 README 为准）。
 3. [插件清单](docs/插件清单.md) / [插件能不能用总表](docs/插件能不能用总表.md)：6 个保留插件的状态、固件、验证边界。
-4. [packages/README.md](packages/README.md)：底座包（1.2）、6 个商店包、2 个完整源码包与校验值。
+4. [packages/README.md](packages/README.md)：底座包（1.3）、6 个商店包、2 个完整源码包与校验值。
 5. [发布流程与写法](docs/发布流程与写法.md)：每次更新必须写清「问题 / 解决了什么 / 本次更新了什么」，并在同一次提交里同步 IDBOSS 商店清单（`index.json`）与安装包。
 
 最短流程：
 
 ```text
-U 盘 FAT32 放 IDBOSS-ID4-1.2.zip 解压文件 + 自己的 id_ed25519.pub
+U 盘 FAT32 放 IDBOSS-ID4-1.3.zip 解压文件 + 自己的 id_ed25519.pub
 → 车机 P 挡通电插 U 盘/键盘，Ctrl+Alt+F1 进 root（用户 root，空密码）
 → sh /tmp/swdlusb/install
 → sh /tmp/swdlusb/addkey.sh
@@ -70,7 +70,7 @@ U 盘 FAT32 放 IDBOSS-ID4-1.2.zip 解压文件 + 自己的 id_ed25519.pub
 |---|---|
 | `plugins/` | 仅 6 个保留插件目录；每个目录内 README 写清 root/SSH/ADB 前置、脚本、安装、验收、回滚、避坑 |
 | `posts/` | 整车各设备/功能深度分析帖子与总目录 |
-| `packages/` | `IDBOSS-ID4-1.2.zip` 底座、6 个商店包、2 个 HUD 完整源码包、`CHECKSUMS.txt`、`README.md` |
+| `packages/` | `IDBOSS-ID4-1.3.zip` 底座、6 个商店包、2 个 HUD 完整源码包、`CHECKSUMS.txt`、`README.md` |
 | `docs/车友安装指南.md` | 底座安装/SSH/验收/回滚 + 6 个插件总览 |
 | `docs/已上架插件操作流程.md` | 6 个插件操作流程总览（链接到各插件 README） |
 | `docs/插件清单.md`、`docs/插件能不能用总表.md` | 保留插件清单、验证状态 |
