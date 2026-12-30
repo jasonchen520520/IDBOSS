@@ -17,6 +17,15 @@
 #   同时状态与可见性合成一次请求，每轮少一次 weatherTileInfos 调用。
 # v9（2026-12-30，修“重启后还是十几秒/几十秒才出数”）：开机前 120 秒不判前台——实测开机时 androidRunningApp
 #   挂着还在启动的安卓进程，老逻辑一直“有前台就不抢”，白等 40 秒；入口接口没起来（安卓未就绪）改 2 秒重试，不吃 15 秒退避。
+# v10（2026-12-30，实车复测后收口）：
+#   ① 计时全换成 /proc/uptime 单调秒：开机早期 RTC 没校准（日志出现 2025-12-02），date +%s 会跳，
+#      “前 120 秒快速窗口”和日志里的耗时都算不准。现在每行日志带 [up=Xs]，下次开机可以直接量。
+#   ② 开机头 90 秒只探安卓入口：v9 每轮先查卡片+前景 App（各 5 秒超时），安卓没起来时每轮白花约 10 秒；
+#      现在入口没起来就 1 秒重试、curl 超时收到 2 秒，入口一露面立刻补数。
+#   ③ 保鲜刷新不再死等 5 秒：每 1 秒比一次卡片内容，一变就回桌面，最多等 WAIT_OPEN 秒。
+#   ④ 修 boot 把锁遗传给 watch 的漏洞：v9 的 boot 加锁后直接 spawn watch，watch 继承 fd，锁跟着 watch 走；
+#      boot 一旦被杀锁不释放，新 boot 永远起不来，“崩了自动就位”等于没有。现在 spawn 时显式关掉 fd 7。
+#   ⑤ boot 看护 30 秒 → 5 秒：watch 被关/崩，5 秒内自动就位。
 # 用法：weather_kick.sh check | kick | watch | boot
 
 set -u
@@ -30,10 +39,12 @@ WAIT_OPEN=${WAIT_OPEN:-5}
 WAIT_MAX=${WAIT_MAX:-6}
 REFRESH=${REFRESH:-1800}
 PROBE=https://hu-mod4.mosc.faw-vw.com
+JT=${JT:-5}
 
 mkdir -p "$DIR"
-log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >>"$LOG"; }
-json() { curl -s --max-time 5 "$1" 2>/dev/null; }
+now() { cut -d. -f1 /proc/uptime 2>/dev/null || date +%s; }
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') [up=$(now)s] $*" >>"$LOG"; }
+json() { curl -s --max-time "$JT" "$1" 2>/dev/null; }
 
 # ---------- 网络自愈 ----------
 have_route() { ip route show default 2>/dev/null | grep -q . ; }
@@ -93,9 +104,9 @@ tile_visible() { city_tile | grep -q '"visibility":true' && echo true || echo fa
 running_app() { json "$AC/androidcontrol/informations/" | sed -n 's/.*"androidRunningApp":"\([^"]*\)".*/\1/p'; }
 
 kick() {
-  t0=$(date +%s)
+  t0=$(now)
   st0=$(tile_status)
-  w=$(weather_entry); h=$(home_entry)
+  w="${1:-$(weather_entry)}"; h=$(home_entry)
   if [ -z "$w" ] || [ -z "$h" ]; then log "kick: entry not found (w=$w h=$h)"; return 2; fi
   r=$(curl -s --max-time 6 -X POST -H 'Content-Type: application/json' \
       -d "{\"entryPoint\":\"$w\",\"status\":\"pending\",\"type\":\"showEntryPoint\"}" \
@@ -103,10 +114,16 @@ kick() {
   case "$r" in *ok*) : ;; *) log "kick: open failed $r"; return 1 ;; esac
   # v6：不再固定等 5 秒。
   # 卡片本来没数据（补数）：每 1 秒查一次，一出数立刻回桌面，最短 1~2 秒。
-  # 卡片本来有数据（30 分钟保鲜）：数据一直在，只能固定等 App 取回新值。
+  # 卡片本来有数据（30 分钟保鲜）：v10 改成每 1 秒比卡片内容，一变就回桌面（实测 2.3~2.5 秒刷回），最多等 WAIT_OPEN 秒。
   wt=0
   if [ "$st0" = "available" ]; then
-    sleep "${WAIT_OPEN:-5}"; wt="${WAIT_OPEN:-5}"
+    base=$(city_tile)
+    i=0
+    while [ "$i" -lt "${WAIT_OPEN:-5}" ]; do
+      sleep 1; i=$((i+1))
+      if [ "$(city_tile)" != "$base" ]; then wt="$i"; break; fi
+    done
+    [ "$wt" = "0" ] && wt="max"
   else
     i=0
     while [ "$i" -lt "${WAIT_MAX:-6}" ]; do
@@ -125,7 +142,7 @@ kick() {
     case "$(running_app)" in *weatheronline*) : ;; *) break ;; esac
   done
   st=$(tile_status)
-  log "kick: done status=$st cost=$(( $(date +%s) - t0 ))s wait=${wt}s st0=${st0:-?}"
+  log "kick: done status=$st cost=$(( $(now) - t0 ))s wait=${wt}s st0=${st0:-?} up=$(now)s"
   [ "$st" = "available" ]
 }
 
@@ -139,31 +156,38 @@ check() {
 watch() {
   exec 9>"$LOCK"
   flock -n 9 || exit 0
-  t_watch=$(date +%s)
-  log "watch: start v9 pid=$$"
+  t_watch=$(now)
+  log "watch: start v10 pid=$$ up=$(now)s"
   backoff=15
   # v6：首轮不体检网络，先把卡补出来；之后每 60 秒体检一次（v5 首轮先跑 nslookup/curl 会白拖几秒）
   last_nf=$(date +%s)
   while :; do
+    el=$(( $(now) - t_watch ))
+    # v10：开机头 90 秒只探安卓入口，没起来就 1 秒后再试（不再每轮白等卡片+前景两次 5 秒超时）
+    if [ "$el" -lt 90 ]; then
+      JT=2
+      w=$(weather_entry)
+      if [ -z "$w" ]; then sleep 1; continue; fi
+    else
+      JT=5
+      w=""
+    fi
     # 网络体检：最多 60 秒一次；v4 每轮都跑 nslookup/curl（各带超时），是出卡慢的主因之一
     if [ "$(( $(date +%s) - last_nf ))" -ge 60 ]; then
       last_nf=$(date +%s)
       { have_route && dns_ok; } || net_fix >/dev/null 2>&1
     fi
     # v8：卡片没数据就直接补，不再拿“桌面可见”当门禁。
-    #     v7 只在开机 90 秒内豁免可见判断，若补数失败（entry 没起来/没网）过了 90 秒又被卡住，
-    #     卡片一直是“不可用”就永远不会再补。现在按 status 走：没数据必补，有数据才做保鲜。
-    #     顺带把 status/visibility 合成一次请求，每轮少一次 weatherTileInfos 调用。
+    #     按 status 走：没数据必补，有数据才做保鲜。status/visibility 合成一次请求，每轮少一次调用。
     tile=$(city_tile)
     st=$(echo "$tile" | sed -n 's/.*"status":"\([^"]*\)".*/\1/p')
     vis=$(echo "$tile" | grep -q '"visibility":true' && echo true || echo false)
     app=$(running_app)
     if [ "$st" != "available" ]; then
-      # v9：开机头 120 秒不判前台。实测开机初期 androidRunningApp 挂着还在启动的安卓进程，
-      #     老逻辑因此一直“有前台 App 就不抢”，白等 40 秒才补。开机阶段用户还没在用车机，抢一下无感。
-      #     入口没起来（安卓还没就绪）时 2 秒后再试，不吃 15 秒退避。
-      if [ -z "$app" ] || [ "$(( $(date +%s) - t_watch ))" -lt 120 ]; then
-        kick; rc=$?
+      # v9：开机头 120 秒不判前台（开机初期 androidRunningApp 挂着还在启动的安卓进程，老逻辑白等 40 秒）。
+      #     入口没起来时 2 秒后再试，不吃 15 秒退避。
+      if [ -z "$app" ] || [ "$el" -lt 120 ]; then
+        kick "$w"; rc=$?
         if [ "$rc" = "0" ]; then
           date +%s >"$STATE"; backoff=15; sleep 30
         elif [ "$rc" = "2" ]; then
@@ -172,7 +196,7 @@ watch() {
           sleep "$backoff"; backoff=$((backoff*2)); [ $backoff -gt 60 ] && backoff=60
         fi
       fi
-    elif [ "$vis" = "true" ] || [ "$(( $(date +%s) - t_watch ))" -lt 90 ]; then
+    elif [ "$vis" = "true" ] || [ "$el" -lt 90 ]; then
       # 卡片有数据：定时保鲜，否则温度/天气/时间一直停在开机那次（原厂 15 分钟自动刷新被定位授权挡掉）
       last=$(cat "$STATE" 2>/dev/null || echo 0)
       [ -n "$last" ] || last=0
@@ -180,22 +204,23 @@ watch() {
         if kick; then date +%s >"$STATE"; sleep 30; else sleep 120; fi
       fi
     fi
-    # v7：开机初期 3 秒一轮快速出数，120 秒后回到 10 秒
-    if [ "$(( $(date +%s) - t_watch ))" -lt 120 ]; then sleep 3; else sleep 10; fi
+    # v10：开机初期 2 秒一轮快速出数（v7 是 3 秒），120 秒后回到 10 秒
+    if [ "$el" -lt 120 ]; then sleep 2; else sleep 10; fi
   done
 }
 
 boot() {
   # v6：开机不再先修网（天气 App 在安卓侧取数，Linux 侧修网帮不上）。
   # v7：开机钩子会被触发多次，第二份 boot 直接退出；已有 watch 就静默等待，不再刷 already running。
+  # v10：spawn watch 时关掉 fd 7，否则锁跟着 watch 走，boot 一死新 boot 永远起不来。
   exec 7>"$DIR/boot.lock"
   flock -n 7 || exit 0
-  log "boot: 直接补数（网络体检交给 watch）"
+  log "boot: 直接补数（网络体检交给 watch）up=$(now)s"
   while :; do
     if ps -ef 2>/dev/null | grep -q "[w]eather_kick.sh watch"; then
-      sleep 30
+      sleep 5
     else
-      /bin/sh "$0" watch
+      /bin/sh "$0" watch 7>&-
     fi
   done
 }

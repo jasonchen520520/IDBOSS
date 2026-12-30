@@ -1,3 +1,24 @@
+## 2026-12-30 天气插件 1.0.4（v10）：修「重启后还要十几秒」残留 + 修 boot 死后起不来
+
+**问题**
+- 1.0.3（v9）装车后「重启后还要十几秒才出天气」仍有残留，而且日志算不出准确耗时：开机早期车机 RTC 没校准，日志时间戳直接跳 `2025-12-02 02:34:39`，`date +%s` 也不单调，脚本里“前 120 秒快速窗口”和 cost 都算不准。
+- 开机头 90 秒脚本每轮先查卡片状态、再查前景 App（各 5 秒超时）；安卓没起来时一轮白花约 10 秒才轮到“探入口”，实车从脚本启动到第一次真正补数隔了近 50 秒。
+- 卡片有数据的保鲜分支固定死等 5 秒，`weatherTileInfos` 确实没有更新时间字段，但可以比内容。
+- **boot 把锁遗传给 watch**：`exec 7>boot.lock` 加锁后直接 spawn watch，watch 继承 fd，锁跟着 watch 走；boot 一被杀锁不释放，新 boot 永远 `flock -n` 失败 —— “崩了自动就位”实际等于没有。看护还要 30 秒才查一次。
+
+**解决了什么**
+- 计时全换 `/proc/uptime` 单调秒，日志每行带 `[up=Xs]`，下次冷启动可直接量「Linux 起来 → 出数」几秒。
+- 开机头 90 秒只探安卓入口：入口没起来 1 秒重试、curl 超时收到 2 秒，入口一露面立刻补数。
+- 保鲜改为每秒比卡片内容、一变就回桌面，最多等 `WAIT_OPEN` 秒。
+- boot spawn watch 时 `7>&-` 关掉继承的锁；看护 30 秒 → 5 秒。
+- 实车验证（3001 / HCN1.1.153，未重启车机）：`kill` watch 后 boot 5 秒内拉起新实例，`boot.lock` 不再被 watch 持有；`check` 显示 `tile: status=available`；手动 `kick` 返回 `rc=0 cost=6s wait=max st0=available`（保鲜分支数据没变，等满 5 秒属预期）。
+
+**本次更新了什么**
+- `plugins/weather-card-keepalive/weather_kick.sh` 升 v10（上述五处），`manifest.json` / `build.json` 升 1.0.4 并同步 behavior 与哈希。
+- 新增 `packages/IDBOSS-ID4-天气常驻卡片-1.0.4.tar.gz`（14,839 B，sha256 `0a4ebdb7fa7acf6841a0e469e201cad43e4f169b3210c8f5ecf3eb779863d1a3`），不覆盖 1.0.3。
+- `index.json` 天气条目改 1.0.4 / file_url / sha256 / size / function / guide 验收 / note / whats_new；`packages/README.md`、`CHECKSUMS.txt`、`base/catalog/plugins.tsv`、插件 README 同步。
+- 待办：v10 开机提速的确切秒数要等下一次真实冷启动看 `[up=Xs]`（本轮按用户要求没有重启车机）。
+
 ## 2026-12-30 底包 1.2（修「底包内容过期」）+ 全站文档口径统一
 
 **问题**

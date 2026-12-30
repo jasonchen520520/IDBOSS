@@ -1,7 +1,7 @@
 {
   "id": "weather-card-keepalive",
   "name": "IDBOSS ID4 天气常驻卡片",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "supported_system_versions": [
     "2961",
     "2978",
@@ -39,28 +39,31 @@
     "backfill_gate": "status（卡片没数据就补，不看可见性）",
     "boot_net_try": 0,
     "watch_interval_sec": 10,
-    "watch_interval_fast_sec": 3,
+    "watch_interval_fast_sec": 2,
     "fast_window_sec": 120,
+    "entry_probe_window_sec": 90,
+    "entry_probe_interval_sec": 1,
+    "entry_probe_curl_timeout_sec": 2,
+    "offset_by": "uptime（/proc/uptime 单调秒，不吃开机 RTC 未校准）",
     "no_visible_gate_sec": 90,
     "wait_open_sec": 5,
     "wait_max_sec": 6,
     "refresh_sec": 1800,
+    "refresh_detect": "每 1 秒比卡片内容，变了就回桌面",
     "backoff_sec": [
       15,
       30,
       60
     ],
     "net_check_interval_sec": 60,
-    "restart_on_crash_sec": 10,
+    "restart_on_crash_sec": 5,
     "no_front_gate_sec": 120,
     "entry_retry_sec": 2
   },
   "sources": {
-    "weather_kick.sh": "1f80ac9040395ff8dcd2cc022a44e178fa3ddf648b9950ed403f6869902a5ca5",
+    "weather_kick.sh": "a38ba738956328e620ce2a0f87293a22bf0fc5736b0633a7d7c83b49f483381e",
     "install.sh": "e56ee13ef868af54b88c12cd3f86ff192a820beaf70f93a571aaa6c60be02e1c",
-    "cleanup.sh": "534eb1fbef5a6eabd21f5a4734044fde0b04b76190a7500739fb4fd6be43e5fd",
-    "manifest.json": "f5553558097b9e9a661c59e6eed613ae87d170bd7355a7a217b3c74bafbd8c86",
-    "README.md": "85e236d49430c86ce8ba9b6d5c9c3b5b91af68b85d5f4eb70e70c318f3733e73"
+    "cleanup.sh": "534eb1fbef5a6eabd21f5a4734044fde0b04b76190a7500739fb4fd6be43e5fd"
   },
-  "notes": "纯 shell，不碰固件与原厂进程。v9：开机前 120 秒不判前台、入口没就绪 2 秒重试（修开机白等几十秒）。v8：补数按 status 走、失败 15/30/60 秒退避、status/visibility 合并一次请求。v7：开机不等可见、前 120 秒 3 秒一轮、boot 用 flock 防重复。v6：补数每秒查状态、一出数立刻回桌面。保鲜每 30 分钟一次（REFRESH 可调，0 关闭）。"
+  "notes": "纯 shell，不碰固件与原厂进程。sources 只列 payload 脚本；manifest.json / README.md / 包本身的 sha256 见仓库 packages/CHECKSUMS.txt。v10：计时改用 /proc/uptime（开机 RTC 未校准也不乱），开机头 90 秒只探安卓入口、1 秒重试、curl 超时 2 秒；保鲜刷新每秒比内容、变了就回桌面；修 boot 把 flock 遗传给 watch 导致「boot 死后新 boot 起不来」；看护 30 秒→5 秒。v9：开机前 120 秒不判前台。v8：按 status 补数。v7：不等可见、前 120 秒快速轮。v6：每秒查状态、一出数回桌面。"
 }

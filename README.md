@@ -11,7 +11,7 @@
 | 插件 | 版本 | 作用 | 适用 / 验证状态 | 完整说明（前置/脚本/安装/验收/回滚/避坑） |
 |---|---|---|---|---|
 | IDBOSS ID4 CarLife 全屏 V14 | 14.1 | CarLife 投屏铺满 1558×696、盖掉左侧 195px 侧栏，退出恢复原厂；14.1 修字印 | ID.4 CROZZ 3001/HCN1.1.153/1560×700；实车跑过+14.1字印修复待复验；仍有图标偏小、点进约 0.5 秒拉扯 | [plugins/carlife-fullscreen-v14/README.md](plugins/carlife-fullscreen-v14/README.md) |
-| IDBOSS ID4 天气常驻卡片 | 1.0.3 | 卡片没数据就拉起天气 App、每秒查状态、一出数立刻回桌面，补数实测 3 秒；开机不再死等卡片可见和安卓前台 | ID.4 CROZZ 3001/HCN1.1.153；1.0.0 已实车验证，1.0.3 装机实测出数 3 秒 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
+| IDBOSS ID4 天气常驻卡片 | 1.0.4 | 卡片没数据就拉起天气 App、每秒查状态、一出数立刻回桌面，补数实测 2~3 秒；v10 开机头 90 秒只盯安卓入口（1 秒重试），计时改 `/proc/uptime`、日志带 `[up=Xs]`，修 boot 死后起不来 | ID.4 CROZZ 3001/HCN1.1.153；1.0.0 已实车验证，1.0.4 装机热替换 + `check`/`kick` 实测通过 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
 | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.1 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 v6.2 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
 | IDBOSS ID4 HUD CarLife歌词 | 0.1.1 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；底层 0.2.9 已实车验证；0.1.1 修复旧歌词残留，待实车复验 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
 | IDBOSS ID4 联网体检 | 1.0.0 | 只读拍清联网栈：iptables 全表与 ANDROID_ISOLATION 链、白名单候选文件、23002/23003 监听、常用域名连通性，不改任何规则 | ID.4 CROZZ 3001/HCN1.1.153；只读诊断件，待实车跑 | [plugins/net-doctor/README.md](plugins/net-doctor/README.md) |

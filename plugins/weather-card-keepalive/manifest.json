@@ -2,7 +2,7 @@
   "schema_version": 2,
   "id": "weather-card-keepalive",
   "name": "IDBOSS ID4 天气常驻卡片",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "supported_system_versions": [
     "2961",
     "2978",
@@ -34,19 +34,20 @@
   "desc": "上车不用手点，桌面天气卡自己出温度：卡片没数据就自动「拉起天气 App → 每秒查状态 → 一出数回桌面」，补数实测 2~3 秒；开机不再白等前台和入口。",
   "function": [
     "卡片没数据就补：拉起天气 App 后每秒查 weatherTileInfos，一出数立刻回桌面（实测 2~3 秒），入口 UUID 运行时动态查",
-    "v9 开机前 120 秒不判前台、入口没就绪 2 秒重试——修掉「重启后白等几十秒才出天气」",
+    "v10 开机头 90 秒只探安卓入口：入口没起来 1 秒重试、curl 超时收到 2 秒，不再每轮白等卡片+前景两次 5 秒超时",
+    "v10 计时改用 /proc/uptime 单调秒，开机 RTC 没校准也不会把「前 120 秒快速窗口」算错；日志每行带 [up=Xs] 可直接量开机耗时",
     "补数不看卡片可见性，按 status 走：没数据必补，失败按 15/30/60 秒退避一直重试，不会「失败一次就再也不补」",
-    "开机不等卡片可见（前 90 秒）、前 120 秒 3 秒一轮，开机出数 3~5 秒（原来要白等 30 秒）",
-    "保鲜：卡片有数据后每 30 分钟刷新一次（仅桌面且无前台 App 时），温度/天气不再停在开机那次",
-    "boot 用文件锁只留一份；看守崩溃/被杀后 10 秒内自动重起；flock 单实例防双开"
+    "开机不等卡片可见（前 90 秒）、前 120 秒 2 秒一轮，开机出数比 v9 更快",
+    "保鲜：卡片有数据后每 30 分钟刷新一次（仅桌面且无前台 App 时），v10 改成每秒比卡片内容、一变就回桌面，不再干等 5 秒",
+    "boot 用文件锁只留一份，spawn watch 时关掉继承的 fd（v9 会遗传锁，导致 boot 死后新 boot 起不来）；看守被关/崩 5 秒内自动重起"
   ],
-  "risk": "补数/保鲜时会闪约 5 秒天气界面（保鲜默认 30 分钟最多一次，开车导航时不会跳）；会改 /etc/resolv.conf（仅当原 DNS 坏，已备份可还原）；不改固件、不杀原厂进程",
+  "risk": "补数/保鲜时会闪约 3~5 秒天气界面（保鲜默认 30 分钟最多一次，开车导航时不会跳）；会改 /etc/resolv.conf（仅当原 DNS 坏，已备份可还原）；不改固件、不杀原厂进程",
   "guide": [
     "适用：ID.4 CROZZ / 3001 / HCN1.1.153 实车验证；manifest 写支持 2961/2978/2995/3001，但仅 3001 实车验证。",
     "前置：需要 root 权限 + root SSH；不需要 ADB；需要可写 /lge/app_rw/wlan/boot-root.sh；依赖车机自带 sh/curl/flock/iw/ip/nslookup/sed/awk/grep，不需要 Java/Python3.11。",
     "安装方式A：http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS ID4 天气常驻卡片」→「在线安装」→「插件」页「启用」。",
     "安装方式B（不走商店）：把插件目录传到车机 /tmp/weather-src，root SSH 执行 sh /tmp/weather-src/install.sh；脚本会部署到 /data/local/weather、备份 boot-root.sh、在 exit 0 前插幂等钩子并启动。",
-    "验收：sh /data/local/weather/weather_kick.sh check 输出 route/dns/net/tile 四行；整车下电再上电，不手点天气，3~5 秒桌面天气卡自动出温度；放 30 分钟以上应看到第二次 kick 保鲜刷新；日志 tail -f /data/local/weather/weather_kick.log。",
+    "验收：sh /data/local/weather/weather_kick.sh check 输出 route/dns/net/tile 四行；整车下电再上电，不手点天气，桌面天气卡应自动出温度；量真实耗时看日志 tail -f /data/local/weather/weather_kick.log 里的 [up=Xs]（从车机 Linux 起来到 kick done 的秒数），不要看 date 时间戳（开机早期 RTC 还没校准）；放 30 分钟以上应看到第二次 kick 保鲜刷新。",
     "停用/卸载/回滚：sh /data/idboss/plugins/weather-card-keepalive/cleanup.sh（商店安装）或 sh /tmp/weather-src/cleanup.sh（SSH 手动安装）（停看守+摘钩子+还原 resolv.conf）；回滚后恢复原厂需手点天气。",
     "避坑：连着热点≠有网、Linux 没网≠安卓没网；入口 UUID 运行时查不能硬编码；别用 ip link set wlan0 down（会断 AP/SSH）；别用 pkill -f weather_kick.sh（会杀 SSH 自己）；补数会闪 1~3 秒天气界面，嫌保鲜闪可设 REFRESH=0 关掉。"
   ]
