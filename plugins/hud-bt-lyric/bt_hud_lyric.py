@@ -18,10 +18,10 @@ MAX_FWD_US = 600000000
 STALL_RESYNC = 2.5
 IDLE_CLEAR = 1.0      # 非播放连续 1 秒后清 HUD
 IDLE_RECLEAR = 60.0   # 空闲期间每 60 秒补清一次，防某次清理失败留残句
-STALL_CLEAR = 12.0    # 报 playing 但歌词时间戳 12 秒不动 = 假播放，清屏
+STALL_CLEAR = 45.0    # 报 playing 但歌词时间戳 45 秒不动 = 假播放，清屏
 PROBE_EVERY = 1.0     # 待确认/假播放时每 1 秒轻探一次时间戳
 CONFIRM_LINES = 2     # 连上后必须看到歌词时间戳连续前进 2 次，才算真的在放歌
-CONFIRM_WINDOW = 5.0  # 两次前进必须在 5 秒内，否则重新计数（单条旧歌词永远过不了门）
+CONFIRM_WINDOW = 20.0  # 两次前进必须在 20 秒内（慢歌/有声书一句常 5~15 秒），否则重新计数（单条旧歌词永远过不了门）
 
 def log(msg):
     try:

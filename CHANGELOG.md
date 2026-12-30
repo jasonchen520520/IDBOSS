@@ -1,3 +1,25 @@
+## 2026-12-31 HUD 蓝牙歌词 0.1.4：根治「歌词一下有一 下没有」（上车门槛 5→20 秒、清屏线 12→45 秒）
+
+**问题**
+- 用户反馈上车放歌，HUD 歌词一下有一 下没有，有时十几分钟一直空白。
+- 车机日志 `bt_hud_lyric.log` 给出确切原因：取词脚本 v6.8 上车后要先过「确认闸门」——必须看到歌词时间戳连续前进 2 次、且两次间隔不超过 `CONFIRM_WINDOW=5 秒` 才放行显示。实际慢歌/有声书一句常 5~15 秒才推进一次，于是永远到不了第 2 次，`gate-reset no-progress` 反复触发；历史累计 `gate-advance` 84 次、`live-on` 只有 24 次，2026-12-30 23:20:38 开播到 23:35:52 才第一次放行。
+- 第二段：`STALL_CLEAR=12 秒` 的假播放清屏线太短，间奏/长句一超 12 秒就清屏退回闸门，来回闪。
+- 另用 `POST /lyric` 实测确认：闸门里每次 `gate-advance` 都会 `push_lyric('')` 清一次屏，被清掉的时刻与日志时间戳完全对齐。
+
+**解决了什么**
+- `CONFIRM_WINDOW 5.0→20.0`、`STALL_CLEAR 12.0→45.0`；「连续 2 次推进才放行」的防残留逻辑保留，隔夜蓝牙补发的单条旧词仍过不了门。
+- 车机实测（2026-12-30 23:41，只重启取词进程，未重启整机、未重启 arcreator）：重启后 23:41:47 开播 → 23:41:58 `live-on`（6 秒出词）→ 连续 57 秒 `new-line` 逐句同步 → 23:43:15 暂停后 1 秒内 `idle-clear` 清屏干净。
+- 现场 `curl /state` 复核：歌词文本随播放逐句变化，`enabled=true`。
+
+**本次更新了什么**
+- `plugins/hud-bt-lyric/bt_hud_lyric.py`：两个常数（v6.9）。
+- `plugins/hud-bt-lyric/idboss/manifest.json`：版本 0.1.4，描述/风险/指南补 0.1.4 段。
+- 新包（不覆盖同名，旧 0.1.3 蓝牙包删除）：`packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.4.tar.gz`（4,810,631 B，sha256 `685ce36c491ac17c3d267464076e217a64c85d51d73ecfc428dfb52b8b272b2e`）。CarLife 歌词仍为 0.1.3，未动。
+- 同步：`index.json`（file_url/sha256/size/desc/function/guide/risk/whats_new）、`packages/CHECKSUMS.txt`、`base/catalog/plugins.tsv`、`README.md`、`packages/README.md`、`plugins/README.md`、`docs/*`、`docs/store-preview.html`、插件自身 README。
+
+**验证**
+- 只在 WIN 侧 SSH 进车机改文件与重启取词进程，车机未重启、原厂服务未动；改前已备份 `/data/local/hud/bt_hud_lyric.py.bak_v69_20261231`。
+
 ## 2026-12-30 商店市场镜像顺序修正：raw 与 cdn.jsdelivr 在车机上都不通，fastly 才能拿到最新
 
 **问题**：车机（3001 / euto-v9）实测三个源：`raw.githubusercontent.com` 超时不通（http 000）、`cdn.jsdelivr.net` 也是 000、`gh-proxy.com` 通但**会缓存旧文件**（同步拿到的还是上一版 0.1.2，实际仓库已 0.1.3）。而 `market.py` 的 `url_candidates()` 顺序是 gh-proxy → 原链 → cdn.jsdelivr，既没有实测唯一可用的 `fastly.jsdelivr.net`，又把带缓存的 gh-proxy 排第一。结果就是车友在商店点「同步目录」永远拿不到新版。

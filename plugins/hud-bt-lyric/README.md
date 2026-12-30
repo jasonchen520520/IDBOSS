@@ -1,7 +1,15 @@
-# IDBOSS ID4 HUD 蓝牙歌词（0.1.3）
+# IDBOSS ID4 HUD 蓝牙歌词（0.1.4）
 
 > 状态：0.1.3 修「下一句慢一拍」。车上实测（2026-12-30，未重启整机，只重启一次 `arcreator.service`）：推一句词到玻璃 **127 / 129 / 127 毫秒**（改前 104~295 毫秒），最坏总延迟从约 1 秒降到约 0.33 秒。
 > 仍未测：一首歌从头到尾听感是否一直同步（要人听）；锁车 10 分钟再上车的残留复验。
+
+## 0.1.4 发布（2026-12-31）：根治「歌词一下有一 下没有」
+
+**问题**：上车放歌，HUD 歌词一下有一 下没有，有时十几分钟一直空白。日志（`bt_hud_lyric.log`）显示：上车后取词脚本要先进「确认闸门」——必须看到歌词时间戳连续前进 2 次、且两次间隔不超过 **5 秒**才放行。实际慢歌/有声书一句常 5~15 秒推进一次，永远过不了门（历史累计 `gate-advance` 84 次、真正放行 `live-on` 只有 24 次；2026-12-30 23:20:38 开播，到 23:35:52 才第一次放行）。另外「假播放清屏线」只有 **12 秒**，间奏一超就把已经显示的词清掉，又退回闸门，形成来回闪。
+
+**解决了什么**：闸门窗口 `CONFIRM_WINDOW 5.0→20.0`、假播放清屏线 `STALL_CLEAR 12.0→45.0`；仍保留「连续 2 次推进才放行」，隔夜蓝牙补发的单条旧词依旧不会漏到玻璃上。车机实测（2026-12-30，未重启整机、未重启 arcreator）：开播到出词 **6 秒**，随后连续 **57 秒**逐句同步（`new-line` 连发），暂停后 **1 秒内**自动清屏。
+
+**本次更新了什么**：`bt_hud_lyric.py` 两个常数（v6.9），`idboss/manifest.json` 升 0.1.4，`index.json` / `packages/CHECKSUMS.txt` / `base/catalog/plugins.tsv` / 文档同步；不重装注入本体、不重启 AR、不重启车机。
 
 ## 0.1.3 发布（2026-12-30）：根治「下一句慢一拍」
 
@@ -13,7 +21,7 @@
 - 安装：`install.sh` 第 4 步从 `cat > $SO` 原地改写，改成 `.new` + `mv` 换 inode，不再改写被 AR 进程 mmap 的文件（属主/权限一并补齐）。
 - 合计：最坏延迟约 1 秒 → 约 0.33 秒（取词 0.2 + 取帧 0.125）。
 
-**本次更新了什么**：`bt_hud_lyric.py`（sha256 `65629b11…`）、`hud_watcher.sh` v5.9（8,653 B）、`libar_hud.so` 0.125 秒版（sha256 `85465df6…`）、`install.sh` 覆盖方式、`idboss/manifest.json` 升 0.1.3；新包 `IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz`，旧 0.1.1/0.1.2 包已删。
+**本次更新了什么**：`bt_hud_lyric.py`（sha256 `65629b11…`）、`hud_watcher.sh` v5.9（8,653 B）、`libar_hud.so` 0.125 秒版（sha256 `85465df6…`）、`install.sh` 覆盖方式、`idboss/manifest.json` 升 0.1.3；新包 `IDBOSS-ID4-HUD蓝牙歌词-0.1.4.tar.gz`，旧 0.1.1/0.1.2 包已删。
 
 **没做什么**：没在车上整首听完确认全程同步；没做锁车 10 分钟再上车复验。这两项仍需实车走一遍。
 
@@ -136,10 +144,10 @@ CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.4.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-bt-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.4.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
 chmod +x /data/idboss/plugins/hud-bt-lyric/*.sh /data/idboss/plugins/hud-bt-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh
