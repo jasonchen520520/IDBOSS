@@ -12,8 +12,8 @@
 |---|---|---|---|---|
 | IDBOSS ID4 CarLife 全屏 V14 | 14.1 | CarLife 投屏铺满 1558×696、盖掉左侧 195px 侧栏，退出恢复原厂；14.1 修字印 | ID.4 CROZZ 3001/HCN1.1.153/1560×700；实车跑过+14.1字印修复待复验；仍有图标偏小、点进约 0.5 秒拉扯 | [plugins/carlife-fullscreen-v14/README.md](plugins/carlife-fullscreen-v14/README.md) |
 | IDBOSS ID4 天气常驻卡片 | 1.0.4 | 卡片没数据就拉起天气 App、每秒查状态、一出数立刻回桌面，补数实测 2~3 秒；v10 开机头 90 秒只盯安卓入口（1 秒重试），计时改 `/proc/uptime`、日志带 `[up=Xs]`，修 boot 死后起不来 | ID.4 CROZZ 3001/HCN1.1.153；1.0.0 已实车验证，1.0.4 装机热替换 + `check`/`kick` 实测通过 | [plugins/weather-card-keepalive/README.md](plugins/weather-card-keepalive/README.md) |
-| IDBOSS ID4 HUD 蓝牙歌词 | 0.1.2 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；0.1.2 把实车本体回流（v6.8 + 统一看守 v5.8），已实车验证，根治每次上车残留 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
-| IDBOSS ID4 HUD CarLife歌词 | 0.1.2 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；0.1.2 把实车本体回流（统一看守 v5.8 + 实车 daemon/字形表），已实车验证 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
+| IDBOSS ID4 HUD 蓝牙歌词 | 0.1.2 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；0.1.2 本体已回流（v6.8 + 统一看守 v5.8）；2026-12-30 随车实测未通过（AR 反复 failed、看守每 3 分钟被换），待修 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
+| IDBOSS ID4 HUD CarLife歌词 | 0.1.2 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；0.1.2 本体已回流（统一看守 v5.8 + daemon/字形表）；2026-12-30 随车实测未通过（AR 反复 failed、看守每 3 分钟被换），待修 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
 | IDBOSS ID4 联网体检 | 1.0.0 | 只读拍清联网栈：iptables 全表与 ANDROID_ISOLATION 链、白名单候选文件、23002/23003 监听、常用域名连通性，不改任何规则 | ID.4 CROZZ 3001/HCN1.1.153；只读诊断件，待实车跑 | [plugins/net-doctor/README.md](plugins/net-doctor/README.md) |
 | IDBOSS ID4 底座更新 | 1.0.4 | 把 8091 商店换成带「↓ 更新」与更新中心的 2.2.0；界面、插件都能在车上点按钮更新/回滚 | 老底座不用 U 盘、不用 SSH 就能升；1.0.4 修 python2 导致 8091 短暂打不开 | [plugins/selfupdate/README.md](plugins/selfupdate/README.md) |
 

@@ -16,6 +16,13 @@
 - `index.json` 两条改 0.1.2 / file_url / sha256 / size / desc / function / risk / whats_new / guide；`packages/README.md`、`packages/CHECKSUMS.txt`、`base/catalog/plugins.tsv`、根 `README.md`、两份插件 README、`docs/插件清单.md`、`docs/插件能不能用总表.md`、`docs/车友安装指南.md`、`docs/已上架插件操作流程.md`、`docs/store-preview.html` 同步。
 - 没做：本轮没有重启车机，没有做「锁车 10 分钟再上车」的整车复验；这条仍要实车走一遍才算完整验收。
 
+**随车实测（2026-12-30，只读核对，未重启车机）：未通过**
+- 车机 uptime 1783 秒时只读查：`hud_watcher.sh`(pid 5172)、`bt_hud_lyric.py`(pid 11722 父 5172)、`hud_daemon`(pid 3234) 在跑，`/state` 返回 `lyric:null`，文件哈希与仓库一致。
+- 但日志每约 3 分钟出现一次 `watcher v5.8 start`，且 `播放中但 AR=failed → 受控重启 arcreator.service` 累计 32 次（每轮都写 `#1`，说明每轮都是新实例）。
+- 机理：`install.sh` 往 `/vw/hmiroot.sh` 插了 `start_hud.sh` 与 `boot_hud.sh` 两行；AR 一重启，hmiroot 就重跑这两行，`start_hud.sh` 重置 daemon、`boot_hud.sh` 在 watcher 不在时再起一个 —— 于是「清屏 → 投放 → AR 又 failed → 再重启」循环，daemon pid 每轮都换，歌词实际没投上去，玻璃上留的是旧帧。这是「每次上车残留」的主因，空帧序号只是次要一层。
+- 结论：0.1.2 只是「把车上现有本体回流」，不等于修好；`index.json` 的 `verify` 保持 `tested_not_verified`，文档里所有「已实车验证」已改回「随车实测未通过」。
+- 未覆盖同名包：包内 README 是发布那一刻的版本（写着「实车跑通」）；实测状态以仓库 README 与 `index.json` 为准，下一版会把 `hmiroot` 插入逻辑改成幂等并修 AR failed 再来一次真实验收。
+
 ## 2026-12-30 天气插件 1.0.4（v10）：修「重启后还要十几秒」残留 + 修 boot 死后起不来
 
 **问题**

@@ -8,8 +8,8 @@
 | [IDBOSS ID4 联网体检](net-doctor/README.md) | 1.0.0 | 诊断 | 纯只读，未实车跑过 | ID.4 CROZZ 3001 | root 需要 / SSH 需要 / ADB 不需要 | [README](net-doctor/README.md) |
 | [IDBOSS ID4 CarLife 全屏 V14](carlife-fullscreen-v14/README.md) | 14.1 | 投屏 | ✅ 实车跑过；14.1 修复左上角时间/温度字印（待复验）；仍有图标偏小、点进约 0.5 秒拉扯 | ID.4 CROZZ 3001/HCN1.1.153/1560×700 | root 需要 / SSH 需要 / ADB 不需要 | [README](carlife-fullscreen-v14/README.md) |
 | [IDBOSS ID4 天气常驻卡片](weather-card-keepalive/README.md) | 1.0.1 | 系统 | 1.0.0 已实车验证；1.0.1（v5 提速+保鲜）待实车复验 | ID.4 CROZZ 3001/HCN1.1.153 | root 需要 / SSH 需要 / ADB 不需要 | [README](weather-card-keepalive/README.md) |
-| [IDBOSS ID4 HUD 蓝牙歌词](hud-bt-lyric/README.md) | 0.1.1 | 显示 | 底层 v6.2 实车验证；0.1.1 修复旧歌词残留，待实车复验 | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需 Python3.11 | root 需要 / SSH 需要 / ADB 不需要 | [README](hud-bt-lyric/README.md) |
-| [IDBOSS ID4 HUD CarLife歌词](hud-carlife-lyric/README.md) | 0.1.1 | 显示 | 底层 0.2.9 实车验证；0.1.1 修复旧歌词残留，待实车复验 | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | root 需要 / SSH 需要 / ADB 不需要 | [README](hud-carlife-lyric/README.md) |
+| [IDBOSS ID4 HUD 蓝牙歌词](hud-bt-lyric/README.md) | 0.1.2 | 显示 | 本体已回流（v6.8 + 统一看守 v5.8）；2026-12-30 随车实测未通过（AR 反复 failed、看守每 3 分钟被换） | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需 Python3.11 | root 需要 / SSH 需要 / ADB 不需要 | [README](hud-bt-lyric/README.md) |
+| [IDBOSS ID4 HUD CarLife歌词](hud-carlife-lyric/README.md) | 0.1.2 | 显示 | 本体已回流（统一看守 v5.8）；2026-12-30 随车实测未通过（AR 反复 failed、看守每 3 分钟被换） | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | root 需要 / SSH 需要 / ADB 不需要 | [README](hud-carlife-lyric/README.md) |
 
 ## 第一次装
 

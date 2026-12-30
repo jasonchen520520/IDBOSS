@@ -75,7 +75,7 @@
       "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-HUD%E8%93%9D%E7%89%99%E6%AD%8C%E8%AF%8D-0.1.2.tar.gz",
       "sha256": "fe836c6cc3c89d713f3a9144a02a7029dc3fba237682d21d7c6445ce958bfca5",
       "size": 4811973,
-      "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件①）：只管手机蓝牙连接/蓝牙媒体播放，把当前歌词逐句投到 AR-HUD；只管蓝牙，不抢 CarLife 的歌词。红绿灯倒计时已移除，不抓屏。0.1.2：把实车已经修好的本体回流仓库——歌词读取 v6.8 + 统一看守 hud_watcher.sh v5.8，开机、没连手机、暂停、断开都写递增序号空帧，根治「每次上车挂着上一首残留」。",
+      "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件①）：只管手机蓝牙连接/蓝牙媒体播放，把当前歌词逐句投到 AR-HUD；只管蓝牙，不抢 CarLife 的歌词。红绿灯倒计时已移除，不抓屏。0.1.2 把车上现有本体回流仓库（歌词读取 v6.8 + 统一看守 hud_watcher.sh v5.8）；**2026-12-30 随车实测未通过**：AR 反复 failed、看守约每 3 分钟被 hmiroot 重跑换掉，歌词投不上去，正在定位。",
       "function": "解决 ID.4 原厂 AR-HUD 歌词的两类残留：①旧版停看守后把空帧原样拷回，序号没变，探针认不出新帧，最后一句就挂在玻璃上；②`stop_hud.sh` 会把 `/dev/shm/hud_rect.bin` 删掉，探针还映射着旧内存，同样挂住最后一句。0.1.2 的做法：看守开机先盖一次空帧（不依赖任何后台）；没连手机时开机头 120 秒每轮盖、之后每 30 秒盖；断开/暂停两轮确认后清屏再停后台；空帧带递增序号、永不删帧文件；另修「只有连接状态不算播放」——必须真的 playing 才投放，避免暂停后一直挂词。",
       "guide": [
         "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 原厂 AR-HUD；只管手机蓝牙歌词上 AR-HUD，不抓屏、红绿灯已移除、不投中控屏。",
@@ -88,13 +88,13 @@
         "停用/卸载/回滚：插件页停用即停蓝牙看守；只卸载本插件不影响 CarLife 歌词；要彻底回原厂先停用两个 HUD 歌词插件再执行 uninstall.sh，看到 RESTORED/STOCK_OK。",
         "红线：禁止 systemctl stop/restart vw-hmi（会触发整车重启）；不写歌词正文到日志、截图/调试文件只走 /dev/shm 用完立即清；不要手动改 imu.txt/hmiroot.sh。"
       ],
-      "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需要 root + root SSH（不需要 ADB）、驻车 P 挡；蓝牙歌词必须有 /data/idboss/py311/bin/python3；首次要 root 执行 install.sh 装 HUD 注入本体；0.1.2 本体（v6.8/v5.8）已在本车实车验证；两个歌词插件共用同一个看守，插件页会同时显示在运行（同一进程），属正常；禁止整机重启、禁止 systemctl stop/restart vw-hmi；保留 SSH/键盘退路。",
+      "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需要 root + root SSH（不需要 ADB）、驻车 P 挡；蓝牙歌词必须有 /data/idboss/py311/bin/python3；首次要 root 执行 install.sh 装 HUD 注入本体；0.1.2 本体与车机文件逐字节一致，但 2026-12-30 随车实测未通过（AR 反复 failed、看守被反复换成新实例）；两个歌词插件共用同一个看守，插件页会同时显示在运行（同一进程），属正常；禁止整机重启、禁止 systemctl stop/restart vw-hmi；保留 SSH/键盘退路。",
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/hud-bt-lyric/README.md",
       "verify": "tested_not_verified",
-      "whats_new": "把车上验证好的本体回流：歌词读取 v6.8 + 统一看守 v5.8，开机和没连手机时自动盖空帧，彻底不残留上一首"
+      "whats_new": "把车上现有本体回流（v6.8 + 统一看守 v5.8）；随车实测 AR 反复 failed，未通过，待修"
     },
     {
       "id": "hud-carlife-lyric",
@@ -106,7 +106,7 @@
       "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-HUD-CarLife%E6%AD%8C%E8%AF%8D-0.1.2.tar.gz",
       "sha256": "879e91b20c61b1dc6ae6f6048fd33c8e6587f59a106c3d790d3fb818d62b8b0f",
       "size": 4807466,
-      "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件②）：只管 CarLife 连接车机播放歌曲，把当前歌词投到 AR-HUD；只管 CarLife，不管手机蓝牙媒体。红绿灯倒计时已移除，不抓屏。0.1.2：把实车已经修好的本体回流仓库——统一看守 hud_watcher.sh v5.8，开机、会话断开、暂停都写递增序号空帧，根治「下次上车还挂着上一首残留」。",
+      "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件②）：只管 CarLife 连接车机播放歌曲，把当前歌词投到 AR-HUD；只管 CarLife，不管手机蓝牙媒体。红绿灯倒计时已移除，不抓屏。0.1.2 把车上现有本体回流仓库（统一看守 hud_watcher.sh v5.8 + daemon/字形表）；**2026-12-30 随车实测未通过**：AR 反复 failed、看守约每 3 分钟被 hmiroot 重跑换掉，正在定位。",
       "function": "解决 CarLife 歌词在断开/下次上车后仍挂在 HUD 上的问题：旧版停看守后复制旧空帧、序号不变，探针认不出；`stop_hud.sh` 还会删帧文件，探针映射着旧内存照样挂词。0.1.2 统一看守的做法：开机先盖空帧、断开两轮确认后清屏再停后台、会话暂停不投放、空帧序号递增且永不删帧文件；同时把 daemon 与字形表一并更新到实车版本，避免只换看守不换本体导致字形缺字。",
       "guide": [
         "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 原厂 AR-HUD；只管 CarLife 连接车机播放歌曲的歌词上 AR-HUD，不抓屏、红绿灯已移除、不投中控屏。",
@@ -118,13 +118,13 @@
         "停用/卸载/回滚：插件页停用即停 CarLife 看守；只卸载本插件不影响蓝牙歌词；要彻底回原厂先停用两个 HUD 歌词插件再执行 uninstall.sh，看到 RESTORED/STOCK_OK。",
         "红线：禁止 systemctl stop/restart vw-hmi（会触发整车重启）；不写歌词正文到日志、截图/调试文件只走 /dev/shm 用完立即清；不要手动改 imu.txt/hmiroot.sh。"
       ],
-      "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需要 root + root SSH（不需要 ADB）、驻车 P 挡；不需要 Python3.11；首次要 root 执行 install.sh 装 HUD 注入本体；0.1.2 本体（v5.8 看守）已在本车实车验证；两个歌词插件共用同一个看守，插件页会同时显示在运行（同一进程），属正常；禁止整机重启、禁止 systemctl stop/restart vw-hmi；保留 SSH/键盘退路。",
+      "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需要 root + root SSH（不需要 ADB）、驻车 P 挡；不需要 Python3.11；首次要 root 执行 install.sh 装 HUD 注入本体；0.1.2 本体与车机文件逐字节一致，但 2026-12-30 随车实测未通过（AR 反复 failed、看守被反复换成新实例）；两个歌词插件共用同一个看守，插件页会同时显示在运行（同一进程），属正常；禁止整机重启、禁止 systemctl stop/restart vw-hmi；保留 SSH/键盘退路。",
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/hud-carlife-lyric/README.md",
       "verify": "tested_not_verified",
-      "whats_new": "把车上验证好的本体回流：统一看守 v5.8，开机和会话断开自动盖空帧，彻底不残留上一首"
+      "whats_new": "把车上现有本体回流（统一看守 v5.8）；随车实测 AR 反复 failed，未通过，待修"
     },
     {
       "id": "net-doctor",
