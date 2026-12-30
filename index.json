@@ -2,7 +2,7 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS-ID4",
-    "updated": "2026-12-30T07:58:50+08:00",
+    "updated": "2026-12-30T08:05:50+08:00",
     "token_required": false,
     "note": "IDBOSS ID4 公开市场清单：只保留 4 个插件（旧版/有 bug 的旧包已全部删除）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。各插件适用固件、root/SSH/ADB 前置、安装/验收/回滚与避坑见 README。"
   },
@@ -40,14 +40,14 @@
       "id": "weather-card-keepalive",
       "name": "IDBOSS ID4 天气常驻卡片",
       "cat": "车机系统",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "type": "script",
       "min_fw": "3001",
-      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E5%A4%A9%E6%B0%94%E5%B8%B8%E9%A9%BB%E5%8D%A1%E7%89%87-1.0.2.tar.gz",
-      "sha256": "a7476154a2dfd7029cc11dafa6cb496e405c598e153e9683d37fdbbd707b461e",
-      "size": 12979,
-      "desc": "上车不用手点，桌面天气卡自己出温度：卡片没数据就「拉起天气 App → 每秒查状态 → 一出数回桌面」，实测 1~3 秒，开机 3~5 秒就有温度（原来要等十几秒到 30 秒）；有数据每 30 分钟静默保鲜一次，温度不停在开机那次。",
-      "function": "解决 ID.4 原厂缺陷：天气 App 开机首刷撞上网络未就绪即失败且不再重试，桌面卡片一直「天气应用程序不可用」，只有人点开 App 才有数据；原厂每 15 分钟的自动刷新又被 isGPSUAuthorized:false 挡掉，数据会停在老值。插件做三件事：①卡片没数据就补——拉起天气 App 后每秒查 weatherTileInfos，一出数立刻回桌面（实测 1~3 秒），入口 UUID 运行时动态查；②补数不拿「卡片可见」当门禁，按 status 走，失败按 15/30/60 秒退避一直重试，不会「失败一次就再也不补」；③卡片有数据后每 30 分钟保鲜刷新一次（仅桌面且无前台 App 时），温度跟着时间走。开机前 90 秒不等卡片可见、前 120 秒 3 秒一轮，boot 带 flock 只留一份。",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E5%A4%A9%E6%B0%94%E5%B8%B8%E9%A9%BB%E5%8D%A1%E7%89%87-1.0.3.tar.gz",
+      "sha256": "91a9eef7fbf2fc728ce8e9549e8d9e06181ac8e426e2239dd7ec0dc0ce9a8188",
+      "size": 13315,
+      "desc": "上车不用手点，桌面天气卡自己出温度：卡片没数据就「拉起天气 App → 每秒查状态 → 一出数回桌面」，补数实测 2~3 秒；开机不再白等前台和安卓入口，是安卓接口一就绪就出手。",
+      "function": "解决 ID.4 原厂缺陷：天气 App 开机首刷撞上网络未就绪即失败且不再重试，桌面卡片一直「天气应用程序不可用」；原厂 15 分钟自动刷新又被 isGPSUAuthorized:false 挡掉。插件做四件事：①卡片没数据就补——拉起天气 App 后每秒查 weatherTileInfos，一出数立刻回桌面（实测 2~3 秒）；②v9 开机前 120 秒不判前台（开机时 androidRunningApp 挂着启动中的安卓进程，老逻辑白等 40 秒）、入口接口没就绪 2 秒重试（不吃 15 秒退避）；③补数按 status 走，失败按 15/30/60 秒退避一直重试，不会「失败一次就再也不补」；④卡片有数据后每 30 分钟保鲜刷新（仅桌面且无前台 App），温度跟着时间走。",
       "guide": [
         "适用：ID.4 CROZZ / 3001 / HCN1.1.153 实车验证；manifest 写支持 2961/2978/2995/3001，但仅 3001 实车验证。",
         "前置：需要 root 权限 + root SSH；不需要 ADB；需要可写 /lge/app_rw/wlan/boot-root.sh；依赖车机自带 sh/curl/flock/iw/ip/nslookup/sed/awk/grep，不需要 Java/Python3.11。",
@@ -62,8 +62,8 @@
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/weather-card-keepalive/README.md",
-      "note": "1.0.2 = v8：修「开机十几秒才出数」和「补数失败后再也不补」；1.0.1=v6 起补数改轮询，1.0.0（v4）为最早实车验证版，要稳妥可回退 1.0.0（packages 里还留着）。",
-      "whats_new": "出卡提速：开机 3~5 秒出温度（原来要等十几秒到 30 秒）；补数失败会自动重试，不会一直卡「天气不可用」"
+      "note": "1.0.3 = v9：修「重启后白等几十秒才出天气」（开机不判前台 + 入口 2 秒重试）；1.0.0（v4）为最早实车验证版，要稳妥可回退 1.0.0（packages 里还留着）。",
+      "whats_new": "再提速：开机不再白等前台和安卓入口，安卓接口一就绪 2 秒内出温度；入口没起来会自动快速重试"
     },
     {
       "id": "hud-bt-lyric",

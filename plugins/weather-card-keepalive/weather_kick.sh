@@ -15,6 +15,8 @@
 # v7（2026-12-30，修“开机十几秒才出数”）：开机前 90 秒不等卡片可见；前 120 秒 3 秒一轮；boot 加 flock 防重复启动。
 # v8（2026-12-30，修“补数失败后再也不补”）：补数不再拿卡片可见当门禁，按 status 走——没数据必补、有数据才保鲜；
 #   同时状态与可见性合成一次请求，每轮少一次 weatherTileInfos 调用。
+# v9（2026-12-30，修“重启后还是十几秒/几十秒才出数”）：开机前 120 秒不判前台——实测开机时 androidRunningApp
+#   挂着还在启动的安卓进程，老逻辑一直“有前台就不抢”，白等 40 秒；入口接口没起来（安卓未就绪）改 2 秒重试，不吃 15 秒退避。
 # 用法：weather_kick.sh check | kick | watch | boot
 
 set -u
@@ -94,7 +96,7 @@ kick() {
   t0=$(date +%s)
   st0=$(tile_status)
   w=$(weather_entry); h=$(home_entry)
-  if [ -z "$w" ] || [ -z "$h" ]; then log "kick: entry not found (w=$w h=$h)"; return 1; fi
+  if [ -z "$w" ] || [ -z "$h" ]; then log "kick: entry not found (w=$w h=$h)"; return 2; fi
   r=$(curl -s --max-time 6 -X POST -H 'Content-Type: application/json' \
       -d "{\"entryPoint\":\"$w\",\"status\":\"pending\",\"type\":\"showEntryPoint\"}" \
       "$AC/androidcontrol/appEntryTransactions/" 2>/dev/null)
@@ -138,7 +140,7 @@ watch() {
   exec 9>"$LOCK"
   flock -n 9 || exit 0
   t_watch=$(date +%s)
-  log "watch: start v8 pid=$$"
+  log "watch: start v9 pid=$$"
   backoff=15
   # v6：首轮不体检网络，先把卡补出来；之后每 60 秒体检一次（v5 首轮先跑 nslookup/curl 会白拖几秒）
   last_nf=$(date +%s)
@@ -157,10 +159,18 @@ watch() {
     vis=$(echo "$tile" | grep -q '"visibility":true' && echo true || echo false)
     app=$(running_app)
     if [ "$st" != "available" ]; then
-      # 卡片没数据：补数（前台有 App 时不抢，稍后重试）
-      if [ -z "$app" ]; then
-        if kick; then date +%s >"$STATE"; backoff=15; sleep 30
-        else sleep "$backoff"; backoff=$((backoff*2)); [ $backoff -gt 60 ] && backoff=60; fi
+      # v9：开机头 120 秒不判前台。实测开机初期 androidRunningApp 挂着还在启动的安卓进程，
+      #     老逻辑因此一直“有前台 App 就不抢”，白等 40 秒才补。开机阶段用户还没在用车机，抢一下无感。
+      #     入口没起来（安卓还没就绪）时 2 秒后再试，不吃 15 秒退避。
+      if [ -z "$app" ] || [ "$(( $(date +%s) - t_watch ))" -lt 120 ]; then
+        kick; rc=$?
+        if [ "$rc" = "0" ]; then
+          date +%s >"$STATE"; backoff=15; sleep 30
+        elif [ "$rc" = "2" ]; then
+          sleep 2
+        else
+          sleep "$backoff"; backoff=$((backoff*2)); [ $backoff -gt 60 ] && backoff=60
+        fi
       fi
     elif [ "$vis" = "true" ] || [ "$(( $(date +%s) - t_watch ))" -lt 90 ]; then
       # 卡片有数据：定时保鲜，否则温度/天气/时间一直停在开机那次（原厂 15 分钟自动刷新被定位授权挡掉）

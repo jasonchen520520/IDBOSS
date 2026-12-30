@@ -1,7 +1,7 @@
 {
   "id": "weather-card-keepalive",
   "name": "IDBOSS ID4 天气常驻卡片",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "supported_system_versions": [
     "2961",
     "2978",
@@ -51,14 +51,16 @@
       60
     ],
     "net_check_interval_sec": 60,
-    "restart_on_crash_sec": 10
+    "restart_on_crash_sec": 10,
+    "no_front_gate_sec": 120,
+    "entry_retry_sec": 2
   },
   "sources": {
-    "weather_kick.sh": "164570cac4ba78bb910cd391f54285ef363bb11be64d579c9ffb84a1832779e7",
+    "weather_kick.sh": "1f80ac9040395ff8dcd2cc022a44e178fa3ddf648b9950ed403f6869902a5ca5",
     "install.sh": "e56ee13ef868af54b88c12cd3f86ff192a820beaf70f93a571aaa6c60be02e1c",
     "cleanup.sh": "534eb1fbef5a6eabd21f5a4734044fde0b04b76190a7500739fb4fd6be43e5fd",
-    "manifest.json": "e2bd68263b86a75a71b378a6c14f136b685d263a8b8824456c9c3847fdd3838f",
-    "README.md": "a32d747be929b79cc6addb6588821a78efe25c0cdb638daabebdfeb1591489fe"
+    "manifest.json": "f5553558097b9e9a661c59e6eed613ae87d170bd7355a7a217b3c74bafbd8c86",
+    "README.md": "85e236d49430c86ce8ba9b6d5c9c3b5b91af68b85d5f4eb70e70c318f3733e73"
   },
-  "notes": "纯 shell，不碰固件与原厂进程。v8：补数按 status 走（没数据必补、失败 15/30/60 秒退避重试），不再被「卡片可见」卡死；status/visibility 合并一次请求。v7：开机前 90 秒不等可见、前 120 秒 3 秒一轮、boot 用 flock 防重复启动。v6：补数每秒查状态、一出数立刻回桌面（实测 1~3 秒），回桌面最多 3 秒，开机不先跑网络体检。保鲜每 30 分钟一次（REFRESH 可调，0 关闭）。"
+  "notes": "纯 shell，不碰固件与原厂进程。v9：开机前 120 秒不判前台、入口没就绪 2 秒重试（修开机白等几十秒）。v8：补数按 status 走、失败 15/30/60 秒退避、status/visibility 合并一次请求。v7：开机不等可见、前 120 秒 3 秒一轮、boot 用 flock 防重复。v6：补数每秒查状态、一出数立刻回桌面。保鲜每 30 分钟一次（REFRESH 可调，0 关闭）。"
 }
