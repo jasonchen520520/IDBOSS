@@ -23,12 +23,13 @@ DISCONNECT_ROUNDS=2
 GRACE=15
 MAX_AR_ATTEMPTS=5
 AR_COOLDOWN=20
+AR_BOOT_GRACE=240
 
 exec 9>"$LOCK"
 flock -w 5 9 || exit 0
 
 log(){
-  echo "$(date '+%F %T') $1" >>"$LOG"
+  echo "$(date '+%F %T') [up=$(cut -d. -f1 /proc/uptime 2>/dev/null)s] $1" >>"$LOG"
   sz=$(wc -c <"$LOG" 2>/dev/null || echo 0)
   if [ "$sz" -gt 262144 ]; then
     tail -500 "$LOG" >"$LOG.tmp" 2>/dev/null && mv -f "$LOG.tmp" "$LOG"
@@ -109,6 +110,11 @@ ar_guard(){
       return 0
       ;;
   esac
+  up=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
+  if [ "${up:-0}" -lt "$AR_BOOT_GRACE" ] 2>/dev/null; then
+    log "AR=$st 但开机才 ${up}s（宽限 ${AR_BOOT_GRACE}s），给 AR 启动时间，本轮不重启"
+    return 0
+  fi
   if [ "$ar_gaveup" = "1" ]; then
     return 0
   fi
@@ -171,7 +177,7 @@ on_term(){
 }
 trap 'on_term' TERM INT
 
-log "watcher v5.8 start (lyric only; boot blank frame)"
+log "watcher v5.9 start (lyric only; boot blank frame)"
 sleep "$GRACE"
 fd=0; fc=0; dis=0; was_on=0; last_dpid=""
 ar_attempts=0; ar_last_try=0; ar_gaveup=0

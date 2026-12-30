@@ -1,6 +1,21 @@
-# IDBOSS ID4 HUD 蓝牙歌词（0.1.2）
+# IDBOSS ID4 HUD 蓝牙歌词（0.1.3）
 
-> 状态：0.1.2 本体已回流仓库（与车机文件逐字节一致：`bt_hud_lyric.py` v6.8 + 统一看守 `hud_watcher.sh` v5.8）。**2026-12-30 随车实测未通过**：AR 反复报 `failed`，`/vw/hmiroot.sh` 每次 AR 重启都会重跑 `start_hud.sh` 与 `boot_hud.sh`，看守约每 3 分钟被换成新实例，歌词投不上去、玻璃上仍留旧帧，正在定位。0.1.1 包保留可回退。
+> 状态：0.1.3 修「下一句慢一拍」。车上实测（2026-12-30，未重启整机，只重启一次 `arcreator.service`）：推一句词到玻璃 **127 / 129 / 127 毫秒**（改前 104~295 毫秒），最坏总延迟从约 1 秒降到约 0.33 秒。
+> 仍未测：一首歌从头到尾听感是否一直同步（要人听）；锁车 10 分钟再上车的残留复验。
+
+## 0.1.3 发布（2026-12-30）：根治「下一句慢一拍」
+
+**问题**：用户反馈 HUD 下一句比音乐慢约 1 秒。查下来是两段各 0.5 秒叠加——①`bt_hud_lyric.py` 每 0.5 秒才全扫一次播放器堆（`FULL_EVERY=0.50`；`fast_scan` 实测恒返回 `None`，新记录落在 `last_addr±1MB` 窗口外），新句最多等半秒；②车机里的注入库 `libar_probe.so` 主 hook 开头有 0.5 秒节流闸（`0x1c34 fmov d4,#0.5` + `fcmpe` + `b.mi`），再等半秒。
+
+**解决了什么**
+- 取词：`LOOP 0.10→0.05`、`FULL_EVERY 0.50→0.20`；`SCAN_WIN` 保持 16MB（实测 16/12/8MB 都能命中同一条最新记录，加大没意义）。
+- 取帧：反汇编定位总闸后做 **1 字节** 二进制补丁（`0x1c34`：`6c→68`，即 `fmov d4,#0.5` → `fmov d4,#0.125`）；只改总闸，另三处 0.5 阈值不动，避免副作用。
+- 安装：`install.sh` 第 4 步从 `cat > $SO` 原地改写，改成 `.new` + `mv` 换 inode，不再改写被 AR 进程 mmap 的文件（属主/权限一并补齐）。
+- 合计：最坏延迟约 1 秒 → 约 0.33 秒（取词 0.2 + 取帧 0.125）。
+
+**本次更新了什么**：`bt_hud_lyric.py`（sha256 `65629b11…`）、`hud_watcher.sh` v5.9（8,653 B）、`libar_hud.so` 0.125 秒版（sha256 `85465df6…`）、`install.sh` 覆盖方式、`idboss/manifest.json` 升 0.1.3；新包 `IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz`，旧 0.1.1/0.1.2 包已删。
+
+**没做什么**：没在车上整首听完确认全程同步；没做锁车 10 分钟再上车复验。这两项仍需实车走一遍。
 
 ## 0.1.2 发布（2026-12-30）：把实车修好的本体回流仓库
 
@@ -121,10 +136,10 @@ CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.2.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-bt-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.2.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
 chmod +x /data/idboss/plugins/hud-bt-lyric/*.sh /data/idboss/plugins/hud-bt-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh

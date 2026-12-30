@@ -84,9 +84,15 @@ if [ ! -f "$HMIROOT_BAK" ]; then
   cp -p "$HMIROOT" "$HMIROOT_BAK"
 fi
 
-# 4. 安装注入库（保留原文件 SMACK 标签）
+# 4. 安装注入库：先写 .new 再 mv 换掉整个文件（换 inode）
+#    旧做法 cat 原地覆写会被 AR 进程 mmap 着，改字节可能 SIGBUS；mv 换 inode 老进程继续用老页，重启 AR 后加载新文件
 if [ -f "$SO" ]; then
-  cat "$SRC/libar_hud.so" > "$SO"
+  rm -f "$SO.new"
+  cp "$SRC/libar_hud.so" "$SO.new" || { echo "SO_COPY_FAIL"; exit 1; }
+  chmod 755 "$SO.new"
+  chown "$(stat -c '%u:%g' "$SO" 2>/dev/null || echo 0:0)" "$SO.new" 2>/dev/null || true
+  [ "$(wc -c < "$SRC/libar_hud.so")" = "$(wc -c < "$SO.new")" ] || { echo "SO_COPY_FAIL"; exit 1; }
+  mv -f "$SO.new" "$SO" || { echo "SO_COPY_FAIL"; exit 1; }
 else
   cp "$SRC/libar_hud.so" "$SO"
 fi

@@ -1,3 +1,25 @@
+## 2026-12-30 两个歌词插件 0.1.3：根治「下一句慢一拍」（取词 0.2 秒 + 取帧 0.125 秒，实测上屏 127ms）
+
+**问题**
+- 用户反馈 HUD 下一句比音乐慢约 1 秒。查下来是两段各 0.5 秒叠加：①歌词脚本 `bt_hud_lyric.py` 靠每 0.5 秒一次全扫（`FULL_EVERY=0.50`）才看见堆里的新句（`fast_scan` 实测恒返回 `None`，新记录落在 `last_addr±1MB` 窗口外），最多等 0.5 秒；②车机里的注入库 `libar_probe.so` 主 hook 开头有 0.5 秒节流闸（`0x1c30 ldr d1,[x19,#0xe8]` → `0x1c34 fmov d4,#0.5` → `0x1c4c fcmpe` → `0x1c50 b.mi`，不足 0.5 秒直接返回），又等 0.5 秒。
+- 另外 `install.sh` 第 4 步用 `cat "$SRC/libar_hud.so" > "$SO"` 原地改写注入库，而这个文件正被 AR 进程 mmap 着，改字节有 SIGBUS 风险。
+
+**解决了什么**
+- 取词提速：`LOOP 0.10→0.05`、`FULL_EVERY 0.50→0.20`（`SCAN_WIN` 仍 16MB；扫窗实测 16/12/8MB 都能命中同一条最新记录，不必加大）。
+- 取帧提速：capstone 反汇编定位总闸，keystone 汇编出 `fmov d4,#0.125`（`04 10 68 1e`，即把 `0x1c34` 的 `6c` 改成 `68`，全文件仅 1 字节差异）；只改总闸，另三处 0.5 阈值（`0x1d30` / `0x1e8c` / `0x25b4`）保持不动，避免副作用。
+- 实测（2026-12-30，车上，未重启整机，只重启一次 `arcreator.service`）：推一条歌词 `seq` 立即 +1（HTTP 3–7 ms），随后 `HUD_RECT_LOAD` 分别在 **127 / 129 / 127 毫秒**后出现（改前 104–295 毫秒）。最坏总延迟从约 1 秒压到约 0.33 秒。
+- 安装脚本改成 `.new + mv` 换 inode：老进程继续用老页、重启 AR 后加载新文件；属主与权限一并补齐；失败有 `SO_COPY_FAIL` 兜底。
+
+**本次更新了什么**
+- `plugins/hud-bt-lyric`：`bt_hud_lyric.py`（14,599 B，sha256 `65629b11d3e27bb00bfdeaea398361d81ec57c6653d6fce262c4bf51b4cc718a`）、`hud_watcher.sh` v5.9（8,653 B，sha256 `405a3636069f4010ee8f4c4336af537a448a9790a8885086143ae617b3def5e6`）、`libar_hud.so` 0.125 秒版（35,184 B，sha256 `85465df682fbc4ebf53943e921a58d3431e473a0630dc8413d794a9c16c37d34`）三件替换；`install.sh` 改 so 覆盖方式；`idboss/manifest.json` 升 0.1.3。
+- `plugins/hud-carlife-lyric`：`hud_watcher.sh` v5.9、`libar_hud.so` 0.125 秒版、`install.sh` 同步改法、`manifest.json` 升 0.1.3。
+- 新包（不覆盖同名，旧包删除）：`IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz`（4,813,075 B，sha256 `e6f5cb57748b2c5fa9fc85be90a4eff0170e043bc6f6e67a1f3e69f00e4a7169`）、`IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz`（4,808,764 B，sha256 `039e2eacebdd005db87e06d34819b3ed7e2f3ce52a481347c2f0df681ac38088`）。
+- 同步 `index.json`、`packages/CHECKSUMS.txt`、`base/catalog/plugins.tsv`、根 `README.md`、两份插件 README、`docs/` 各表。
+
+**验证状态（不写成已验证）**
+- 已测：注入链路「推词 → 玻璃」127~129 毫秒，重复 3 次稳定；AR 重启后新 so 正常加载并持续打 `HUD_RECT_LOAD`；歌词进程单实例、`/state` 歌词随播放变化。
+- 未测：一首歌从头到尾的听感是否一直同步（要人听）；锁车 10 分钟再上车的残留复验。
+
 ## 2026-12-30 两个歌词插件 0.1.2：把实车修好的本体回流仓库（根治每次上车残留）
 
 **问题**

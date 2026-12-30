@@ -1,6 +1,6 @@
 # IDBOSS ID4 HUD CarLife歌词（0.1.2）
 
-> 状态：0.1.2 本体已回流仓库（与车机文件逐字节一致：统一看守 `hud_watcher.sh` v5.8 + 同一套 daemon/字形表）。**2026-12-30 随车实测未通过**：AR 反复报 `failed`，`/vw/hmiroot.sh` 每次 AR 重启都会重跑 `start_hud.sh` 与 `boot_hud.sh`，看守约每 3 分钟被换成新实例，歌词投不上去、玻璃上仍留旧帧，正在定位。0.1.1 包保留可回退。
+> 状态：0.1.3 同步提速，取帧 0.5→0.125 秒、看守升 v5.9，车上实测上屏 **127~129 毫秒**。仍未测：CarLife 播歌全程听感。
 
 ## 0.1.2 发布（2026-12-30）：把实车修好的本体回流仓库
 
@@ -95,10 +95,10 @@ CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.2.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-carlife-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife歌词-0.1.2.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
 chmod +x /data/idboss/plugins/hud-carlife-lyric/*.sh /data/idboss/plugins/hud-carlife-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh

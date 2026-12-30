@@ -1,6 +1,19 @@
-# IDBOSS ID4 HUD CarLife歌词（0.1.2）
+# IDBOSS ID4 HUD CarLife歌词（0.1.3）
 
-> 状态：0.1.2 本体已回流仓库（与车机文件逐字节一致：统一看守 `hud_watcher.sh` v5.8 + 同一套 daemon/字形表）。**2026-12-30 随车实测未通过**：AR 反复报 `failed`，`/vw/hmiroot.sh` 每次 AR 重启都会重跑 `start_hud.sh` 与 `boot_hud.sh`，看守约每 3 分钟被换成新实例，歌词投不上去、玻璃上仍留旧帧，正在定位。0.1.1 包保留可回退。
+> 状态：0.1.3 与蓝牙版同步提速。注入库取帧节流 0.5→0.125 秒，车上实测推一句词到玻璃 **127~129 毫秒**（改前 104~295 毫秒）。`hud_watcher.sh` 同时升 v5.9。
+> 仍未测：CarLife 播歌从头到尾听感是否一直同步（要人听）。
+
+## 0.1.3 发布（2026-12-30）：换掉取帧那半秒
+
+**问题**：CarLife 歌词换行时，玻璃要晚半秒才出来。根和蓝牙版同一个——注入库 `libar_probe.so` 每 0.5 秒才取一次新帧。
+
+**解决了什么**
+- 单字节二进制补丁把总闸 `0x1c34` 从 `fmov d4,#0.5` 改成 `fmov d4,#0.125`（`6c→68`），只改总闸，其余三处 0.5 阈值不动。
+- `hud_watcher.sh` 升 v5.9（车机现行版本回流）。
+- 安装 `install.sh` 的 so 覆盖改成 `.new` + `mv` 换 inode，不再原地改写被 AR 映射的文件。
+- 实测：推一句词到玻璃 127 / 129 / 127 毫秒。
+
+**本次更新了什么**：`libar_hud.so` 0.125 秒版（sha256 `85465df6…`）、`hud_watcher.sh` v5.9、`install.sh`、`idboss/manifest.json` 升 0.1.3；新包 `IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz`，旧 0.1.1/0.1.2 包已删。
 
 ## 0.1.2 发布（2026-12-30）：把实车修好的本体回流仓库
 
@@ -95,10 +108,10 @@ CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.2.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-carlife-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife歌词-0.1.2.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-carlife-lyric
 chmod +x /data/idboss/plugins/hud-carlife-lyric/*.sh /data/idboss/plugins/hud-carlife-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh

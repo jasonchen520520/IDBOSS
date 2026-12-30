@@ -1,6 +1,6 @@
 # IDBOSS ID4 HUD 蓝牙歌词（0.1.2）
 
-> 状态：0.1.2 本体已回流仓库（与车机文件逐字节一致：`bt_hud_lyric.py` v6.8 + 统一看守 `hud_watcher.sh` v5.8）。**2026-12-30 随车实测未通过**：AR 反复报 `failed`，`/vw/hmiroot.sh` 每次 AR 重启都会重跑 `start_hud.sh` 与 `boot_hud.sh`，看守约每 3 分钟被换成新实例，歌词投不上去、玻璃上仍留旧帧，正在定位。0.1.1 包保留可回退。
+> 状态：0.1.3 修「下一句慢一拍」。车上实测推一句词到玻璃 **127 / 129 / 127 毫秒**（改前 104~295 毫秒）。仍未测：整首全程听感、锁车 10 分钟再上车复验。
 
 ## 0.1.2 发布（2026-12-30）：把实车修好的本体回流仓库
 
@@ -121,10 +121,10 @@ CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.2.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-bt-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.2.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
 chmod +x /data/idboss/plugins/hud-bt-lyric/*.sh /data/idboss/plugins/hud-bt-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh

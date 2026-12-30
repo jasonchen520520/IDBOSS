@@ -1,6 +1,6 @@
 # 安装包下载区
 
-只保留 **IDBOSS ID4 底座 1 个（当前 1.2） + 插件 6 个（商店包） + 2 个 HUD 完整源码包**。旧版/有 bug 的 CarLife 全屏包（V2.2 / V2.8 / 上游 0.1.2）已全部删除，不再提供下载。
+只保留 **IDBOSS ID4 底座 1 个（当前 1.2） + 插件 6 个（商店包）**。HUD 歌词的完整源码不再单发「完整源码包」，直接看 `plugins/hud-bt-lyric` 与 `plugins/hud-carlife-lyric` 目录。旧版/有 bug 的 CarLife 全屏包（V2.2 / V2.8 / 上游 0.1.2）已全部删除，不再提供下载。
 
 > 第一次装先看 [车友安装指南](../docs/车友安装指南.md)，再按 [已上架插件操作流程](../docs/已上架插件操作流程.md) 和每个插件的 `README.md` 做。完整 SHA-256 见 [`CHECKSUMS.txt`](CHECKSUMS.txt)。
 
@@ -29,14 +29,12 @@
 | 文件 | 插件显示名 | 版本 | 大小 | 实车验证状态 | SHA-256 |
 |---|---|---|---|---|---|
 | [IDBOSS-ID4-CarLife全屏V14-14.1.tar.gz](IDBOSS-ID4-CarLife全屏V14-14.1.tar.gz) | IDBOSS ID4 CarLife 全屏 V14 | 14.1 | 56,240 B | 14.1 修复左上角原厂左侧竖栏时间/温度字印（待实车复验）；底层 3001/HCN1.1.153/1560×700 实车跑过；仍有：图标偏小、点进约 0.5 秒拉扯 | `4515665f559b79aaf2170d29505d57969a3d3c719d74455d542557034a16c6b2` |
+| [IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.3.tar.gz) | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.3 | 4,813,075 B | 0.1.3 修「下一句慢一拍」：取词扫描 0.5→0.2 秒、取帧节流 0.5→0.125 秒，车上实测推一句词到玻璃 127~129 毫秒；install.sh 改 .new+mv 换 inode 覆盖注入库；仅 3001/HCN1.1.153/AR-HUD；需 Python3.11 | `e6f5cb57748b2c5fa9fc85be90a4eff0170e043bc6f6e67a1f3e69f00e4a7169` |
+| [IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz) | IDBOSS ID4 HUD CarLife歌词 | 0.1.3 | 4,808,764 B | 0.1.3 与蓝牙版同步提速：取帧 0.5→0.125 秒、看守 v5.9，实测上屏 127~129 毫秒；install.sh 改换 inode 覆盖；仅 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | `039e2eacebdd005db87e06d34819b3ed7e2f3ce52a481347c2f0df681ac38088` |
 | [IDBOSS-ID4-天气常驻卡片-1.0.4.tar.gz](IDBOSS-ID4-天气常驻卡片-1.0.4.tar.gz) | IDBOSS ID4 天气常驻卡片 | **1.0.4（当前版）** | 14,839 B | v10：开机只盯安卓入口（1 秒重试、curl 超时 2 秒）；计时改 `/proc/uptime`、日志带 `[up=Xs]` 可量真实出数秒数；保鲜每秒比内容、变了就回桌面；修 `boot` 把 flock 遗传给 `watch`（boot 死后新 boot 起不来）；看护 30 秒→5 秒 | `0a4ebdb7fa7acf6841a0e469e201cad43e4f169b3210c8f5ecf3eb779863d1a3` |
 | [IDBOSS-ID4-天气常驻卡片-1.0.3.tar.gz](IDBOSS-ID4-天气常驻卡片-1.0.3.tar.gz) | IDBOSS ID4 天气常驻卡片 | 1.0.3（旧版） | 13,315 B | 开机不判前台、入口 2 秒重试；已被 1.0.4 取代 | `91a9eef7fbf2fc728ce8e9549e8d9e06181ac8e426e2239dd7ec0dc0ce9a8188` |
 | [IDBOSS-ID4-天气常驻卡片-1.0.2.tar.gz](IDBOSS-ID4-天气常驻卡片-1.0.2.tar.gz) | IDBOSS ID4 天气常驻卡片 | 1.0.2（旧版） | 12,979 B | 出数后立刻回桌面、不再固定空等 5+2 秒；已被 1.0.3 取代 | `a7476154a2dfd7029cc11dafa6cb496e405c598e153e9683d37fdbbd707b461e` |
 | [IDBOSS-ID4-天气常驻卡片-1.0.0.tar.gz](IDBOSS-ID4-天气常驻卡片-1.0.0.tar.gz) | IDBOSS ID4 天气常驻卡片 | 1.0.0（回退） | 9,423 B | 回退用：出卡 15~30 秒的原始版 | `1af79150ef79715a05430822af91a6fca0d383bf4fea003e5b84d2907586f53a` |
-| [IDBOSS-ID4-HUD蓝牙歌词-0.1.2.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.2.tar.gz) | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.2 | 4,811,973 B | 本体已回流：歌词读取 v6.8 + 统一看守 v5.8，空帧序号递增；2026-12-30 随车实测未通过（AR 反复 failed、看守每 3 分钟被换），待修；仅 3001/HCN1.1.153/AR-HUD；需 Python3.11 | `fe836c6cc3c89d713f3a9144a02a7029dc3fba237682d21d7c6445ce958bfca5` |
-| [IDBOSS-ID4-HUD蓝牙歌词-0.1.1.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.1.tar.gz) | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.1（旧，回退用） | 3,985,940 B | 包里本体仍为 v6.2 + 拆开的小看守，残留问题未根治 | `dd7d4dc4791c7257976b0014a14255728f252cc4eb959d7eb7a4ef6fa3aa271f` |
-| [IDBOSS-ID4-HUD-CarLife歌词-0.1.2.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.2.tar.gz) | IDBOSS ID4 HUD CarLife歌词 | 0.1.2 | 4,807,466 B | 本体已回流：统一看守 v5.8 + daemon/字形表，空帧序号递增；2026-12-30 随车实测未通过（AR 反复 failed、看守每 3 分钟被换），待修；仅 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | `879e91b20c61b1dc6ae6f6048fd33c8e6587f59a106c3d790d3fb818d62b8b0f` |
-| [IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.1.tar.gz) | IDBOSS ID4 HUD CarLife歌词 | 0.1.1（旧，回退用） | 3,981,648 B | 包里本体仍是旧看守，残留问题未根治 | `cb16278c88e1cfbae986d6a42ef1da99e99dfc64602fc74b8b163ed268dfdf27` |
 | [IDBOSS-ID4-联网体检-1.0.0.tar.gz](IDBOSS-ID4-联网体检-1.0.0.tar.gz) | IDBOSS ID4 联网体检 | 1.0.0 | 4,035 B | ⚠️ 只读诊断件，未实车跑过；不改任何规则 | `0dfac4def9bf6a91ac27900b1332a739eda188606abe26ee8fbc2588d49c35cf` |
 | [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | IDBOSS ID4 底座更新 | **1.0.4（当前版）** | 34,346 B | 商店里的第 6 个插件：界面/插件都能在车上点按钮更新；修 python2 导致 8091 打不开 | `20005d084bdde68088fa6d396be2995145e87c1584af119e5c3dfc987a54cda4` |
 
@@ -47,12 +45,9 @@
 - CarLife 全屏只留 V14 一版，不要再装任何旧全屏插件（仓库里已全部删除）。
 - `HUD 蓝牙歌词` 与 `HUD CarLife歌词` **可同时启用**：0.1.2 起两个插件共用同一个统一看守，装一个就能同时管蓝牙和 CarLife 两种来源，插件页两个插件会显示在同一个进程上，属正常。
 
-## 三、HUD 完整源码包（含 `idboss/` 源目录，SSH 手动用）
+## 三、HUD 歌词源码（不再单独发包）
 
-| 文件 | 大小 | SHA-256 | 说明 |
-|---|---|---|---|
-| [IDBOSS-ID4-HUD蓝牙歌词-0.1.1-完整源码.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.1-完整源码.tar.gz) | 3,991,547 B | `d504f0f92a07bd5e88fb6da2a383393c5f8fc8551897b9f79a58ce6972692dea` | 蓝牙歌词完整源码/安装包（含 `idboss/`、`install-py311.sh`、README） |
-| [IDBOSS-ID4-HUD-CarLife歌词-0.1.1-完整源码.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.1-完整源码.tar.gz) | 3,986,928 B | `cf28f65c431e147181590d877e391ad47c0d9ac8fb7a5085cb4e0e6ee70ea26c` | CarLife 歌词完整源码/安装包（含 `idboss/`、README） |
+源码就在仓库里，SSH 手动用直接取 `plugins/hud-bt-lyric/`（含 `idboss/`、`install-py311.sh`、`install.sh`、README）与 `plugins/hud-carlife-lyric/`。0.1.1 时代的「完整源码」包已删除，内容和现在的插件目录重复。
 
 ## 四、校验
 
