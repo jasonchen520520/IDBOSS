@@ -29,14 +29,23 @@ GH_RAW = "raw.githubusercontent.com/"
 
 
 def url_candidates(url):
-    """给一个 GitHub raw 链接，返回 [原链, gh-proxy 镜像, jsDelivr 镜像]。"""
+    """给一个 GitHub raw 链接，返回按「实测可用」排序的候选地址。
+
+    2026-12-30 实车测过（3001 / euto-v9）：raw.githubusercontent.com 直连不通（超时/000），
+    cdn.jsdelivr.net 不通（000），gh-proxy.com 通往但会缓存旧文件（同步拿到的还是上一版），
+    fastly.jsdelivr.net 通向且能拿到最新（purge 后立刻生效）。所以 fastly 排第一。
+    """
     out = [url]
     if GH_RAW in url:
-        # 公共免费代理优先：车机国内直连 GitHub 基本都被 reset
         out = ["https://gh-proxy.com/" + url, url]
         try:
             user, repo, br, path = url.split(GH_RAW, 1)[1].split("/", 3)
-            out.append("https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path))
+            cand = [
+                "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
+                "https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
+            ]
+            # fastly 排最前：gh-proxy 有缓存会拿到旧版
+            out = cand + out
         except Exception:
             pass
     return out

@@ -1,3 +1,13 @@
+## 2026-12-30 商店市场镜像顺序修正：raw 与 cdn.jsdelivr 在车机上都不通，fastly 才能拿到最新
+
+**问题**：车机（3001 / euto-v9）实测三个源：`raw.githubusercontent.com` 超时不通（http 000）、`cdn.jsdelivr.net` 也是 000、`gh-proxy.com` 通但**会缓存旧文件**（同步拿到的还是上一版 0.1.2，实际仓库已 0.1.3）。而 `market.py` 的 `url_candidates()` 顺序是 gh-proxy → 原链 → cdn.jsdelivr，既没有实测唯一可用的 `fastly.jsdelivr.net`，又把带缓存的 gh-proxy 排第一。结果就是车友在商店点「同步目录」永远拿不到新版。
+
+**解决了什么**：`url_candidates()` 改成 fastly.jsdelivr → cdn.jsdelivr → gh-proxy → 原链；注释里写明 2026-12-30 实测结论，免得下次又改回去。
+
+**本次更新了什么**：`base/market.py` 一个函数；车机侧另把 `store.conf` 的 `MARKET_URL` 指到 `https://fastly.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main` 先顶住。
+
+**验证**：车机上 `curl fastly.jsdelivr.net/.../index.json` 返回 200、20698 B、版本 0.1.3；另两条源分别 000 和旧版。
+
 ## 2026-12-30 两个歌词插件 0.1.3：根治「下一句慢一拍」（取词 0.2 秒 + 取帧 0.125 秒，实测上屏 127ms）
 
 **问题**
