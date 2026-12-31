@@ -14,7 +14,7 @@
 
 ## 第一次装
 
-1. 没装底座先看 [车友安装指南](../docs/车友安装指南.md)，下 [`../packages/IDBOSS-ID4-1.6.4.zip`](../packages/IDBOSS-ID4-1.6.4.zip)；
+1. 没装底座先看 [车友安装指南](../docs/车友安装指南.md)，下 [`../packages/IDBOSS-ID4-1.6.5.zip`](../packages/IDBOSS-ID4-1.6.5.zip)；
 2. 商店 `http://<车机IP>:8091` →「仓库」→「同步目录」应看到 7 个（本地未装的新插件来自 `index.json` 的 `available` 列表）；
 3. 每个插件先看对应 `README.md` 的前置/脚本/安装/验收/避坑再装；CarLife 全屏只有 V14 一个，两个 HUD 歌词可同时启用；
 4. HUD 两个歌词插件首次必须由 root SSH 驻车 P 挡执行插件目录 `install.sh`，看到 `INJECT_OK` 后再启用；蓝牙歌词先确认 `/data/idboss/py311/bin/python3` 可用。

@@ -15,7 +15,7 @@
   "guide": [
     "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 原厂 AR-HUD；只管手机蓝牙歌词上 AR-HUD，不抓屏、红绿灯已移除、不投中控屏。",
     "0.1.6 升级要点：只替换取词程序 bt_hud_lyric.py 并自动重启它（实测 1~2 秒内自动就位），不重装 HUD 注入本体、不重启 arcreator、不重启车机；连蓝牙点播放 1 秒级出词；暂停/断开仍 3 秒清屏、不留残句。",
-    "前置：先装 IDBOSS-ID4-1.6.4.zip 底座；需要 root 权限 + root SSH；不需要 ADB；驻车 P 挡；建议留 USB 有线键盘救机。",
+    "前置：先装 IDBOSS-ID4-1.6.5.zip 底座；需要 root 权限 + root SSH；不需要 ADB；驻车 P 挡；建议留 USB 有线键盘救机。",
     "Python3.11 必需：检查 /data/idboss/py311/bin/python3 -V；没有就用包里的 install-py311.sh 配合外部 py311.tar.gz（cpython-3.11.18+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz）安装，确认输出 PY3_OK。",
     "清旧版：先停用卸载旧「IDBOSS ID4 HUD 歌词同步」(hud-lyric-sync)、旧 HUD/红绿灯插件，以及 0.1.1 时代的两个歌词插件；本版会自动清掉旧 bt_watcher.sh / carlife_watcher.sh。",
     "首次装 HUD 注入本体：CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh，期望 INJECT_OK；安装会重启 arcreator.service，HUD 闪一下正常；失败会自动回滚。",
