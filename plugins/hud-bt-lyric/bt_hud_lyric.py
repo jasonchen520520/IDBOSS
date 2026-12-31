@@ -1,27 +1,28 @@
 #!/data/idboss/py311/bin/python3
 # -*- coding: utf-8 -*-
-# Bluetooth media lyric -> HUD (IDBOSS) v6.8
+# Bluetooth media lyric -> HUD (IDBOSS) v6.9
 # 10Hz fast window scan + 2Hz full fallback, wrap-safe, auto resync when timestamp drifts.
 import os, sys, time, json, socket, urllib.request
 
 HUD = 'http://127.0.0.1:8100/lyric'
 PIDFILE = '/tmp/bt_hud_lyric.pid'
 LOGFILE = '/data/local/hud/bt_hud_lyric.log'
-SCAN_WIN = 16 * 1024 * 1024
+SCAN_WIN = 6 * 1024 * 1024   # 全区扫只留末尾 6MB（原来 16MB，每轮 16MB×5 次/秒把车机 IO 拖到 load 50+）
 LOOP = 0.05
-FULL_EVERY = 0.20
+FULL_EVERY = 0.80      # 全区扫描降到约 1.7 次/秒（原来 5 次/秒，实测 CPU 33%，车机发烫卡顿）；区间用 fast_scan 补
 AUDIO_EVERY = 0.50
 FAST_BELOW = 256 * 1024
 FAST_ABOVE = 1024 * 1024
 PUSH_REFRESH = 0.8
 MAX_FWD_US = 600000000
-STALL_RESYNC = 2.5
-IDLE_CLEAR = 1.0      # 非播放连续 1 秒后清 HUD
+STALL_RESYNC = 4.0     # 一句词停 4 秒才重扫（原来 2.5 秒，重扫是双份全区扫，太费）
+IDLE_CLEAR = 3.0      # 非播放连续 3 秒才清 HUD（原来 1 秒，切歌空档一闪一灭）
 IDLE_RECLEAR = 60.0   # 空闲期间每 60 秒补清一次，防某次清理失败留残句
-STALL_CLEAR = 45.0    # 报 playing 但歌词时间戳 45 秒不动 = 假播放，清屏
-PROBE_EVERY = 1.0     # 待确认/假播放时每 1 秒轻探一次时间戳
+STALL_CLEAR = 45.0    # 报 playing 但歌词时间戳 12 秒不动 = 假播放，清屏
+PROBE_EVERY = 0.25    # 待确认时每 0.25 秒轻探一次（原来 1 秒，切歌后空白太久）
+PLAY_DEBOUNCE = 2.5   # 蓝牙报播放/暂停必须稳定这么久才认，防状态抖动导致歌词一闪一灭
 CONFIRM_LINES = 2     # 连上后必须看到歌词时间戳连续前进 2 次，才算真的在放歌
-CONFIRM_WINDOW = 20.0  # 两次前进必须在 20 秒内（慢歌/有声书一句常 5~15 秒），否则重新计数（单条旧歌词永远过不了门）
+CONFIRM_WINDOW = 20.0  # 两次前进必须在 5 秒内，否则重新计数（单条旧歌词永远过不了门）
 
 def log(msg):
     try:
@@ -168,7 +169,7 @@ def main():
     open(PIDFILE, 'w').write(str(os.getpid()))
     now0 = time.time()
     clear_ok = push_lyric('')
-    log('bt_hud_lyric v6.8 start (gate+real-progress+clear-retry) pid=%d clear=%s' % (os.getpid(), clear_ok))
+    log('bt_hud_lyric v6.9 start (gate+real-progress+debounce+v6.9) pid=%d clear=%s' % (os.getpid(), clear_ok))
     pid = None
     region = None
     last_map_check = 0.0
@@ -190,6 +191,8 @@ def main():
     stall_nagged = True
     confirm_count = 0
     last_probe = now0
+    pending = None
+    pending_since = 0.0
 
     while True:
         now = time.time()
@@ -225,32 +228,44 @@ def main():
             last_audio = now
             p = audio_playing()
             if p != playing:
-                log('mediaBTAudio playing=%s' % p)
-                playing = p
-                if playing:
-                    last_addr = None; last_full = 0; last_change = now
-                    idle_since = 0.0
-                    last_title = ''; last_sid = ''
-                    base = None
-                    if pid and region:
-                        base = full_scan(pid, region, -1)
-                    if base:
-                        last_ts = base[0]; last_addr = base[3]
+                if p != pending:
+                    pending = p; pending_since = now
+                # v6.9 抖动去抖：车机报的蓝牙播放状态会在播放/暂停之间反复跳（实测 5 分钟 16 次），
+                # 原来一变就清屏进闸门，于是歌词一闪一灭、每抖一次空白 5~15 秒。改成：
+                #   1) 抖回播放、且 3 秒内刚有正常推进 → 直接认播放，保留当前这句词
+                #   2) 其余情况必须连续稳定 PLAY_DEBOUNCE 秒才生效
+                fast_back = p and (not stall_nagged) and (now - last_progress <= 3.0)
+                if fast_back:
+                    playing = True; pending = None
+                    log('mediaBTAudio playing=True (抖动恢复，保留当前词)')
+                elif pending is not None and now - pending_since >= PLAY_DEBOUNCE:
+                    pending = None
+                    playing = p
+                    log('mediaBTAudio playing=%s' % p)
+                    if playing:
+                        last_addr = None; last_full = 0; last_change = now
+                        idle_since = 0.0
+                        last_title = ''; last_sid = ''
+                        base = None
+                        if pid and region:
+                            base = full_scan(pid, region, -1)
+                        if base:
+                            last_ts = base[0]; last_addr = base[3]
+                        else:
+                            last_ts = -1
+                        last_progress = now
+                        last_probe = now
+                        # 刚连上/刚开播一律先清屏进闸门：手机播放器隔夜缓存会随蓝牙连接补发一条旧歌词，
+                        # 单条时间戳变化不算在放歌，必须连续前进 2 次才放行
+                        stall_nagged = True
+                        confirm_count = 0
+                        okc = push_lyric('')
+                        clear_ok = okc; last_clear = now; last_clear_try = now
+                        log('base ts set, wait for real progress clear=%s' % okc)
                     else:
-                        last_ts = -1
-                    last_progress = now
-                    last_probe = now
-                    # 刚连上/刚开播一律先清屏进闸门：手机播放器隔夜缓存会随蓝牙连接补发一条旧歌词，
-                    # 单条时间戳变化不算在放歌，必须连续前进 2 次才放行
-                    stall_nagged = True
-                    confirm_count = 0
-                    okc = push_lyric('')
-                    clear_ok = okc; last_clear = now; last_clear_try = now
-                    log('base ts set, wait for real progress clear=%s' % okc)
-                else:
-                    idle_since = now
-                    stall_nagged = True
-                    confirm_count = 0
+                        idle_since = now
+                        stall_nagged = True
+                        confirm_count = 0
 
         # v6.8：待确认/假播放期间只做探测，HUD 一直保持空白。
         # 隔夜手机播放器随蓝牙连接补发一条旧歌词时：只有 1 次前进、后续 5 秒内没有第二句，永远不放行。

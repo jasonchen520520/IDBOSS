@@ -1,6 +1,21 @@
-# IDBOSS ID4 HUD 蓝牙歌词（0.1.2）
+# IDBOSS ID4 HUD 蓝牙歌词（0.1.5）
 
-> 状态：0.1.3 修「下一句慢一拍」。车上实测推一句词到玻璃 **127 / 129 / 127 毫秒**（改前 104~295 毫秒）。仍未测：整首全程听感、锁车 10 分钟再上车复验。
+> 状态：0.1.5 根治「一闪一灭、定住不动」。车上实测连续 45 秒 11 句无中断、抖动不再清屏、取词进程 CPU 33.2%→9.4%。仍未测：整首全程听感、锁车 10 分钟再上车复验。
+
+## 0.1.5 发布（2026-12-31）：根治「一闪一灭、定住不动」
+
+**问题**：HUD 歌词一会儿有、一会儿没有，恢复后又定在那里不动。查日志（`bt_hud_lyric.log` 最近 200 行）：车机报的蓝牙播放状态在 `playing=True/False` 之间反复跳——**False 16 次、True 17 次**，`idle-clear` 17 次。原逻辑是「状态一变 False 就 1 秒后清屏、变 True 就清屏并重新进确认闸门」，于是每抖一次就空白 5~15 秒，看着就是一闪一灭、定住。另一次取证：连续 12 秒采样，内存里歌词时间戳完全不动、`audio_playing()` 仍是 True，属「假播放」，脚本按设计保持空白——也就是抖动和假播放叠加出的观感。
+
+**解决了什么**（车机 `/data/local/hud/bt_hud_lyric.py` v6.9，388 行 / 16,155 B / sha256 `604bf5fe…`，仓库已逐字节一致）
+- 播放状态去抖：新增 `PLAY_DEBOUNCE=2.5`，播放/暂停要连续稳定 **2.5 秒**才认；抖回播放且 3 秒内刚有推进（`fast_back`）就直接认播放、**保留当前词不清屏**。
+- 切歌提速：`PROBE_EVERY 1.0→0.25`，待确认期间 0.25 秒探一次，切歌约 1 秒接上，不再像定住。
+- 暂停不再闪：`IDLE_CLEAR 1.0→3.0`，`STALL_RESYNC 2.5→4.0`，中间空档保留词。
+- 降负载：`SCAN_WIN 16MB→6MB`、`FULL_EVERY 0.20→0.80`（全区扫描 5→1.25 次/秒），取词进程 CPU **33.2% → 9.4%**；HUD 取帧节流 0.125 秒不变，延迟仍约 130 毫秒。
+- 实测（2026-12-31 车上，未重启整机、未重启 `vw-hmi`、未重装注入本体）：连续 **45 秒 11 句**逐句推进无中断，短抖动（<2.5 秒）不再清屏；车机 `loadavg` 长期 53~56 与脚本无关（降窗口后 load 几乎不变），属原厂自身 IO 压力。
+
+**本次更新了什么**：`bt_hud_lyric.py` 升 v6.9（16,155 B，sha256 `604bf5fe3431ac2bead4317d71a9aa14adf3bf2b11abb3c802ab058308290148`），`idboss/manifest.json` 升 0.1.5，`index.json` / `packages/CHECKSUMS.txt` / `base/catalog/plugins.tsv` / docs 同步；新包 `IDBOSS-ID4-HUD蓝牙歌词-0.1.5.tar.gz`（字节数与 sha256 见 `packages/CHECKSUMS.txt`），旧 0.1.4 包已删。升级只替换取词程序并自动重启它，**不重装 HUD 注入本体、不重启 arcreator、不重启车机**。
+
+**没做什么**：没在车上整首听完确认全程同步（要人听）；锁车 10 分钟再上车的残留复验仍未做。
 
 ## 0.1.2 发布（2026-12-30）：把实车修好的本体回流仓库
 
@@ -121,10 +136,10 @@ CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.4.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.5.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-bt-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.4.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.5.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
 chmod +x /data/idboss/plugins/hud-bt-lyric/*.sh /data/idboss/plugins/hud-bt-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh

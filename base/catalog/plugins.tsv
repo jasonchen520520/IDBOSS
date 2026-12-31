@@ -1,7 +1,7 @@
 hmi-plugin-catalog 2026-12-30
 carlife-fullscreen-v14	IDBOSS ID4 CarLife 全屏 V14	投屏	14.1	agent	实车跑过、问题最少的一版 CarLife 全屏：画面铺满 1558×696、盖掉左侧 195px 原厂侧栏，退出恢复原厂界面。14.1 修复进 CarLife 后左上角残留的原厂左侧竖栏时间/温度字印；只处理 CarLife，不主动拉 CarPlay。	
 weather-card-keepalive	IDBOSS ID4 天气常驻卡片	车机系统	1.0.4	script	上车不用手点，桌面天气卡自己出温度：卡片没数据就「拉起天气 App → 每秒查状态 → 一出数回桌面」，补数实测 2~3 秒；v10 开机头 90 秒只盯安卓入口，入口一露面就出手。	
-hud-bt-lyric	IDBOSS ID4 HUD 蓝牙歌词	显示	0.1.4	daemon	ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件①）：只管手机蓝牙连接/蓝牙媒体播放，把当前歌词逐句投到 AR-HUD；只管蓝牙，不抢 CarLife 的歌词。红绿灯倒计时已移除，不抓屏。0.1.4 修「歌词一下有一 下没有」：上车确认门槛 5→20 秒、清屏线 12→45 秒。	
+hud-bt-lyric	IDBOSS ID4 HUD 蓝牙歌词	显示	0.1.5	daemon	ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件①）：只管手机蓝牙连接/蓝牙媒体播放，把当前歌词逐句投到 AR-HUD；只管蓝牙，不抢 CarLife 的歌词。红绿灯倒计时已移除，不抓屏。0.1.5 根治「一闪一灭、定住不动」：播放状态去抖 2.5 秒、探测 0.25 秒、暂停清屏 1→3 秒；扫描窗口 16MB→6MB，取词进程 CPU 33%→9.4%。	
 hud-carlife-lyric	IDBOSS ID4 HUD CarLife歌词	显示	0.1.3	daemon	ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件②）：只管 CarLife 连接车机播放歌曲，把当前歌词投到 AR-HUD；只管 CarLife，不管手机蓝牙媒体。红绿灯倒计时已移除，不抓屏。0.1.3 与蓝牙版同步提速：取帧节流 0.5→0.125 秒、看守升 v5.9。	
 net-doctor	IDBOSS ID4 联网体检	诊断	1.0.0	script	只读体检：网卡/路由/DNS、iptables 全表（含 ANDROID_ISOLATION_* 隔离链）、nft、白名单候选文件、23002/23003 监听、常用域名连通性，一次打包成证据。不改任何规则。	
 selfupdate	IDBOSS ID4 底座更新	系统	1.0.4	script	装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.4 修复自动补拉商店时误用系统 python2 导致 8091 短暂打不开的问题。	
