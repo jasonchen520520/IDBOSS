@@ -13,7 +13,7 @@
 
 ## 第一次装
 
-1. 没装底座先看 [车友安装指南](../docs/车友安装指南.md)，下 [`../packages/IDBOSS-ID4-1.5.zip`](../packages/IDBOSS-ID4-1.5.zip)；
+1. 没装底座先看 [车友安装指南](../docs/车友安装指南.md)，下 [`../packages/IDBOSS-ID4-1.6.zip`](../packages/IDBOSS-ID4-1.6.zip)；
 2. 商店 `http://<车机IP>:8091` →「仓库」→「同步目录」应只看到 6 个；
 3. 每个插件先看对应 `README.md` 的前置/脚本/安装/验收/避坑再装；CarLife 全屏只有 V14 一个，两个 HUD 歌词可同时启用；
 4. HUD 两个歌词插件首次必须由 root SSH 驻车 P 挡执行插件目录 `install.sh`，看到 `INJECT_OK` 后再启用；蓝牙歌词先确认 `/data/idboss/py311/bin/python3` 可用。
@@ -23,4 +23,4 @@
 1. 只保留实车验证成功/能用的插件；旧版、失败包、未验证目录直接删除，不留验证档案。
 2. 插件显示名必须以 `IDBOSS ID4 ` 开头；插件 ID 保持技术名不动。
 3. 每个插件 README 必须写清：适用车型/固件 + 验证状态、root/SSH/ADB 要求、其他前置依赖、所需脚本/文件、安装步骤（商店 + SSH 手动）、验收、停用/卸载/回滚、避坑与红线。
-4. 发布前同步更新：插件目录、`packages/` 包与 `CHECKSUMS.txt`、`index.json`、底座 `IDBOSS-ID4-1.5.zip` 内 `catalog/plugins.tsv`、根 README 与 docs 总览。
+4. 发布前同步更新：插件目录、`packages/` 包与 `CHECKSUMS.txt`、`index.json`、底座 `IDBOSS-ID4-1.6.zip` 内 `catalog/plugins.tsv`、根 README 与 docs 总览。

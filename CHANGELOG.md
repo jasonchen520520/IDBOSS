@@ -1,3 +1,20 @@
+## 2026-12-31 底座 1.6：HUD 看守补上运行期守护（原来崩了没人管）
+
+**问题**
+- 清旧插件时暴露一个真缺口：`hud_watcher.sh` 只在开机由 `boot-root.sh` 的 `boot_hud.sh` 拉起一次，运行期间崩了没有任何东西管它。实测把看守杀掉后取词进程还在，但再崩一次歌词就彻底不显示，只能重启车机。
+- 旧插件 `hud-lyric-sync` 的 `match` 写的是 `hud_watcher.sh`，与本插件同一个进程；商店卸载按 `match` 杀进程，于是「卸载旧插件」这个动作本身会把新插件的看守一起带走。
+
+**解决了什么**
+- 新增 `hud_guard.sh`：5 秒一轮探活，直接读 `/proc/*/cmdline` 判断 `/bin/sh /data/local/hud/hud_watcher.sh`（不用 `ps | grep`，避开车机上 `busybox ps` 无参数看不到别的进程的坑，也不会把外层 `sh -c` 命令行当成命中）；`flock` 单实例；发现重复看守只保留最早一个并清掉其余；拉起子进程时 `9>&-` 关掉锁 fd，避免锁被继承导致下一个守护起不来。
+- `watchdog.sh` 加 4.6 段兜底：60 秒一轮探 `hud_guard.sh`，不在就拉起。完整链路：`boot-root.sh` → `start-idboss.sh` → `watchdog.sh` → `hud_guard.sh` → `hud_watcher.sh` → `bt_hud_lyric.py`。
+- 车机实测：杀掉看守 5.1 秒自动回来；杀掉取词进程 1.0 秒被看守拉回；期间没有重复进程，没重启车机、没重启原厂服务。
+
+**本次更新了什么**
+- `base/hud_guard.sh`（新增，1,315 B，sha256 `ae27337a7c3120641d58b6b89b8bd24cfcd8c187fea43472f99b03463628ae11`，与车机逐字节一致）。
+- `base/watchdog.sh`（3,754 B，sha256 `19b870b35ee1cc4d23a1e7d61563a2d3a552b5aa41e89f3ee71cabdbe19bf65f`，新增 4.6 段；车机版同步换成这份，逐字节一致）。
+- 新底座包（另发新包名，旧 `1.5` 已删除）：`packages/IDBOSS-ID4-1.6.zip`（69,060 B，sha256 `2fbc92213c42453bc80cbd1c24e8babc3436b270e34b945ee588f41cada7b82a`，21 个文件），包内 `watchdog.sh` / `hud_guard.sh` 与仓库逐字节一致，`说明.md` / `车友安装说明.txt` 升 1.6 并写明这件事。
+- `packages/CHECKSUMS.txt` 按实际 7 个包重算；全库 21 处底座包名引用统一到 `1.6.zip`；`packages/README.md` 底座行重写（含新增文件与实测数据）。
+
 ## 2026-12-31 底座 1.5：版本号探测加第二路（GitHub 标签）+ 8091 守护重写（不再堆实例）
 
 **问题**
