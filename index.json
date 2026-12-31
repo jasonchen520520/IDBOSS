@@ -2,7 +2,7 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS-ID4",
-    "updated": "2026-12-31T07:50:00+08:00",
+    "updated": "2026-12-31T15:07:00+08:00",
     "token_required": false,
     "note": "IDBOSS ID4 公开市场清单：只保留 6 个插件（旧版/有 bug 的旧包已全部删除）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。各插件适用固件、root/SSH/ADB 前置、安装/验收/回滚与避坑见 README。"
   },
