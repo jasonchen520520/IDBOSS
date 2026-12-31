@@ -1,3 +1,19 @@
+## 2026-12-31 底座 1.6.1：修 1.6 里 HUD 守护自身的单实例缺陷（被杀后起不来）
+
+**问题**
+- 1.6 的 `hud_guard.sh` 用 `flock` 做单实例，但它拉起 `hud_watcher.sh` 时子进程继承了锁 fd 9。守护一被杀，锁就被看守进程继续持有；watchdog 再去拉新守护时 `flock -n` 直接失败退出，日志里连一行 start 都没有——看着有守护，实际是死的。
+- 这个缺陷是车机实测抓到的：换完 1.6 的文件、重启守护后，`hud_guard.sh` 进程列表为空，`hud_guard.log` 停在上一代。
+
+**解决了什么**
+- 单实例改成 pidfile + cmdline 校验：读 `state/hud_guard.pid`，只有「该 pid 活着且 cmdline 就是 `/bin/sh /data/idboss/hud_guard.sh`」才退出，否则写自己的 pid 接管。子进程继承什么 fd 都不影响。
+- 车机实测：杀掉守护后重新拉起能正常接管（日志有 `hud_guard v3 start`）；杀掉看守 6.1 秒自动恢复；杀掉取词进程 1.0 秒被看守拉回；全程无重复进程、没重启车机。
+- 清掉不再需要的 `state/hud_guard.lock`。
+
+**本次更新了什么**
+- `base/hud_guard.sh` v3（1,617 B，sha256 `636df2cc550ba1225212b0b8afd2626c3a98f19e13bdb0dc21e09c12e79ec0eb`，不再用 flock，与车机逐字节一致）。
+- 新底座包（另发新包名，旧 `1.6` 已删除）：`packages/IDBOSS-ID4-1.6.1.zip`（69,302 B，sha256 `fa6a1993a7d3d54bd9b9714060f3c8fd751c5b7f311311ab6d7d40e47a30a0d5`，21 个文件）。
+- `packages/CHECKSUMS.txt` 重算；全库 25 处底座包名引用统一 `1.6.1.zip`；包内 `说明.md` / `车友安装说明.txt` 升 1.6.1。
+
 ## 2026-12-31 底座 1.6：HUD 看守补上运行期守护（原来崩了没人管）
 
 **问题**

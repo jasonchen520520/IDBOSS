@@ -1,12 +1,19 @@
 #!/bin/sh
-# IDBOSS HUD 看守守护 v2：5 秒探活 hud_watcher.sh（直接扫 /proc，不依赖 ps 行为）；单实例锁
+# IDBOSS HUD 看守守护 v3：5 秒探活 hud_watcher.sh（直接扫 /proc，不依赖 ps）
+# 单实例用 pidfile + cmdline 校验（不用 flock：锁 fd 会被拉起的子进程继承，守护重启后拿不到锁）
 D=/data/local/hud
 LOG=$D/hud_guard.log
-LOCK=/data/idboss/state/hud_guard.lock
+PIDF=/data/idboss/state/hud_guard.pid
 mkdir -p /data/idboss/state 2>/dev/null
 [ -f "$LOG" ] && [ "$(wc -c <"$LOG" 2>/dev/null || echo 0)" -gt 131072 ] && mv -f "$LOG" "$LOG.1"
-exec 9>"$LOCK" 2>/dev/null || exit 0
-/usr/bin/flock -n 9 || exit 0
+if [ -f "$PIDF" ]; then
+  old=$(cat "$PIDF" 2>/dev/null)
+  if [ -n "$old" ] && [ -r "/proc/$old/cmdline" ]; then
+    c=$(tr '\0' ' ' <"/proc/$old/cmdline" 2>/dev/null)
+    case "$c" in "/bin/sh /data/idboss/hud_guard.sh "*) exit 0;; esac
+  fi
+fi
+echo $$ > "$PIDF"
 log(){ echo "$(date '+%F %T') $*" >>"$LOG" 2>/dev/null; }
 wpid(){
   for p in /proc/[0-9]*; do
@@ -15,7 +22,7 @@ wpid(){
     case "$c" in "/bin/sh $D/hud_watcher.sh "*) echo "${p#/proc/}";; esac
   done
 }
-log "hud_guard v2 start (pid $$)"
+log "hud_guard v3 start (pid $$)"
 n=0
 while true; do
   ps_list=$(wpid)

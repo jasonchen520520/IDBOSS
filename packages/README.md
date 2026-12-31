@@ -8,7 +8,7 @@
 
 | 文件 | 版本 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|---|
-| [IDBOSS-ID4-1.6.zip](IDBOSS-ID4-1.6.zip) | **1.6（当前版，2026-12-31）** 新增：**HUD 看守有运行期守护**——`hud_watcher.sh` 原来只在开机拉一次，运行中崩了没人管（实测杀掉后十几秒没歌词、只能重启车机）；新增 `hud_guard.sh` 5 秒探活（直接扫 `/proc` 判活、`flock` 单实例、重复看守自动清），由 `watchdog.sh` 兜底拉起；实测杀掉看守 5.1 秒自动恢复、杀掉取词进程 1.0 秒自动恢复。1.5 的修复继续有效：版本号探测双路（GitHub 标签 + jsDelivr 数据接口）、8091 守护重写不再堆实例；1.4/1.3：去掉 `?t=` 慢请求、按版本标签拉清单绕开 `@main` 缓存 | 69,060 B | `2fbc92213c42453bc80cbd1c24e8babc3436b270e34b945ee588f41cada7b82a` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`store_guard.sh`、`hud_guard.sh`、`fileman.py`、`watchdog.sh`、`web/index.html`、6 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
+| [IDBOSS-ID4-1.6.1.zip](IDBOSS-ID4-1.6.1.zip) | **1.6.1（当前版，2026-12-31）** 新增：**HUD 看守有运行期守护**——`hud_watcher.sh` 原来只在开机拉一次，运行中崩了没人管（实测杀掉后十几秒没歌词、只能重启车机）；新增 `hud_guard.sh` 5 秒探活（直接扫 `/proc` 判活、pidfile 单实例、重复看守自动清），由 `watchdog.sh` 兜底拉起；实测杀掉看守 6.1 秒自动恢复、杀掉取词进程 1.0 秒自动恢复。1.6.1 修 1.6 的单实例缺陷：原来用 `flock`，锁 fd 会被拉起的看守继承，守护一被杀就再拿不到锁、起不来；改成 pidfile + cmdline 校验后实测能正常重启接管。1.5 的修复继续有效：版本号探测双路（GitHub 标签 + jsDelivr 数据接口）、8091 守护重写不再堆实例；1.4/1.3：去掉 `?t=` 慢请求、按版本标签拉清单绕开 `@main` 缓存 | 69,302 B | `fa6a1993a7d3d54bd9b9714060f3c8fd751c5b7f311311ab6d7d40e47a30a0d5` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`store_guard.sh`、`hud_guard.sh`、`fileman.py`、`watchdog.sh`、`web/index.html`、6 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
 
 底座装完提供 root SSH、8091 插件商店、8090 文件管理、开机自启守护。**不是安卓 APK，不会在桌面多图标。**
 
@@ -34,7 +34,7 @@
 | [IDBOSS-ID4-联网体检-1.0.0.tar.gz](IDBOSS-ID4-联网体检-1.0.0.tar.gz) | IDBOSS ID4 联网体检 | 1.0.0 | 4,035 B | ⚠️ 只读诊断件，未实车跑过；不改任何规则 | `0dfac4def9bf6a91ac27900b1332a739eda188606abe26ee8fbc2588d49c35cf` |
 | [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | IDBOSS ID4 底座更新 | **1.0.4（当前版）** | 34,346 B | 商店里的第 6 个插件：界面/插件都能在车上点按钮更新；修 python2 导致 8091 打不开 | `20005d084bdde68088fa6d396be2995145e87c1584af119e5c3dfc987a54cda4` |
 
-**安装前提（前 5 个一样）：** 需要 root 权限 + root SSH；**都不需要 ADB**；先装 `IDBOSS-ID4-1.6.zip` 底座（天气卡片也可按 README 纯 SSH 手动装）；HUD 两个歌词插件首次必须由 root SSH 在驻车 P 挡执行插件目录 `install.sh` 装 HUD 注入本体；蓝牙歌词还要先装 `/data/idboss/py311/bin/python3`。
+**安装前提（前 5 个一样）：** 需要 root 权限 + root SSH；**都不需要 ADB**；先装 `IDBOSS-ID4-1.6.1.zip` 底座（天气卡片也可按 README 纯 SSH 手动装）；HUD 两个歌词插件首次必须由 root SSH 在驻车 P 挡执行插件目录 `install.sh` 装 HUD 注入本体；蓝牙歌词还要先装 `/data/idboss/py311/bin/python3`。
 **第 6 个（底座更新）不一样：** 在 8091 商店里点「在线安装」就行，不用另开 SSH；它是拿来把商店和插件都在车上点按钮更新的。
 
 **可共存：**
