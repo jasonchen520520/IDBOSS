@@ -162,12 +162,12 @@ def _jsd_ver_names(store, user, repo):
     """jsDelivr 数据接口：可能滞后十几分钟，作为第二路。"""
     api = "https://data.jsdelivr.com/v1/packages/gh/%s/%s" % (user, repo)
     req = Request(api, headers={"User-Agent": "Mozilla/5.0"})
-    blob = urlopen(req, timeout=12).read()
+    blob = urlopen(req, timeout=4).read()
     d = json.loads(blob.decode("utf-8", "ignore"))
     return _ver_names([v.get("version") for v in (d.get("versions") or []) if isinstance(v, dict)])
 
 
-def repo_latest_version(store, user, repo, ttl=600):
+def repo_latest_version(store, user, repo, ttl=120):
     """要仓库最新版本号：GitHub 标签 + jsDelivr 数据接口两路取较新者；两路都失败就用上次结果。"""
     key = user + "/" + repo
     now = time.time()
@@ -177,9 +177,14 @@ def repo_latest_version(store, user, repo, ttl=600):
     cands = []
     for fn in (_gh_tag_names, _jsd_ver_names):
         try:
-            cands += fn(store, user, repo)
+            got = fn(store, user, repo)
         except Exception:
-            pass
+            got = []
+        if got:
+            cands += got
+            if fn is _gh_tag_names:
+                break
+
     ver = ""
     if cands:
         cands.sort(key=_num_key)
