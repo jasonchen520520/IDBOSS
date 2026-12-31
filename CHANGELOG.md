@@ -34,7 +34,7 @@
 
 **本次更新了什么**
 - `plugins/hud-bt-lyric/bt_hud_lyric.py`（v7.1，20,213 B，sha256 `7896d3f9…`）、`idboss/manifest.json` 升 0.1.6、两份插件 README 加 0.1.6 段。
-- 新包 `packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.6.tar.gz`（4,822,110 B，sha256 `078e7403…`），旧 0.1.5 包已删。
+- 新包 `packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.6.tar.gz`（4,813,279 B，sha256 `078e7403…`），旧 0.1.5 包已删。
 - `index.json`、`packages/CHECKSUMS.txt`、`base/catalog/plugins.tsv`、发版文档同步；tag `v0.1.6`。
 
 **没做什么**：还没用一首有歌词的歌从开播那一下掐秒表复验（要人放着歌读日志）；前奏超过 4 秒的歌可能被兜底撤一次、下一句再补。

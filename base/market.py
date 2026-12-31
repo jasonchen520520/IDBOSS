@@ -346,7 +346,7 @@ def repo_latest_ref(store, user, repo, ttl=900):
         ref = ""
     if not ref:
         try:
-            ver = repo_latest_version(store, user, repo)
+            ver = repo_latest_version(store, user, repo, ttl=0 if force else 300)
             if ver:
                 ref = "v" + ver.lstrip("vV")
         except Exception:
@@ -385,7 +385,22 @@ def repo_latest_version(store, user, repo, ttl=300):
     return ver
 
 
-def index_bases(store, base):
+def _pin_ref(store, url):
+    """把 raw 地址里的 /main/ 钉成具体 commit sha：jsDelivr 对 @main 有约 12 小时缓存，发版后容易下到旧包。"""
+    try:
+        if GH_RAW in url:
+            user, repo, br, path = url.split(GH_RAW, 1)[1].split("/", 3)
+            if br in ("main", "master"):
+                sha = repo_latest_ref(store, user, repo, ttl=0)
+                if sha and len(sha) >= 40:
+                    return url.replace(GH_RAW + user + "/" + repo + "/" + br + "/",
+                                       GH_RAW + user + "/" + repo + "/" + sha + "/", 1)
+    except Exception:
+        pass
+    return url
+
+
+def index_bases(store, base, force=False):
     """清单地址候选：main 最新 commit sha 优先，最大版本标签次之，@main 兜底。"""
     out = [base]
     try:
@@ -394,7 +409,7 @@ def index_bases(store, base):
             user, repo, ref = gh
             head = base[: -(len(ref))]
             cands = []
-            r = repo_latest_ref(store, user, repo)
+            r = repo_latest_ref(store, user, repo, ttl=0 if force else 900)
             if r:
                 cands.append(head + r)
             ver = repo_latest_version(store, user, repo)
@@ -431,10 +446,10 @@ def _load_last(store):
         pass
 
 
-def _fetch_now(store, base):
+def _fetch_now(store, base, force=False):
     """真正去网上取清单（内部用），返回 (plugins, err)。"""
     last = ""
-    for b in index_bases(store, base):
+    for b in index_bases(store, base, force):
         url = b + "/index.json"
         got = []
         ref = b.rsplit("@", 1)[-1]
@@ -482,9 +497,9 @@ def _fetch_now(store, base):
     return [], last or "联网失败（检查热点/MARKET_URL/token）"
 
 
-def _bg_worker(store, ev, res, base):
+def _bg_worker(store, ev, res, base, force=False):
     try:
-        pl, err = _fetch_now(store, base)
+        pl, err = _fetch_now(store, base, force)
         res["pl"], res["err"] = pl, err
         if pl and not err:
             with _LAST_LOCK:
@@ -499,13 +514,20 @@ def _bg_worker(store, ev, res, base):
             pass
 
 
-def fetch_index(store, deadline=3.0):
+def fetch_index(store, deadline=3.0, force=False):
     """取远程清单：有缓存就最多等 deadline 秒，超时先返回缓存、后台继续；
     没有缓存（比如刚开机）才多等一会儿。UI 绝不会被慢连接卡几十秒。"""
     base = market_url(store)
     if not base:
         return [], "未配置 MARKET_URL"
     _load_last(store)
+    if force:
+        # 手动「同步目录」必须拿最新：清掉引用缓存，别让 15 分钟 TTL 挡住刚发的版本
+        try:
+            _VER_CACHE.clear()
+        except Exception:
+            pass
+        deadline = max(deadline, 8.0)
     with _LAST_LOCK:
         ev = _BG["ev"]
         res = _BG["res"]
@@ -513,7 +535,7 @@ def fetch_index(store, deadline=3.0):
             res = {}
             ev = threading.Event()
             _BG["ev"], _BG["res"] = ev, res
-            t = threading.Thread(target=_bg_worker, args=(store, ev, res, base))
+            t = threading.Thread(target=_bg_worker, args=(store, ev, res, base, force))
             t.daemon = True
             t.start()
         have = bool(_LAST["plugins"])
@@ -540,6 +562,7 @@ def download_and_install(store, plugin, on_log=None):
         return False, "清单里没有下载地址"
     if not url.startswith("http"):
         url = market_url(store).rstrip("/") + "/" + url.lstrip("/")
+    url = _pin_ref(store, url)
     token = market_token(store)
     if token and "?" not in url:
         url += "?token=" + token

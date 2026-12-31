@@ -356,7 +356,7 @@ def remote_plugins(force=False):
         _MKT_CACHE["last_try"] = now
         try:
             _tf = time.time()
-            remote, err = MKT.fetch_index(sys.modules[__name__])
+            remote, err = MKT.fetch_index(sys.modules[__name__], force=force)
             log("商店同步 force=%s 取清单 %.2fs 整段 %.2fs" % (force, time.time()-_tf, time.time()-tcall))
         except Exception as e:
             remote, err = [], "拉取市场失败：%s" % e
