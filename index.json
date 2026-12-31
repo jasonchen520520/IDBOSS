@@ -2,9 +2,9 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS-ID4",
-    "updated": "2026-12-31T15:48:49+08:00",
+    "updated": "2026-12-31T16:25:00+08:00",
     "token_required": false,
-    "note": "IDBOSS ID4 公开市场清单：共 7 个插件（含「打转向自动360」turn360-blink 1.0.0；HUD 蓝牙歌词已升 0.1.5）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。各插件适用固件、root/SSH/ADB 前置、安装/验收/回滚与避坑见 README。"
+    "note": "IDBOSS ID4 公开市场清单：共 7 个插件（含「打转向自动360」turn360-blink 1.0.0；HUD 蓝牙歌词已升 0.1.6：开播升沿秒认 + 首句直显）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。各插件适用固件、root/SSH/ADB 前置、安装/验收/回滚与避坑见 README。"
   },
   "plugins": [
     {
@@ -21,7 +21,7 @@
       "function": "watch.sh 轮询车机 displaymanagement 的 CarLife 画布，通过 attach loader 把 SnapLayoutAgentV14f 常驻挂进 HMI JVM，运行时把 CarLife 容器从 1365 宽拉到整屏并隐藏左侧栏；进入后在 HMI 线程每 120ms 重藏原厂左侧竖栏的时钟/温度文字层、每秒整树复查并重绘（14.1 修复字印）；不改原厂 JAR、不改原厂文件，退出或停用后恢复原厂。",
       "guide": [
         "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 屏幕 1560×700；其他车型固件不要装。",
-        "前置：先装 IDBOSS-ID4-1.6.3.zip 底座；需要 root 权限 + root SSH（车机热点网关常见 10.173.189.1:22，以实际为准）；不需要 ADB；驻车 P 挡操作。",
+        "前置：先装 IDBOSS-ID4-1.6.4.zip 底座；需要 root 权限 + root SSH（车机热点网关常见 10.173.189.1:22，以实际为准）；不需要 ADB；驻车 P 挡操作。",
         "冲突：不要再装任何其它 CarLife 全屏插件（仓库里旧的全屏版本已全部下架）；手动 /vw/carplay-fs 旧部署先停掉。",
         "安装：车机连网 → http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS ID4 CarLife 全屏 V14」→「在线安装」→ 回「插件」页「启用」。",
         "启用后等 30～60 秒让它 attach 进 HMI；验收：CarLife 点进去画面铺满整屏、左侧 195 栏被盖住、触摸与方向键正常、退出 CarLife 恢复原厂界面；日志看插件目录 watch.log / daemon.log / attach.log。",
@@ -69,17 +69,18 @@
       "id": "hud-bt-lyric",
       "name": "IDBOSS ID4 HUD 蓝牙歌词",
       "cat": "显示",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "type": "daemon",
       "min_fw": "3001",
-      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-HUD%E8%93%9D%E7%89%99%E6%AD%8C%E8%AF%8D-0.1.5.tar.gz",
-      "sha256": "47e7eb29af8cdcba3b9494f83b20ab9cc15d5622699964322fce18026be62f26",
-      "size": 4817789,
-      "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件①）：只管手机蓝牙连接/蓝牙媒体播放，把当前歌词逐句投到 AR-HUD；只管蓝牙，不抢 CarLife 的歌词。红绿灯倒计时已移除，不抓屏。0.1.5 根治「一闪一灭、定住不动」：播放状态去抖 2.5 秒、探测提速到 0.25 秒、暂停清屏 1→3 秒；并降负载 扫描窗口 16MB→6MB、CPU 33%→9.4%。0.1.4 修「一下有一 下没有」：闸门 5→20 秒、清屏线 12→45 秒；0.1.3 修「下一句慢一拍」。",
-      "function": "为什么会一闪一灭：车机报的蓝牙播放状态在播放/暂停之间反复跳（实测 5 分钟 16 次），脚本原来一变就当暂停处理，1 秒后清屏、回来又要重新等两句才放行，于是歌词忽有忽无、每抖一次空白 5~15 秒；切换歌曲时探测又要 1 秒才动一次，看着像定住。0.1.5 三处改：①播放/暂停必须连续稳定 2.5 秒才认，抖回播放且 3 秒内刚有推进就直接保留当前词，不清屏；②待确认期间探测 1→0.25 秒，切歌约 1 秒接上；③暂停清屏 1→3 秒，中间空档不再闪。另外把全区扫描窗口 16MB→6MB、频率 5→1.25 次/秒，取词进程 CPU 从 33% 降到 9.4%。",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-HUD%E8%93%9D%E7%89%99%E6%AD%8C%E8%AF%8D-0.1.6.tar.gz",
+      "sha256": "078e74034c4833811792fccac334a18ddf4503645025d92ec049b39eb2be7d8f",
+      "size": 4822110,
+      "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件①）：只管手机蓝牙连接/蓝牙媒体播放，把当前歌词逐句投到 AR-HUD；只管蓝牙，不抢 CarLife 的歌词。红绿灯倒计时已移除，不抓屏。0.1.6 根治「开播后歌词慢半拍才上来」：真空闲升沿秒认播放 + 首句直显，连蓝牙点播放 1 秒级出词；隔夜缓存随蓝牙补发的旧句用上次显示记录比对，残留不外漏。0.1.5 根治「一闪一灭、定住不动」（去抖 2.5 秒 / 探测 0.25 秒 / 扫描 6MB / CPU 9.4%）；0.1.4 修「一下有一 下没有」；0.1.3 修「下一句慢一拍」。",
+      "function": "为什么开播后要等几秒才出词：①车机蓝牙播放状态会在播放/暂停之间反复跳（实测 5 分钟 16 次），所以脚本要求连续稳定 2.5 秒才认播放；②认了以后还要进「确认闸门」，等歌词时间戳连续前进 2 次才放行，第一句等于被吞掉。0.1.6 三处改：①真空闲（坐实没在放歌）时，一升沿直接认播放，不再白等 2.5 秒，抖动回落的保留分支不动，所以不会退回一闪一灭；②认播放后立刻全区扫最新一句并上屏（首句直显），1 秒级出词；③把上次真正显示的那句（时间戳+sid）落盘 /data/local/hud/bt_hud_lyric.state，新会话扫到的句与之相同即判为隔夜残留、清屏进闸门不上屏，另加兜底：首句直显后 4 秒内时间戳没前进也撤屏。探测频率 0.5→0.35 秒。",
       "guide": [
         "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 原厂 AR-HUD；只管手机蓝牙歌词上 AR-HUD，不抓屏、红绿灯已移除、不投中控屏。",
-        "前置：先装 IDBOSS-ID4-1.6.3.zip 底座；需要 root 权限 + root SSH；不需要 ADB；驻车 P 挡；建议留 USB 有线键盘救机。",
+        "0.1.6 升级要点：只替换取词程序 bt_hud_lyric.py 并自动重启它（实测 1~2 秒就位），不重装 HUD 注入本体、不重启 arcreator、不重启车机；连蓝牙点播放 1 秒级出词，暂停/断开仍 3 秒清屏。",
+        "前置：先装 IDBOSS-ID4-1.6.4.zip 底座；需要 root 权限 + root SSH；不需要 ADB；驻车 P 挡；建议留 USB 有线键盘救机。",
         "Python3.11 必需：检查 /data/idboss/py311/bin/python3 -V；没有就用包里的 install-py311.sh 配合外部 py311.tar.gz（cpython-3.11.18+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz）安装，确认输出 PY3_OK。",
         "清旧版：先停用卸载旧「IDBOSS ID4 HUD 歌词同步」(hud-lyric-sync)、旧 HUD/红绿灯插件以及 0.1.1 时代的两个歌词插件；0.1.2 会自动清掉旧 bt_watcher.sh / carlife_watcher.sh。",
         "首次装 HUD 注入本体：CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh，期望 INJECT_OK；安装会重启 arcreator.service，HUD 闪一下正常；失败会自动回滚。",
@@ -90,13 +91,14 @@
         "停用/卸载/回滚：插件页停用即停蓝牙看守；只卸载本插件不影响 CarLife 歌词；要彻底回原厂先停用两个 HUD 歌词插件再执行 uninstall.sh，看到 RESTORED/STOCK_OK。",
         "红线：禁止 systemctl stop/restart vw-hmi（会触发整车重启）；不写歌词正文到日志、截图/调试文件只走 /dev/shm 用完立即清；不要手动改 imu.txt/hmiroot.sh。"
       ],
-      "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需要 root + root SSH（不需要 ADB）、驻车 P 挡；蓝牙歌词必须有 /data/idboss/py311/bin/python3；首次要 root 执行 install.sh 装 HUD 注入本体；0.1.4 已 2026-12-30 车上实测：开播到出词 6 秒、连续 57 秒逐句同步、暂停 1 秒内清屏；0.1.3 注入链路实测推一句词到玻璃 127~129 毫秒，「整首歌从头到尾是否一直同步」仍需车友自己听完确认；两个歌词插件共用同一个看守，插件页会同时显示在运行（同一进程），属正常；禁止整机重启、禁止 systemctl stop/restart vw-hmi；保留 SSH/键盘退路。",
+      "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需要 root + root SSH（不需要 ADB）、驻车 P 挡；蓝牙歌词必须有 /data/idboss/py311/bin/python3；首次要 root 执行 install.sh 装 HUD 注入本体；0.1.6（v7.1）2026-12-31 已车上部署：插件停后 1~2 秒自动就位、放歌时启动同一秒出词、旧句 4 秒内撤屏；开播到上屏的秒表复验与整首全程听感仍需车友自己确认；前奏超过 4 秒的歌可能被兜底撤一次、下一句再补；0.1.5 实测连续 45 秒逐句同步无中断、CPU 9.4%；禁止整机重启、禁止 systemctl stop/restart vw-hmi；保留 SSH/键盘退路。",
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/hud-bt-lyric/README.md",
       "verify": "tested_not_verified",
-      "whats_new": "问题：HUD 歌词一下有一 下没有，有时定住不动；取词进程 CPU 33%、车机发烫。查下来：车机蓝牙播放状态 5 分钟跳 16 次，脚本一变就清屏重进闸门（空白 5~15 秒）；切歌探测 1 秒才动一次显得卡住；全区扫描 16MB×5 次/秒把 CPU 吃到 33%。解决了什么：播放状态去抖 2.5 秒 + 抖动恢复保留当前词；探测 1→0.25 秒；暂停清屏 1→3 秒；扫描窗口 16→6MB、频率 5→1.25 次/秒。车上实测 45 秒 11 句连续无中断、CPU 9.4%，不重启车机。本次更新：bt_hud_lyric.py v6.9（16,155 B，sha256 604bf5fe…）、manifest 0.1.5、index.json/CHECKSUMS 同步。"
+      "whats_new": "问题：连上蓝牙点播放，HUD 要等 2~8 秒才出第一句（日志里有一次等了 59 秒）。查下来两处白等：播放状态必须连续稳定 2.5 秒才认；认了还要等歌词连续前进 2 次才放行，第一句等于被吞掉。解决了什么：新增「真空闲升沿秒认」——坐实空闲后一升沿直接认播放；认了立刻首句直显，1 秒级出词；隔夜补发的旧句用上次显示记录（时间戳+sid）比对挡掉，首句直显后 4 秒无推进也自动撤屏；探测 0.5→0.35 秒。本次更新：bt_hud_lyric.py v7.1（20,213 B，sha256 7896d3f9…）、manifest 0.1.6、index.json/CHECKSUMS/catalog 同步，旧 0.1.5 包已删；升级只换取词程序并自动重启，不重装注入本体、不重启车机。",
+      "note": "0.1.6 = v7.1：真空闲升沿秒认 + 首句直显 + 旧句状态比对；0.1.5 保留可回退。"
     },
     {
       "id": "hud-carlife-lyric",
@@ -112,7 +114,7 @@
       "function": "与蓝牙歌词同一个根：注入库每 0.5 秒才取一次新帧，CarLife 歌词换行时玻璃要多等半秒，叠上换行本身的时机就显得慢。0.1.3 把注入库取帧节流压到 0.125 秒（单字节补丁，仅改总闸），并同步看守 v5.9；安装脚本改为 .new + mv 换 inode，不再原地改写被 AR 映射的文件。",
       "guide": [
         "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 原厂 AR-HUD；只管 CarLife 连接车机播放歌曲的歌词上 AR-HUD，不抓屏、红绿灯已移除、不投中控屏。",
-        "前置：先装 IDBOSS-ID4-1.6.3.zip 底座；需要 root 权限 + root SSH；不需要 ADB；驻车 P 挡；建议留 USB 有线键盘救机；本插件不需要 Python3.11（install.sh 用系统 python 生成 HUD 配置）。",
+        "前置：先装 IDBOSS-ID4-1.6.4.zip 底座；需要 root 权限 + root SSH；不需要 ADB；驻车 P 挡；建议留 USB 有线键盘救机；本插件不需要 Python3.11（install.sh 用系统 python 生成 HUD 配置）。",
         "清旧版：先停用卸载旧「IDBOSS ID4 HUD 歌词同步」(hud-lyric-sync)、旧 HUD/红绿灯插件以及 0.1.1 时代的两个歌词插件；0.1.2 会自动清掉旧 bt_watcher.sh / carlife_watcher.sh。",
         "首次装 HUD 注入本体：CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh，期望 INJECT_OK；安装会重启 arcreator.service，HUD 闪一下正常；失败会自动回滚。",
         "商店安装：http://<车机IP>:8091 →「仓库」→「同步目录」→「IDBOSS ID4 HUD CarLife歌词」→「在线安装」→ 插件页「启用」；之后重启车机 autostart 自启。",

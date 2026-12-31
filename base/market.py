@@ -1,40 +1,42 @@
 # -*- coding: utf-8 -*-
 # ==========================================================
-# IDBoss 市场模块 v3（挂进 store.py）
+# IDBoss 市场模块 v4（挂进 store.py）
 # 职责：
-#   1. 带 token 拉取私有仓库 index.json（WiFi 优先，蜂窝兜底）
+#   1. 拉取仓库 index.json（长连接复用 + 版本标签/sha 多线兜底）
 #   2. 下载插件包、sha256 校验、交给 store.install_pkg 安装
 #   3. 安装成功上报 device_id+plugin_id，后端按设备去重计 install_count
 #   4. 合并远程清单：未安装的进「仓库」页，已装的做版本比对
-# 纯标准库，py2/py3 兼容；不改动现有本地插件逻辑。
+# v4 关键改动（2026-12-31）：
+#   车机到 CDN 的 TLS 握手耗时忽高忽低（实测 0.4 秒 ~ 32 秒），旧代码每请求新建连接，
+#   于是「同步」耗时随机飙到 16~40 秒。现改为：连接池复用 + 开机后台预热 + 取清单后台线程
+#   带截止时间（有缓存立即返回，绝不把界面卡住），并把 sha 引用缓存落盘，避免每次问 GitHub。
 # ==========================================================
-import os, json, time, hashlib
+import os, json, time, hashlib, threading, http.client
 
 try:
-    from urllib.request import urlopen, Request
-    from urllib.error import URLError, HTTPError
+    from urllib.parse import urlsplit
+    from urllib.error import HTTPError
 except ImportError:  # py2
-    from urllib2 import urlopen, Request, URLError, HTTPError
+    from urlparse import urlsplit
+    from urllib2 import HTTPError
+
+try:
+    import ssl
+except ImportError:
+    ssl = None
 
 # ---- 配置（写进 /data/idboss/store.conf，可被 store.conf 覆盖）----
-# MARKET_URL 默认指向公开 GitHub 仓库，可在 store.conf 覆盖
 DEFAULT_MARKET_URL = "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main"
 # MARKET_URL = "http://<你的小后端>:8080"
 # MARKET_TOKEN = "CHANGE_ME_PRIVATE_TOKEN"
 # NET_POLICY = "wifi_first"   # wifi_first / wifi_only / cellular
 
 
-# ---- 国内可访问的镜像：GitHub raw 直连经常被 reset，自动换道 ----
 GH_RAW = "raw.githubusercontent.com/"
 
 
 def url_candidates(url):
-    """给一个 GitHub raw 链接，返回按「实测可用」排序的候选地址。
-
-    2026-12-30 实车测过（3001 / euto-v9）：raw.githubusercontent.com 直连不通（超时/000），
-    cdn.jsdelivr.net 不通（000），gh-proxy.com 通往但会缓存旧文件（同步拿到的还是上一版），
-    fastly.jsdelivr.net 通向且能拿到最新（purge 后立刻生效）。所以 fastly 排第一。
-    """
+    """给一个 GitHub raw 链接，返回按「实测可用」排序的候选地址。"""
     out = [url]
     if GH_RAW in url:
         out = ["https://gh-proxy.com/" + url, url]
@@ -44,7 +46,6 @@ def url_candidates(url):
                 "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
                 "https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
             ]
-            # fastly 排最前：gh-proxy 有缓存会拿到旧版
             out = cand + out
         except Exception:
             pass
@@ -63,6 +64,115 @@ def market_token(store):
     return _conf(store, "MARKET_TOKEN", "")
 
 
+# ---------------- 连接池：同一台主机只握手一次，之后复用 ----------------
+_POOL = {}
+_POOL_LOCK = threading.Lock()
+_CTX = None
+
+
+def _ctx():
+    global _CTX
+    if _CTX is None:
+        try:
+            _CTX = ssl.create_default_context() if ssl else False
+        except Exception:
+            _CTX = False
+    return _CTX or None
+
+
+def _drop(key):
+    c = _POOL.pop(key, None)
+    if c is not None:
+        try:
+            c.close()
+        except Exception:
+            pass
+
+
+def _open(scheme, host, port, timeout):
+    if scheme == "https":
+        c = http.client.HTTPSConnection(host, port or 443, timeout=timeout, context=_ctx())
+    else:
+        c = http.client.HTTPConnection(host, port or 80, timeout=timeout)
+    c.connect()
+    return c
+
+
+def http_get(store, url, timeout=8):
+    """带 token 的 GET，复用长连接；连接坏了才重连一次（握手贵，绝不多握手）。"""
+    token = market_token(store)
+    headers = {"User-Agent": "IDBOSS/" + str(getattr(store, "VERSION", "2.2.0"))}
+    if token:
+        headers["X-Token"] = token
+        url += ("&token=" if "?" in url else "?token=") + token
+    u = urlsplit(url)
+    scheme = u.scheme or "https"
+    host = u.hostname or ""
+    port = u.port
+    path = u.path or "/"
+    if u.query:
+        path += "?" + u.query
+    key = (scheme, host, port)
+    last = None
+    for attempt in (0, 1):
+        with _POOL_LOCK:
+            try:
+                c = _POOL.get(key)
+                if c is None:
+                    # 新建连接给足握手时间，别在半路掐断重来
+                    c = _open(scheme, host, port, max(timeout, 20))
+                    _POOL[key] = c
+                if c.sock is not None:
+                    try:
+                        c.sock.settimeout(timeout)
+                    except Exception:
+                        pass
+                c.request("GET", path, headers=headers)
+                r = c.getresponse()
+                body = r.read()
+                status = r.status
+                if (r.getheader("Connection", "") or "").lower() == "close" or status != 200:
+                    _drop(key)
+                if status != 200:
+                    raise HTTPError(url, status, "HTTP %d" % status, r.headers, None)
+                return body
+            except HTTPError:
+                raise
+            except Exception as e:
+                _drop(key)
+                last = e
+                if attempt == 0:
+                    time.sleep(0.2)
+                    continue
+                raise
+    raise last
+
+
+def warm(store):
+    """开机后台预热：先把 CDN 与 GitHub 的连接握好，用户点同步时就不用现握手。"""
+    def go():
+        try:
+            base = market_url(store)
+            try:
+                http_get(store, base + "/index.json", timeout=12)
+            except Exception:
+                pass
+            gh = _parse_gh(base)
+            if gh:
+                try:
+                    http_get(store, "https://api.github.com/repos/%s/%s/commits/main" % (gh[0], gh[1]), timeout=12)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    try:
+        t = threading.Thread(target=go)
+        t.daemon = True
+        t.start()
+    except Exception:
+        pass
+
+
 # ---- 设备指纹：稳定优先，取不到退化 ----
 def device_id(store):
     cand = [
@@ -76,7 +186,6 @@ def device_id(store):
             return "ssh:" + hashlib.sha256(raw).hexdigest()[:16]
         except Exception:
             continue
-    # 退化：主机名 + 固件版本哈希
     base = (store.sysinfo().get("host", "") + "|" + store.sysinfo().get("fw", ""))
     return "dev:" + hashlib.sha256(base.encode("utf-8", "ignore")).hexdigest()[:16]
 
@@ -98,23 +207,12 @@ def _has_wifi():
     return False
 
 
-def http_get(store, url, timeout=8):
-    token = market_token(store)
-    headers = {"X-Token": token} if token else {}
-    if token and "?" not in url:
-        url += "?token=" + token
-    elif token:
-        url += "&token=" + token
-    req = Request(url, headers=headers)
-    return urlopen(req, timeout=timeout).read()
-
-
 def listed_only(plugins):
     """只允许已上架插件进入商店：verified=实车验证通过，listed=用户确认上架。"""
     return [p for p in (plugins or []) if isinstance(p, dict) and p.get("status") in ("verified", "listed")]
 
 
-# ---- 版本标签优先：jsDelivr 对 @main 有约 12 小时缓存，直接拉 @main 会拿到旧清单 ----
+# ---------------- 版本 / 引用 ----------------
 _VER_CACHE = {}
 
 
@@ -132,7 +230,6 @@ def _num_key(v):
 
 
 def _ver_names(items):
-    """只留 1.2 / 1.4.1 这种版本样式的标签，去掉前面的 v。"""
     out = []
     for t in items:
         t = str(t or "").strip()
@@ -149,41 +246,99 @@ def _ver_names(items):
     return out
 
 
+def _parse_gh(base):
+    """从 https://fastly.jsdelivr.net/gh/user/repo@ref/... 里取出 user/repo/ref。"""
+    try:
+        tail = base.split("/gh/", 1)[1]
+        user, rest = tail.split("/", 1)
+        repo, ref = rest.split("@", 1)
+        repo = repo.split("/", 1)[0]
+        ref = ref.split("/", 1)[0]
+        return user, repo, ref
+    except Exception:
+        return None
+
+
 def _gh_tag_names(store, user, repo):
-    """GitHub 标签接口：车机实测 0.7 秒且没有 CDN 缓存延迟，作为主路。"""
     api = "https://api.github.com/repos/%s/%s/tags?per_page=50" % (user, repo)
-    req = Request(api, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/vnd.github+json"})
-    blob = urlopen(req, timeout=12).read()
+    blob = http_get(store, api, timeout=6)
     d = json.loads(blob.decode("utf-8", "ignore"))
     return _ver_names([x.get("name") for x in d if isinstance(x, dict)])
 
 
 def _jsd_ver_names(store, user, repo):
-    """jsDelivr 数据接口：可能滞后十几分钟，作为第二路。"""
     api = "https://data.jsdelivr.com/v1/packages/gh/%s/%s" % (user, repo)
-    req = Request(api, headers={"User-Agent": "Mozilla/5.0"})
-    blob = urlopen(req, timeout=4).read()
+    blob = http_get(store, api, timeout=4)
     d = json.loads(blob.decode("utf-8", "ignore"))
     return _ver_names([v.get("version") for v in (d.get("versions") or []) if isinstance(v, dict)])
 
 
 def _gh_head_sha(store, user, repo):
-    """main 最新提交 sha：拿 commit sha 当清单地址，jsDelivr 对 sha 可即时取到最新且不会被 12 小时缓存拖住。"""
+    """main 最新提交 sha：拿 commit sha 当清单地址，jsDelivr 对 sha 可即时取到最新且不被 12 小时缓存拖住。"""
     api = "https://api.github.com/repos/%s/%s/commits/main" % (user, repo)
-    req = Request(api, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/vnd.github+json"})
-    blob = urlopen(req, timeout=10).read()
+    try:
+        blob = http_get(store, api, timeout=8)
+    except HTTPError:
+        return ""
     d = json.loads(blob.decode("utf-8", "ignore"))
     sha = str(d.get("sha") or "")
     return sha if len(sha) >= 40 else ""
 
 
-def repo_latest_ref(store, user, repo, ttl=120):
-    """清单 ref：优先 main 最新 commit sha，拿不到退回最大版本标签。"""
+def _state_dir(store):
+    d = getattr(store, "S", "")
+    if d:
+        return d
+    try:
+        d = os.path.join(getattr(store, "D", "/data/idboss"), "state")
+        if not os.path.isdir(d):
+            os.makedirs(d)
+        return d
+    except Exception:
+        return ""
+
+
+def _ref_cache_file(store):
+    d = _state_dir(store)
+    return os.path.join(d, "mkt_ref.json") if d else ""
+
+
+def _ref_disk_get(store, key):
+    p = _ref_cache_file(store)
+    if not p:
+        return "", 0
+    try:
+        d = json.load(open(p))
+        if isinstance(d, dict) and d.get("key") == key:
+            return str(d.get("ref") or ""), float(d.get("ts") or 0)
+    except Exception:
+        pass
+    return "", 0
+
+
+def _ref_disk_put(store, key, ref):
+    p = _ref_cache_file(store)
+    if not p or not ref:
+        return
+    try:
+        tmp = p + ".tmp"
+        open(tmp, "w").write(json.dumps({"key": key, "ref": ref, "ts": time.time()}))
+        os.rename(tmp, p)
+    except Exception:
+        pass
+
+
+def repo_latest_ref(store, user, repo, ttl=900):
+    """清单 ref：优先 main 最新 commit sha（内存+落盘缓存），拿不到退回最大版本标签。"""
     key = "ref:" + user + "/" + repo
     now = time.time()
     c = _VER_CACHE.get(key)
     if c and (now - c[0]) < ttl:
         return c[1]
+    r, ts = _ref_disk_get(store, user + "/" + repo)
+    if r and (now - ts) < ttl:
+        _VER_CACHE[key] = (ts, r)
+        return r
     ref = ""
     try:
         ref = _gh_head_sha(store, user, repo)
@@ -196,12 +351,16 @@ def repo_latest_ref(store, user, repo, ttl=120):
                 ref = "v" + ver.lstrip("vV")
         except Exception:
             ref = ""
+    if ref:
+        _ref_disk_put(store, user + "/" + repo, ref)
+    elif r:
+        ref = r
     _VER_CACHE[key] = (now, ref)
     return ref
 
 
-def repo_latest_version(store, user, repo, ttl=120):
-    """要仓库最新版本号：GitHub 标签 + jsDelivr 数据接口两路取较新者；两路都失败就用上次结果。"""
+def repo_latest_version(store, user, repo, ttl=300):
+    """要仓库最新版本号：GitHub 标签 + jsDelivr 数据接口两路取较新者；都失败就用上次结果。"""
     key = user + "/" + repo
     now = time.time()
     c = _VER_CACHE.get(key)
@@ -215,9 +374,7 @@ def repo_latest_version(store, user, repo, ttl=120):
             got = []
         if got:
             cands += got
-            if fn is _gh_tag_names:
-                break
-
+            break
     ver = ""
     if cands:
         cands.sort(key=_num_key)
@@ -232,12 +389,10 @@ def index_bases(store, base):
     """清单地址候选：main 最新 commit sha 优先，最大版本标签次之，@main 兜底。"""
     out = [base]
     try:
-        tail = base.split("/gh/", 1)[1]
-        user, rest = tail.split("/", 1)
-        repo, ref = rest.split("@", 1)
-        repo = repo.split("/", 1)[0]
-        if ref in ("main", "master"):
-            head = base[:-(len(ref))]
+        gh = _parse_gh(base)
+        if gh and gh[2] in ("main", "master"):
+            user, repo, ref = gh
+            head = base[: -(len(ref))]
             cands = []
             r = repo_latest_ref(store, user, repo)
             if r:
@@ -255,22 +410,41 @@ def index_bases(store, base):
     return out
 
 
-def fetch_index(store):
-    """拉取远程清单，返回 (plugins列表, 错误信息)。
-    先按最新版本标签取（绕开 jsDelivr @main 约 12 小时缓存），标签不通再回 @main；
-    同一份清单多线（gh-proxy / 直连 / jsDelivr）都拉到就取 meta.updated 最新那份。"""
-    base = market_url(store)
-    if not base:
-        return [], "未配置 MARKET_URL"
-    bust = "?t=%d" % int(time.time())
+# ---------------- 取清单：后台线程 + 截止时间 ----------------
+_LAST = {"plugins": [], "ts": 0}
+_LAST_LOCK = threading.Lock()
+_BG = {"ev": None, "res": None}
+
+
+def _load_last(store):
+    with _LAST_LOCK:
+        if _LAST["plugins"]:
+            return
+    try:
+        p = os.path.join(_state_dir(store), "market_cache.json")
+        d = json.load(open(p))
+        if isinstance(d, dict) and d.get("plugins"):
+            with _LAST_LOCK:
+                _LAST["plugins"] = d["plugins"]
+                _LAST["ts"] = float(d.get("ts") or 0)
+    except Exception:
+        pass
+
+
+def _fetch_now(store, base):
+    """真正去网上取清单（内部用），返回 (plugins, err)。"""
     last = ""
     for b in index_bases(store, base):
         url = b + "/index.json"
         got = []
+        ref = b.rsplit("@", 1)[-1]
+        bust = ("?t=%d" % int(time.time())) if ref in ("main", "master") else ""
         for cand in url_candidates(url):
+            if got:
+                break
             for attempt in (1, 2):
                 try:
-                    blob = http_get(store, cand + bust, timeout=10)
+                    blob = http_get(store, cand + bust, timeout=5)
                     data = json.loads(blob.decode("utf-8", "ignore"))
                     pl = listed_only(data.get("plugins", []))
                     if pl:
@@ -287,13 +461,10 @@ def fetch_index(store):
                     if attempt == 1 and allow_cellular(store) and _has_wifi():
                         continue
                     break
-                except URLError as e:
+                except Exception as e:
                     last = "联网失败：%s" % e
                     if attempt == 1 and allow_cellular(store) and _has_wifi():
                         continue
-                    break
-                except Exception as e:
-                    last = "解析清单失败：%s" % e
                     break
         if got:
             if len(got) > 1:
@@ -311,14 +482,64 @@ def fetch_index(store):
     return [], last or "联网失败（检查热点/MARKET_URL/token）"
 
 
+def _bg_worker(store, ev, res, base):
+    try:
+        pl, err = _fetch_now(store, base)
+        res["pl"], res["err"] = pl, err
+        if pl and not err:
+            with _LAST_LOCK:
+                _LAST["plugins"] = pl
+                _LAST["ts"] = time.time()
+    except Exception as e:
+        res["pl"], res["err"] = [], "拉取市场失败：%s" % e
+    finally:
+        try:
+            ev.set()
+        except Exception:
+            pass
+
+
+def fetch_index(store, deadline=3.0):
+    """取远程清单：有缓存就最多等 deadline 秒，超时先返回缓存、后台继续；
+    没有缓存（比如刚开机）才多等一会儿。UI 绝不会被慢连接卡几十秒。"""
+    base = market_url(store)
+    if not base:
+        return [], "未配置 MARKET_URL"
+    _load_last(store)
+    with _LAST_LOCK:
+        ev = _BG["ev"]
+        res = _BG["res"]
+        if ev is None:
+            res = {}
+            ev = threading.Event()
+            _BG["ev"], _BG["res"] = ev, res
+            t = threading.Thread(target=_bg_worker, args=(store, ev, res, base))
+            t.daemon = True
+            t.start()
+        have = bool(_LAST["plugins"])
+    if not ev.wait(deadline if have else max(deadline, 12.0)):
+        with _LAST_LOCK:
+            cache = list(_LAST["plugins"])
+        if cache:
+            return cache, "后台同步中（网络握手慢，稍后自动拿到最新）"
+        return [], "网络握手慢，正在后台重试"
+    with _LAST_LOCK:
+        _BG["ev"] = None
+        _BG["res"] = None
+    pl, err = res.get("pl") or [], res.get("err") or ""
+    if not pl:
+        with _LAST_LOCK:
+            cache = list(_LAST["plugins"])
+        return cache, err
+    return pl, err
+
+
 def download_and_install(store, plugin, on_log=None):
-    """下载包 → sha256 校验 → 安装 → 上报。返回 (ok, msg)。"""
     url = plugin.get("file_url", "")
     if not url:
         return False, "清单里没有下载地址"
     if not url.startswith("http"):
         url = market_url(store).rstrip("/") + "/" + url.lstrip("/")
-    # 带上 token
     token = market_token(store)
     if token and "?" not in url:
         url += "?token=" + token
@@ -326,7 +547,6 @@ def download_and_install(store, plugin, on_log=None):
         url += "&token=" + token
     want = (plugin.get("sha256") or "").lower()
     blob, last, bad = None, "", ""
-    # 代理会缓存旧包：带 sha 前 8 位当版本号绕缓存，并且校验不过就换下一条线
     bust = ("&" if "?" in url else "?") + "v=" + (want[:8] or str(int(time.time())))
     for cand in url_candidates(url):
         try:
@@ -342,7 +562,6 @@ def download_and_install(store, plugin, on_log=None):
         break
     if blob is None:
         return False, "下载失败（代理/镜像都不通：%s；%s）" % (last, bad)
-    # 落盘交给 store.install_pkg
     K = os.path.join(store.D, "pkgs")
     store.makedirs(K)
     fn = os.path.basename(url.split("?")[0]) or (plugin["id"] + ".tar.gz")
@@ -356,8 +575,30 @@ def download_and_install(store, plugin, on_log=None):
     return True, msg
 
 
+def http_post(store, url, payload, timeout=10):
+    """带 token 的 JSON POST（上报用，低频，单独开连接不影响取清单的池子）。"""
+    token = market_token(store)
+    headers = {
+        "User-Agent": "IDBOSS/" + str(getattr(store, "VERSION", "2.2.0")),
+        "Content-Type": "application/json",
+    }
+    if token:
+        headers["X-Token"] = token
+    u = urlsplit(url)
+    path = (u.path or "/") + (("?" + u.query) if u.query else "")
+    c = _open(u.scheme or "https", u.hostname or "", u.port, max(timeout, 20))
+    try:
+        c.request("POST", path, body=payload, headers=headers)
+        r = c.getresponse()
+        return r.read()
+    finally:
+        try:
+            c.close()
+        except Exception:
+            pass
+
+
 def report_install(store, plugin_id):
-    """安装成功上报，后端去重计 install_count；失败静默，不影响安装。"""
     base = market_url(store)
     token = market_token(store)
     if not base or not token:
@@ -367,9 +608,7 @@ def report_install(store, plugin_id):
             "device_id": device_id(store),
             "plugin_id": plugin_id,
         }).encode("utf-8")
-        req = Request(base + "/api/install", data=payload,
-                      headers={"X-Token": token, "Content-Type": "application/json"})
-        urlopen(req, timeout=8).read()
+        http_post(store, base + "/api/install", payload, timeout=8)
     except Exception:
         pass
 

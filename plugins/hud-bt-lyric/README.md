@@ -1,7 +1,22 @@
-# IDBOSS ID4 HUD 蓝牙歌词（0.1.5）
+# IDBOSS ID4 HUD 蓝牙歌词（0.1.6）
 
-> 状态：0.1.5 根治「一闪一灭、定住不动」。车上实测（2026-12-31，未重启整机、未重启 vw-hmi）：连续 45 秒 11 句无中断，短抖动不再清屏，取词进程 CPU **33.2%→9.4%**。仍未测：整首全程听感、锁车 10 分钟再上车复验。
+> 状态：0.1.6 根治「开播后歌词慢半拍才上来」（真空闲升沿秒认 + 首句直显）。2026-12-31 车上已部署：插件停后 1~2 秒自动就位、正在放歌时启动同一秒就出词、扫到旧句 4 秒内自动撤屏。仍未测：一首有歌词的歌从开播那一下掐秒表、整首全程听感。
 > 仍未测：一首歌从头到尾听感是否一直同步（要人听）；锁车 10 分钟再上车的残留复验。
+
+## 0.1.6 发布（2026-12-31）：根治「开播后歌词慢半拍才上来」
+
+**问题**：连上蓝牙、点播放，HUD 要等 2~8 秒才出第一句（日志里 09:21 那次等了 59 秒）。查下来是两处白等：①蓝牙播放状态必须连续稳定 `PLAY_DEBOUNCE=2.5` 秒才认；②认了还要进「确认闸门」，必须看到歌词时间戳连续前进 2 次才放行——第一句永远被吞掉，等于第二句才上屏。
+
+**解决了什么**（车机 v7.1，455 行 / 20,213 B / sha256 `7896d3f9…`，仓库已逐字节一致）
+- **真空闲升沿秒认**：已经坐实空闲（真没在放歌）时，一升沿直接认播放，不再白等 2.5 秒；抖动回落的 `fast_back` 分支保留，所以不会退回「一闪一灭」。
+- **首句直显**：认播放后立刻全区扫最新一句并上屏，1 秒级出词，不再等两次推进。
+- **残留不外漏**：把「上次真正显示过的那句」（时间戳+sid）落到 `/data/local/hud/bt_hud_lyric.state`；新会话扫到的句若与它一模一样，判定为隔夜缓存随蓝牙补发的旧句 → 清屏进闸门、不上屏。另加兜底：首句直显后 4 秒内时间戳一点没前进也撤屏。
+- **探测提速**：`AUDIO_EVERY 0.50→0.35`。
+- 实测（2026-12-31 车上，未重启整机、未重启 `vw-hmi`、未重装注入本体）：插件被停后 **1~2 秒**自动就位；正在放歌时启动，同一秒就打出「空闲升沿秒认 + live-first」；那次扫到的是上一次的残留句（当次放的是纯音乐、没有歌词），4 秒后自动撤屏，HUD 干净。
+
+**本次更新了什么**：`bt_hud_lyric.py` 升 v7.1，`idboss/manifest.json` 升 0.1.6，`index.json` / `packages/CHECKSUMS.txt` / `base/catalog/plugins.tsv` / docs 同步；新包 `IDBOSS-ID4-HUD蓝牙歌词-0.1.6.tar.gz`，旧 0.1.5 包已删。升级只替换取词程序并自动重启它，**不重装注入本体、不重启 arcreator、不重启车机**。
+
+**没做什么**：还没用一首有歌词的歌从开播那一下掐秒表复验（要人放着歌、我读日志）；前奏超过 4 秒的歌可能被兜底撤一次、下一句再补。
 
 ## 0.1.5 发布（2026-12-31）：根治「一闪一灭、定住不动」
 
@@ -14,7 +29,7 @@
 - 降负载：`SCAN_WIN 16MB→6MB`、`FULL_EVERY 0.20→0.80`（全区扫描 5→1.25 次/秒），取词进程 CPU **33.2% → 9.4%**；HUD 取帧节流 0.125 秒不变，延迟仍约 130 毫秒。
 - 实测（2026-12-31 车上，未重启整机、未重启 `vw-hmi`、未重装注入本体）：连续 **45 秒 11 句**逐句推进无中断，短抖动（<2.5 秒）不再清屏；车机 `loadavg` 长期 53~56 与脚本无关（降窗口后 load 几乎不变），属原厂自身 IO 压力。
 
-**本次更新了什么**：`bt_hud_lyric.py` 升 v6.9（16,155 B，sha256 `604bf5fe3431ac2bead4317d71a9aa14adf3bf2b11abb3c802ab058308290148`），`idboss/manifest.json` 升 0.1.5，`index.json` / `packages/CHECKSUMS.txt` / `base/catalog/plugins.tsv` / docs 同步；新包 `IDBOSS-ID4-HUD蓝牙歌词-0.1.5.tar.gz`（字节数与 sha256 见 `packages/CHECKSUMS.txt`），旧 0.1.4 包已删。升级只替换取词程序并自动重启它，**不重装 HUD 注入本体、不重启 arcreator、不重启车机**。
+**本次更新了什么**：`bt_hud_lyric.py` 升 v6.9（16,155 B，sha256 `604bf5fe3431ac2bead4317d71a9aa14adf3bf2b11abb3c802ab058308290148`），`idboss/manifest.json` 升 0.1.5，`index.json` / `packages/CHECKSUMS.txt` / `base/catalog/plugins.tsv` / docs 同步；新包 `IDBOSS-ID4-HUD蓝牙歌词-0.1.6.tar.gz`（字节数与 sha256 见 `packages/CHECKSUMS.txt`），旧 0.1.4 包已删。升级只替换取词程序并自动重启它，**不重装 HUD 注入本体、不重启 arcreator、不重启车机**。
 
 **没做什么**：没在车上整首听完确认全程同步（要人听）；锁车 10 分钟再上车的残留复验仍未做。
 
@@ -36,7 +51,7 @@
 - 安装：`install.sh` 第 4 步从 `cat > $SO` 原地改写，改成 `.new` + `mv` 换 inode，不再改写被 AR 进程 mmap 的文件（属主/权限一并补齐）。
 - 合计：最坏延迟约 1 秒 → 约 0.33 秒（取词 0.2 + 取帧 0.125）。
 
-**本次更新了什么**：`bt_hud_lyric.py`（sha256 `65629b11…`）、`hud_watcher.sh` v5.9（8,653 B）、`libar_hud.so` 0.125 秒版（sha256 `85465df6…`）、`install.sh` 覆盖方式、`idboss/manifest.json` 升 0.1.3；新包 `IDBOSS-ID4-HUD蓝牙歌词-0.1.5.tar.gz`，旧 0.1.1/0.1.2 包已删。
+**本次更新了什么**：`bt_hud_lyric.py`（sha256 `65629b11…`）、`hud_watcher.sh` v5.9（8,653 B）、`libar_hud.so` 0.125 秒版（sha256 `85465df6…`）、`install.sh` 覆盖方式、`idboss/manifest.json` 升 0.1.3；新包 `IDBOSS-ID4-HUD蓝牙歌词-0.1.6.tar.gz`，旧 0.1.1/0.1.2 包已删。
 
 **没做什么**：没在车上整首听完确认全程同步；没做锁车 10 分钟再上车复验。这两项仍需实车走一遍。
 
@@ -74,7 +89,7 @@
 | SSH | **需要**。在线安装前先用 root SSH 装 HUD 注入本体、验状态、回滚。车机热点网关常见 `10.173.189.1:22`，以实际为准。 |
 | ADB | **不需要**。本车 3001 没开 5555，本插件不走 ADB。 |
 | USB 有线键盘 | 日常不用；建议留一套救机（`Ctrl+Alt+F1` 进 root 控制台）。 |
-| IDBOSS ID4 底座 | **必须先装**（`IDBOSS-ID4-1.6.3.zip`），商店 `http://<车机IP>:8091` 可用，SSH 可登录。 |
+| IDBOSS ID4 底座 | **必须先装**（`IDBOSS-ID4-1.6.4.zip`），商店 `http://<车机IP>:8091` 可用，SSH 可登录。 |
 | Python 3.11 | **蓝牙歌词必需**：脚本写死 `/data/idboss/py311/bin/python3`；车机自带 Python2.7 是被裁的，不能替代。先检查 `ls -l /data/idboss/py311/bin/python3`；没有就按第 4 节用 `install-py311.sh` 装。 |
 | HUD 注入本体 | 首次要执行 `CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh`；已装过 IDBOSS ID4 HUD 本体的可跳过。 |
 | 车辆状态 | 安装/更新/回滚必须**驻车 P 挡**，安装会重启 `arcreator.service`，HUD 闪一下。 |
@@ -159,10 +174,10 @@ CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 ### 方式 B：SSH 手动安装（商店不可用时）
 
 ```sh
-scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.5.tar.gz root@10.173.189.1:/tmp/
+scp -O packages/IDBOSS-ID4-HUD蓝牙歌词-0.1.6.tar.gz root@10.173.189.1:/tmp/
 ssh root@10.173.189.1
 mkdir -p /data/idboss/plugins/hud-bt-lyric
-tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.5.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
+tar -xzf /tmp/IDBOSS-ID4-HUD蓝牙歌词-0.1.6.tar.gz --strip-components=1 -C /data/idboss/plugins/hud-bt-lyric
 chmod +x /data/idboss/plugins/hud-bt-lyric/*.sh /data/idboss/plugins/hud-bt-lyric/hud_daemon
 CONFIRM=YES sh /data/idboss/plugins/hud-bt-lyric/install.sh
 # 商店登记/同步后启用，或手动执行 idboss/run.sh

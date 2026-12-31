@@ -335,21 +335,29 @@ def _load_market_cache():
         pass
 
 
+DIAG = "/data/idboss/state/.mktdiag"
+
+
 def remote_plugins(force=False):
     """拉取远程 index.json 并缓存；失败返回旧缓存，不阻塞每次刷新。"""
     if MKT is None:
         return [], "market.py 缺失"
     now = time.time()
+    tcall = now
     with _MKT_LOCK:
         if not _MKT_CACHE["ts"] and not _MKT_CACHE["plugins"]:
             _load_market_cache()
         if not force and _MKT_CACHE["plugins"] and now - _MKT_CACHE["ts"] < 300:
+            if os.path.exists(DIAG):
+                log("市场命中缓存 force=%s" % force)
             return _MKT_CACHE["plugins"], _MKT_CACHE["err"]
         if not force and _MKT_CACHE["last_try"] and now - _MKT_CACHE["last_try"] < 25 and not _MKT_CACHE["plugins"]:
             return slice_plugins(_MKT_CACHE["plugins"]), _MKT_CACHE["err"]
         _MKT_CACHE["last_try"] = now
         try:
+            _tf = time.time()
             remote, err = MKT.fetch_index(sys.modules[__name__])
+            log("商店同步 force=%s 取清单 %.2fs 整段 %.2fs" % (force, time.time()-_tf, time.time()-tcall))
         except Exception as e:
             remote, err = [], "拉取市场失败：%s" % e
         if remote and not err:
@@ -898,6 +906,11 @@ class H(BaseHTTPRequestHandler):
 def main():
     for p in (K, S, P, C):
         makedirs(p)
+    try:
+        if MKT and hasattr(MKT, "warm"):
+            MKT.warm(sys.modules[__name__])
+    except Exception:
+        pass
     log("console %s 启动，端口 %d" % (VERSION, PORT))
     print("IDBOSS Console %s on %d" % (VERSION, PORT))
     ThreadingServer(("0.0.0.0", PORT), H).serve_forever()

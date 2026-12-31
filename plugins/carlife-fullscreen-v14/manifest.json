@@ -22,7 +22,7 @@
   "id": "carlife-fullscreen-v14",
   "guide": [
     "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 屏幕 1560×700；其他车型固件不要装。",
-    "前置：先装 IDBOSS-ID4-1.6.3.zip 底座；需要 root 权限 + root SSH（车机热点网关常见 10.173.189.1:22，以实际为准）；不需要 ADB；驻车 P 挡操作。",
+    "前置：先装 IDBOSS-ID4-1.6.4.zip 底座；需要 root 权限 + root SSH（车机热点网关常见 10.173.189.1:22，以实际为准）；不需要 ADB；驻车 P 挡操作。",
     "冲突：不要再装任何其它 CarLife 全屏插件（仓库里旧的全屏版本已全部下架）；手动 /vw/carplay-fs 旧部署先停掉。",
     "安装：车机连网 → http://<车机IP>:8091 →「仓库」→「同步目录」→ 找到「IDBOSS ID4 CarLife 全屏 V14」→「在线安装」→ 回「插件」页「启用」。",
     "启用后等 30～60 秒让它 attach 进 HMI；验收：CarLife 点进去画面铺满整屏、左侧 195 栏被盖住、触摸与方向键正常、退出 CarLife 恢复原厂界面；日志看插件目录 watch.log / daemon.log / attach.log。",

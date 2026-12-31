@@ -36,7 +36,7 @@
 最短流程：
 
 ```text
-U 盘 FAT32 放 IDBOSS-ID4-1.6.3.zip 解压文件 + 自己的 id_ed25519.pub
+U 盘 FAT32 放 IDBOSS-ID4-1.6.4.zip 解压文件 + 自己的 id_ed25519.pub
 → 车机 P 挡通电插 U 盘/键盘，Ctrl+Alt+F1 进 root（用户 root，空密码）
 → sh /tmp/swdlusb/install
 → sh /tmp/swdlusb/addkey.sh
@@ -71,7 +71,7 @@ U 盘 FAT32 放 IDBOSS-ID4-1.6.3.zip 解压文件 + 自己的 id_ed25519.pub
 |---|---|
 | `plugins/` | 7 个保留插件目录；每个目录内 README 写清 root/SSH/ADB 前置、脚本、安装、验收、回滚、避坑 |
 | `posts/` | 整车各设备/功能深度分析帖子与总目录 |
-| `packages/` | `IDBOSS-ID4-1.6.3.zip` 底座、7 个商店包、`CHECKSUMS.txt`、`README.md` |
+| `packages/` | `IDBOSS-ID4-1.6.4.zip` 底座、7 个商店包、`CHECKSUMS.txt`、`README.md` |
 | `docs/车友安装指南.md` | 底座安装/SSH/验收/回滚 + 6 个插件总览 |
 | `docs/已上架插件操作流程.md` | 6 个插件操作流程总览（链接到各插件 README） |
 | `docs/插件清单.md`、`docs/插件能不能用总表.md` | 保留插件清单、验证状态 |
