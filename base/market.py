@@ -12,9 +12,9 @@ import os, json, time, hashlib
 
 try:
     from urllib.request import urlopen, Request
-    from urllib.error import URLError
+    from urllib.error import URLError, HTTPError
 except ImportError:  # py2
-    from urllib2 import urlopen, Request, URLError
+    from urllib2 import urlopen, Request, URLError, HTTPError
 
 # ---- 配置（写进 /data/idboss/store.conf，可被 store.conf 覆盖）----
 # MARKET_URL 默认指向公开 GitHub 仓库，可在 store.conf 覆盖
@@ -167,6 +167,39 @@ def _jsd_ver_names(store, user, repo):
     return _ver_names([v.get("version") for v in (d.get("versions") or []) if isinstance(v, dict)])
 
 
+def _gh_head_sha(store, user, repo):
+    """main 最新提交 sha：拿 commit sha 当清单地址，jsDelivr 对 sha 可即时取到最新且不会被 12 小时缓存拖住。"""
+    api = "https://api.github.com/repos/%s/%s/commits/main" % (user, repo)
+    req = Request(api, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/vnd.github+json"})
+    blob = urlopen(req, timeout=10).read()
+    d = json.loads(blob.decode("utf-8", "ignore"))
+    sha = str(d.get("sha") or "")
+    return sha if len(sha) >= 40 else ""
+
+
+def repo_latest_ref(store, user, repo, ttl=120):
+    """清单 ref：优先 main 最新 commit sha，拿不到退回最大版本标签。"""
+    key = "ref:" + user + "/" + repo
+    now = time.time()
+    c = _VER_CACHE.get(key)
+    if c and (now - c[0]) < ttl:
+        return c[1]
+    ref = ""
+    try:
+        ref = _gh_head_sha(store, user, repo)
+    except Exception:
+        ref = ""
+    if not ref:
+        try:
+            ver = repo_latest_version(store, user, repo)
+            if ver:
+                ref = "v" + ver.lstrip("vV")
+        except Exception:
+            ref = ""
+    _VER_CACHE[key] = (now, ref)
+    return ref
+
+
 def repo_latest_version(store, user, repo, ttl=120):
     """要仓库最新版本号：GitHub 标签 + jsDelivr 数据接口两路取较新者；两路都失败就用上次结果。"""
     key = user + "/" + repo
@@ -196,7 +229,7 @@ def repo_latest_version(store, user, repo, ttl=120):
 
 
 def index_bases(store, base):
-    """清单地址候选：最新版本标签优先，@main 兜底（缓存旧清单时才用）。"""
+    """清单地址候选：main 最新 commit sha 优先，最大版本标签次之，@main 兜底。"""
     out = [base]
     try:
         tail = base.split("/gh/", 1)[1]
@@ -204,11 +237,19 @@ def index_bases(store, base):
         repo, ref = rest.split("@", 1)
         repo = repo.split("/", 1)[0]
         if ref in ("main", "master"):
+            head = base[:-(len(ref))]
+            cands = []
+            r = repo_latest_ref(store, user, repo)
+            if r:
+                cands.append(head + r)
             ver = repo_latest_version(store, user, repo)
             if ver:
-                v0 = ver.lstrip("vV")
-                head = base[:-(len(ref))]
-                out = [head + "v" + v0, head + v0, base]
+                v = ver.lstrip("vV")
+                for x in ("v" + v, v):
+                    if (head + x) not in cands:
+                        cands.append(head + x)
+            if cands:
+                out = cands + [base]
     except Exception:
         pass
     return out
@@ -237,6 +278,14 @@ def fetch_index(store):
                         got.append((upd, pl, cand))
                         break
                     last = "清单是空的"
+                    break
+                except HTTPError as e:
+                    if e.code == 404:
+                        last = "版本标签还没在 CDN 生成（404 %s）" % cand.split("/")[2]
+                        break
+                    last = "联网失败：HTTP %s" % e.code
+                    if attempt == 1 and allow_cellular(store) and _has_wifi():
+                        continue
                     break
                 except URLError as e:
                     last = "联网失败：%s" % e
@@ -325,6 +374,21 @@ def report_install(store, plugin_id):
         pass
 
 
+def _ver_gt(a, b):
+    """a 是否比 b 新（点分数字逐段比，忽略 v 前缀）。"""
+    def key(v):
+        out = []
+        for seg in str(v or "").lstrip("vV").split("."):
+            n = "".join(ch for ch in seg if ch.isdigit())
+            out.append(int(n) if n else 0)
+        return out
+    ka, kb = key(a), key(b)
+    n = max(len(ka), len(kb))
+    ka += [0] * (n - len(ka))
+    kb += [0] * (n - len(kb))
+    return ka > kb
+
+
 def merge_remote(local_plugins, remote_plugins):
     """合并：已装的带上远程计数/最新版本；未装的作为可安装项返回。
     返回 (installed_merged, available)。"""
@@ -344,7 +408,10 @@ def merge_remote(local_plugins, remote_plugins):
             lp["risk"] = rp.get("risk", "")
             lp["remote_ver"] = rp.get("version", "")
             lp["whats_new"] = rp.get("whats_new", "")
-            lp["updatable"] = bool(rp.get("version") and str(lp.get("ver", "")) != str(rp.get("version")))
+            if lp.get("remote_ver"):
+                # 最新版本以远程清单为准，本地 catalog 只做离线兜底；只在远程更新时才提示可更新，绝不提示降级
+                lp["newver"] = str(lp["remote_ver"])
+                lp["updatable"] = _ver_gt(lp["remote_ver"], lp.get("ver", ""))
         else:
             available.append(rp)
     return local_plugins, available

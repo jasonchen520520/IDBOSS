@@ -14,7 +14,7 @@
   "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需要 root + root SSH（不需要 ADB）、驻车 P 挡；不需要 Python3.11；首次要 root 执行 install.sh 装 HUD 注入本体；0.1.3 注入库与看守已 2026-12-30 在车上实测（推一句词到玻璃 127~129 毫秒），CarLife 播歌全程同步仍要车友自己感受确认。禁止整机重启、禁止 systemctl stop/restart vw-hmi；保留 SSH/键盘退路。",
   "guide": [
     "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 原厂 AR-HUD；只管 CarLife 连接车机播放歌曲的歌词上 AR-HUD，不抓屏、红绿灯已移除、不投中控屏。",
-    "前置：先装 IDBOSS-ID4-1.6.2.zip 底座；需要 root 权限 + root SSH；不需要 ADB；驻车 P 挡；建议留 USB 有线键盘救机；本插件不需要 Python3.11（install.sh 用系统 python 生成 HUD 配置）。",
+    "前置：先装 IDBOSS-ID4-1.6.3.zip 底座；需要 root 权限 + root SSH；不需要 ADB；驻车 P 挡；建议留 USB 有线键盘救机；本插件不需要 Python3.11（install.sh 用系统 python 生成 HUD 配置）。",
     "清旧版：先停用卸载旧「IDBOSS ID4 HUD 歌词同步」(hud-lyric-sync)、旧 HUD/红绿灯插件，以及 0.1.1 时代的两个歌词插件；本版会自动清掉旧 bt_watcher.sh / carlife_watcher.sh。",
     "首次装 HUD 注入本体：CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh，期望 INJECT_OK；安装会重启 arcreator.service，HUD 闪一下正常；失败会自动回滚。",
     "商店安装：http://<车机IP>:8091 →「仓库」→「同步目录」→「IDBOSS ID4 HUD CarLife歌词」→「在线安装」→ 插件页「启用」；之后重启车机 autostart 自启。",
