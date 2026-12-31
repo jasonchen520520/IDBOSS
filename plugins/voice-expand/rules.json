@@ -1,5 +1,5 @@
 {
-  "version": "0.2.8",
+  "version": "0.3.0",
   "rules": [
     {
       "id": "lyric.on",
@@ -250,7 +250,7 @@
         "联系人"
       ],
       "regex": "",
-      "cooldown_ms": 900,
+      "cooldown_ms": 600,
       "note": "下一首"
     },
     {
@@ -283,7 +283,7 @@
         "联系人"
       ],
       "regex": "",
-      "cooldown_ms": 900,
+      "cooldown_ms": 600,
       "note": "上一首"
     },
     {
@@ -311,7 +311,7 @@
         "泊车"
       ],
       "regex": "",
-      "cooldown_ms": 900,
+      "cooldown_ms": 600,
       "note": "暂停"
     },
     {
@@ -341,7 +341,7 @@
         "上一"
       ],
       "regex": "",
-      "cooldown_ms": 900,
+      "cooldown_ms": 600,
       "note": "播放/继续播放"
     },
     {

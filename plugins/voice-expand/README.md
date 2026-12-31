@@ -1,19 +1,17 @@
-# IDBOSS ID4 语音扩展包
-
-## 本次发布（0.2.9）
-
-**问题**：0.2.7 在实车原厂已接管媒体（返回 20009）时，说「下一首 / 上一首」会直接放行跳过不切歌；且发给 `/androidcontrol/mflKeyEvents` 的 `timeStamp` 用了 13 位毫秒，车机要求 10 位秒级，触发 `500 Out of range`。另外早先 0.2.8 包 tar 根目录直接摊开，不符合商店 `<插件id>/` 顶层目录规范。
-
-**解决了什么**：原厂 20009 接管时不再跳过 `media.*` 动作；`timeStamp` 改为 10 位秒级，修掉 13 位毫秒引发的 500 报错。0.2.9 把安装包整理为商店标准 `voice-expand/` 顶层目录结构并另发新包名上架，可在 8091 商店「仓库 → 同步目录 → 在线安装」直接装。
-
-**本次更新了什么**：`manifest.json` 版本升至 `0.2.9`，`run.sh` 注释同步，安装包改为顶层 `voice-expand/` 目录打包为 `packages/IDBOSS-ID4-语音扩展包-0.2.9.tar.gz`；核心二进制 `bin/voice-expand` 与 0.2.8 完全一致（sha256 `72806e8f…`，因此 `/health` 内建版本字段仍显示 `0.2.8`）。
-
-**没做什么 / 还差什么**：二进制未重新编译；媒体 4 条只确认接口调用成功，未独立确认实车每次切歌/播放；真实开口语音（原厂 engine2dm 旁听链路）仍需车主口述验收。
+# IDBOSS ID4 语音扩展包（0.3.0）
 
 > 适用：一汽-大众 ID.4 CROZZ / 车机软件 3001 / 原厂语音。只补原厂语音没做或执行不了的句子，不改原厂语音、TTS、固件和原厂文件。
 > 状态：**2026-12-31 已在 ID.4 CROZZ 3001 实车安装 0.2.6，用 `/simulate execute:true` 逐条实测 39/39 全部成功、空调对话残留 0（含 0.2.6 修复的关闭自动空调、打开/关闭前挡除雾，均读回状态确认）；0.2.8 只同步验收文档和版本号，功能同 0.2.6。媒体 4 条只确认接口调用成功，未独立确认实际切歌/播放；真实开口语音（原厂 engine2dm 旁听链路）仍待用户口述验收，不能拿 `/simulate` 冒充真实语音**。上车先跑 `/selftest`，再按第 5 节验收。
 
-## 1. 0.2.8 / 0.2.6 改了什么（大白话）
+## 1. 0.3.0 改了什么（大白话）
+
+针对实车反馈的三个切歌问题根治：
+
+1. **说完等好几秒、有时没反应**：旧版每 120ms 拉一次 `engine2dm` 单槽覆盖资源，密集报文几十毫秒就被覆盖，且插件同步执行慢动作（空调对话最长数秒）时停止拉取。0.3.0 改用 WebSocket 实时订阅（变化即推），接收协程只做内存匹配与去重后立即投递队列；媒体指令走独立队列串行执行，不再被空调指令卡住。
+2. **跟闲聊说“下一首”也误切歌**：`media.*` 改为严格整句匹配（去掉“你好大众/请/帮我”前缀和“吧/呀/啊”尾缀后必须与关键词完全一致），像“那个语音切换下一首的问题”这种闲聊不再触发切歌。
+3. **只能单条、第二条必须重叫“你好大众”**：一是旧代码按 `sha1(raw)` 去重 2 分钟（实车证明 `requestId` 在同一会话内多条口令相同，同一句说两次报文完全一样，第二次必被吞），现改为内容+时间窗去重（`51002` 同文本 600ms、随后 `51000/20009` 同规则 1200ms 回声只执行一次），后一次真说立即生效；二是启动时开启原厂 `alwaysOn`（连续对话/免重复唤醒）并在正常停止插件时自动恢复原值。另修复投屏短暂 `paused` 时在 SMI 与安卓媒体间乱跳、按键目录每次重查、SMI 失败不回退的问题。
+
+### 历史版本说明（0.2.8 / 0.2.6）
 
 0.2.8 相对 0.2.6 不改功能，只把 0.2.6 在 3001 实车的 39/39 验收结果写回文档并升版本。
 
@@ -46,7 +44,7 @@
 | 口令 / 动作 | 插件实际请求 | 3001 原厂依据 / 说明 |
 |---|---|---|
 | 打开/关闭/半开/遮阳帘调到 N% | `POST /window/motionControls/<roofBlindSlideMotionControl id>`，写 `{"targetValue":0..100}` | `viwi.service.window-1.1.1.json` 第 6、42-50、68-75、81-105 行：`targetValue` 为 0..100 百分比；`motionState` opening/closing 等价全开/全关。只有 0/100 失败才试 `motionState` 或 `/lge/app_ro/bin/rsi-send`。实车 `window_motionControls.json` 控件 id `2943eece-7269-4920-b4d8-485130d0a49d`、name `roofBlindSlideMotionControl` |
-| 下一首 / 上一首 / 暂停 / 继续播放 / 播放音乐 | 投屏前台或手机媒体在播：`POST /smartphoneintegration/keyEvents/<id>` 发 `{"state":"pressed"}` → 120ms → `{"state":"released"}`；否则：`POST /androidcontrol/mflKeyEvents/` 发 `{"type":"next|previous|playPause","status":"down|up","timeStamp":毫秒}` | 投屏：`smartphoneintegration-0.3.3` 第 400-436 行 keyId 枚举含 `play/pause/stop/playPause/skipNext/skipPrevious`，第 447-456/505-508 行 element/resource POST 必填 `state`；第 1095-1112 行 `playbackState=playing`、`screenOwner=native|phone`；会话路径第 947-951 行 `smartphoneIntegrationSessions`（2026-12-23 `probe_results.tsv` 第 119-120 行该路径和 keyEvents 均 200）。安卓：`androidcontrol-3.8.4` 第 1213-1291 行 `mflKeyEvents` 必填 `type/status/timeStamp`，type 枚举 `playPause/next/previous`，status `down/up`；`timeStamp` 规范只写 integer，插件按 HMI 的 `getSystemTimeMillis()` 推定为毫秒，未实车验证 |
+| 下一首 / 上一首 / 暂停 / 继续播放 / 播放音乐 | 投屏前台或手机媒体在播：`POST /smartphoneintegration/keyEvents/<id>` 发 `{"state":"pressed"}` → 45ms → `{"state":"released"}`；否则：`POST /androidcontrol/mflKeyEvents/` 发 `{"type":"next|previous|playPause","status":"down|up","timeStamp":10位秒}` | 投屏：`smartphoneintegration-0.3.3` 第 400-436 行 keyId 枚举含 `play/pause/stop/playPause/skipNext/skipPrevious`，第 447-456/505-508 行 element/resource POST 必填 `state`；第 1095-1112 行 `playbackState=playing`、`screenOwner=native|phone`；会话路径第 947-951 行 `smartphoneIntegrationSessions`（2026-12-23 `probe_results.tsv` 第 119-120 行该路径和 keyEvents 均 200）。安卓：`androidcontrol-3.8.4` 第 1213-1291 行 `mflKeyEvents` 必填 `type/status/timeStamp`，type 枚举 `playPause/next/previous`，status `down/up`；`timeStamp` 规范只写 integer，实车验证只接受 10 位秒级 Unix 时间戳，13 位毫秒会报 500 Out of range |
 | 暂停/继续（安卓车机媒体） | 先 `GET /androidcontrol/entertainmentInfos/`，再按 `playBtnState` 引用里的 `uri` 取 `playerButtonState` 元素的 `visualization`（`pause`=正在播放，`play`=已暂停），再决定发不发 `playPause` | `androidcontrol-3.8.4` 第 638-642、730-737 行 `entertainmentInfos.playBtnState` 引用 `playerButtonState` 且有 `visualization` 枚举；**2026-12-23/12-30 实车只读探测没有直接拉到 `androidcontrol/entertainmentInfos`（12-23 只确认 49703 是 androidcontrol 进程端口），所以这段只有规范依据+假服务端测试，实车未验证**；读不到状态时仍发一次 playPause 切换 |
 | 打开/关闭空调 | `POST /hvac/voiceControlDialogues/` `{"command":"aC","switchValue":"active|inactive"}` | `hvac-3.2.1` 第 2040-2187 行可写 `voiceControlDialogues`，命令枚举第 2093 行 `aC`、switchValue 第 2160-2169 行；原厂 `RsiClimateHandler.java` 第 85-89 行创建对话、第 119-126 行收到 `functionalFeedback` 且无 `clientAction` 时 resolve；`VoiceControlDialogue.java` 第 16 行 `@RsiElement(service="hvac", resource="voiceControlDialogues")`；`ClimateServiceImpl.java` 第 174-188 行 `executeCommand` 把 command/switchValue/commandValue 传给 RSI |
 | 自动空调 开/关 | 开：`command:"activateAutoMode"`，`switchValue:"active"`；关：先走对话 `inactive`，实车报 `functionnotinstalled` 时 0.2.6 回退直控 AutoMode 开关，仍为 on 再补发当前手动风量绝对值退出 AUTO 并读回确认 | `hvac-3.2.1` 命令枚举行 2090；`AslClimateCommand.java` 第 46 行；2026-12-31 实车确认 `activateAutoMode` 仅 active 成功、inactive 未安装 |
@@ -63,7 +61,7 @@
 
 ## 3. 原厂语音怎么旁听、怎么避免重复
 
-- 只轮询只读 `GET /sdsandroid/engine2dm/` 的原厂最终事件（`main.go` 无任何向 `engine2dm` POST 的代码，不发 `msgHandled=20009` 回执）。该路径是 2026-12-23 实车日志/探针确认的，`sdsandroid-1.3.3` VIWI 规范里没有 `engine2dm` 定义，不要把规范里的 `appInfos/applists/openappActions/onlineControls` 当成它。
+- 0.3.0 起优先通过本机 `49670` WebSocket（`ws://[::1]:49670/`，发送 `{"type":"subscribe","event":"/sdsandroid/engine2dm"}`）实时接收 `engine2dm` 变化推送；首帧快照只标记不执行，断线自动重连并回退 120ms 只读轮询兜底。全程不向 `engine2dm` POST，不发 `msgHandled=20009` 回执。该路径是 2026-12-23 实车日志/探针确认的，`sdsandroid-1.3.3` VIWI 规范里没有 `engine2dm` 定义，不要把规范里的 `appInfos/applists/openappActions/onlineControls` 当成它。
 - 事件样本（2026-12-23 `voice_rsi_changes_final.tsv`）：51002 例 `{"normal_text":"关闭座椅加热","text":"关闭座椅加热"}`；51000 例含 `intent.service="airControl"`、`normal_text="空调风1挡"`、`ttsText="好的，空调风速已调节到1档。"`；20009 例 `service="cmd"`、`demand_semantic.insType="VOLUME_PLUS"`、`normal_text="声音大点"`；20055 是中间片段。
 - 放行规则：20009 原厂已接管时，除歌词/遮阳帘外跳过本插件动作；51000 只有 `volume.up/down/mute/unmute`、`wind.up/down` 等非幂等动作放行原厂，防止双触发；**51000 媒体下一首/上一首即使 TTS 说成功，插件仍发媒体键**（原厂媒体执行链在 3001 HMI 里只查到 `playEntry`/电台 `nextStation`，未找到切歌执行器；这是有意兜底，实车若发现原厂也切了导致跳两首，需要改放行名单）。
 - `/sds/voiceControlDialogues/` 是原厂 SDS 自己的只读资源（`viwi.service.sds-mp2022-v11.json` 第 1704-1710 行 element 只有 get，resource 为空；`SdsClimateRsiAccess.java` 只读它），不是本插件写入口；本插件写的是 `/hvac/voiceControlDialogues/`。

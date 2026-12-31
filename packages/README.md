@@ -28,7 +28,7 @@
 
 | 文件 | 插件显示名 | 版本 | 大小 | 实车验证状态 | SHA-256 |
 |---|---|---|---|---|---|
-| [IDBOSS-ID4-语音扩展包-0.2.9.tar.gz](IDBOSS-ID4-%E8%AF%AD%E9%9F%B3%E6%89%A9%E5%B1%95%E5%8C%85-0.2.9.tar.gz) | IDBOSS ID4 语音扩展包 | **0.2.9（当前版）** | 2,547,594 B | `/simulate` 39/39 接口通过；实车口述切歌待验；顶层 `voice-expand/` 商店标准结构 | `6829050c5622a22783ff91842b0d31caa9401597c2b5d2c8714ca3d27c122128` |
+| [IDBOSS-ID4-语音扩展包-0.3.0.tar.gz](IDBOSS-ID4-%E8%AF%AD%E9%9F%B3%E6%89%A9%E5%B1%95%E5%8C%85-0.3.0.tar.gz) | IDBOSS ID4 语音扩展包 | **0.3.0（当前版）** | 2,580,214 B | WebSocket 实时推送 + alwaysOn 连续对话 + 防闲聊误切；实车订阅/自检/防误触通过，连续切歌口述待验；顶层 `voice-expand/`（旧 0.2.9 包保留未覆盖） | `e9cfd50f7b3f147a60be80cb15f5b05854e4f6958e49d6b10838bf16abfbc287` |
 | [IDBOSS-ID4-CarLife全屏V14-14.1.tar.gz](IDBOSS-ID4-CarLife全屏V14-14.1.tar.gz) | IDBOSS ID4 CarLife 全屏 V14 | 14.1 | 56,240 B | 14.1 修复左上角原厂左侧竖栏时间/温度字印（待实车复验）；底层 3001/HCN1.1.153/1560×700 实车跑过；仍有：图标偏小、点进约 0.5 秒拉扯 | `4515665f559b79aaf2170d29505d57969a3d3c719d74455d542557034a16c6b2` |
 | [IDBOSS-ID4-HUD蓝牙歌词-0.1.6.tar.gz](IDBOSS-ID4-HUD蓝牙歌词-0.1.6.tar.gz) | IDBOSS ID4 HUD 蓝牙歌词 | **0.1.6（当前版）** | 4,813,279 B | 0.1.6 根治「开播后歌词慢半拍才上来」：真空闲升沿秒认播放（不再白等 2.5 秒去抖）+ 首句直显（连蓝牙点播放 1 秒级出词）；隔夜补发的旧句用上次显示记录（时间戳+sid）比对挡掉，首句直显后 4 秒无推进也撤屏；探测 0.5→0.35 秒。0.1.5 修一闪一灭（去抖 2.5 秒 / CPU 9.4%）；0.1.4/0.1.3 修一下有一下没有、下一句慢一拍；仅 3001/HCN1.1.153/AR-HUD；需 Python3.11 | `0beb23f4c5054998dbeffbbd988ee7b43b5ea779a8cab6344e865734a0ade7df` |
 | [IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz) | IDBOSS ID4 HUD CarLife歌词 | 0.1.3 | 4,808,764 B | 0.1.3 与蓝牙版同步提速：取帧 0.5→0.125 秒、看守 v5.9，实测上屏 127~129 毫秒；install.sh 改换 inode 覆盖；仅 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | `039e2eacebdd005db87e06d34819b3ed7e2f3ce52a481347c2f0df681ac38088` |

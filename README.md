@@ -17,7 +17,7 @@
 | IDBOSS ID4 联网体检 | 1.0.0 | 只读拍清联网栈：iptables 全表与 ANDROID_ISOLATION 链、白名单候选文件、23002/23003 监听、常用域名连通性，不改任何规则 | ID.4 CROZZ 3001/HCN1.1.153；只读诊断件，待实车跑 | [plugins/net-doctor/README.md](plugins/net-doctor/README.md) |
 | IDBOSS ID4 底座更新 | 1.0.4 | 把 8091 商店换成带「↓ 更新」与更新中心的 2.2.0；界面、插件都能在车上点按钮更新/回滚 | 老底座不用 U 盘、不用 SSH 就能升；1.0.4 修 python2 导致 8091 短暂打不开 | [plugins/selfupdate/README.md](plugins/selfupdate/README.md) |
 | IDBOSS ID4 打转向自动360 | 1.0.0 | 低速（≤14 km/h）打左/右转向灯自动弹原厂 360 侧向视图，停灯延时 10s 自动关；手动关后退避不抢开、速度锁存 ≤10 km/h 重武装；纯官方 REST + 只读转向信号 | ID.4 CROZZ 3001/HCN1.1.153；左转向实车 4/4 验证通过，零 Java attach / 零改布局 / 零重启车机；右向出图角度待肉眼复核 | [plugins/turn360-blink/README.md](plugins/turn360-blink/README.md) |
-| IDBOSS ID4 语音扩展包 | 0.2.9 | 旁路原厂 engine2dm 补齐 39 条高频语音口令；0.2.9 修「下一首/上一首」20009 放行不切歌及按键时间戳 500 报错 | ID.4 CROZZ 3001；`/simulate` 39/39 接口通过；实际切歌与真实开口语音待口述验收；零重启车机 | [plugins/voice-expand/README.md](plugins/voice-expand/README.md) |
+| IDBOSS ID4 语音扩展包 | 0.3.0 | 39 条高频语音口令；0.3.0 改 WebSocket 实时推送防丢防慢、开启原厂 alwaysOn 连续对话免重喊唤醒词、严格整句匹配防闲聊误切 | ID.4 CROZZ 3001；实车 stream_ok=true、alwaysOn=on、自检通过、闲聊不误切；真实连续切歌待口述验收；零重启车机 | [plugins/voice-expand/README.md](plugins/voice-expand/README.md) |
 
 **规则：**
 - CarLife 全屏只留 V14 一版，仓库里其它全屏版本已全部删除；不要和任何旧全屏插件同时启用。

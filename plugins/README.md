@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|
 | [IDBOSS ID4 底座更新](selfupdate/README.md) | 1.0.2 | 系统 | 底座工具，装一次；1.0.2 起商店显示「本次更新了什么」、更新中心比对界面版本 | ID.4 CROZZ 3001 | root 需要 / SSH 需要（或旧商店直接在线装）/ ADB 不需要 | [README](selfupdate/README.md) |
 | [IDBOSS ID4 打转向自动360](turn360-blink/README.md) | 1.0.0 | 车机功能 | 左转向 0~14 km/h 实车 4/4 弹出；停灯 10s 自动关、速度锁存 ≤10 km/h 重武装、不抢开；零 Java attach / 零改布局 / 零重启；右向出图待肉眼复核 | ID.4 CROZZ 3001（HCN1.1.153）/ 需 Python3.11 | root 需要 / 商店在线装不需要另开 SSH / ADB 不需要 | [README](turn360-blink/README.md) |
-| [IDBOSS ID4 语音扩展包](voice-expand/README.md) | 0.2.9 | 语音 | 修「下一首/上一首」20009 不切歌与时间戳 500；`/simulate` 39/39 接口通过，实车口述待验 | ID.4 CROZZ 3001 | root 需要 / 商店在线装不需要另开 SSH / ADB 不需要 | [README](voice-expand/README.md) |
+| [IDBOSS ID4 语音扩展包](voice-expand/README.md) | 0.3.0 | 语音 | WebSocket 实时切歌、连续对话免重喊“你好大众”、防闲聊误切；实车订阅与自检通过，口述待验 | ID.4 CROZZ 3001 | root 需要 / 商店在线装不需要另开 SSH / ADB 不需要 | [README](voice-expand/README.md) |
 | [IDBOSS ID4 联网体检](net-doctor/README.md) | 1.0.0 | 诊断 | 纯只读，未实车跑过 | ID.4 CROZZ 3001 | root 需要 / SSH 需要 / ADB 不需要 | [README](net-doctor/README.md) |
 | [IDBOSS ID4 CarLife 全屏 V14](carlife-fullscreen-v14/README.md) | 14.1 | 投屏 | ✅ 实车跑过；14.1 修复左上角时间/温度字印（待复验）；仍有图标偏小、点进约 0.5 秒拉扯 | ID.4 CROZZ 3001/HCN1.1.153/1560×700 | root 需要 / SSH 需要 / ADB 不需要 | [README](carlife-fullscreen-v14/README.md) |
 | [IDBOSS ID4 天气常驻卡片](weather-card-keepalive/README.md) | 1.0.1 | 系统 | 1.0.0 已实车验证；1.0.1（v5 提速+保鲜）待实车复验 | ID.4 CROZZ 3001/HCN1.1.153 | root 需要 / SSH 需要 / ADB 不需要 | [README](weather-card-keepalive/README.md) |
