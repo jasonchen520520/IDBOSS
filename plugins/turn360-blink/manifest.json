@@ -1,0 +1,43 @@
+{
+  "schema_version": 2,
+  "id": "turn360-blink",
+  "name": "IDBOSS ID4 打转向自动360",
+  "version": "1.0.0",
+  "type": "daemon",
+  "cat": "车机功能",
+  "enabled": true,
+  "autostart": true,
+  "reload_on_hmi": false,
+  "run": "exec /data/idboss/plugins/turn360-blink/run.sh",
+  "match": "/data/idboss/py311/bin/python3 -B -u /data/idboss/plugins/turn360-blink/daemon.py",
+  "cleanup_entrypoint": "cleanup.sh",
+  "supported_system_versions": ["3001"],
+  "start_timeout_sec": 15,
+  "stop_timeout_sec": 10,
+  "priority": 50,
+  "restart": {
+    "policy": "on-unexpected-exit",
+    "max_retries": 2,
+    "backoff_sec": [60, 120]
+  },
+  "desc": "低速打左/右转向灯自动弹出原厂 360 对应侧向视图，灯停后延时自动关；只走原厂 P 键/泊车 REST 接口，不注入 HMI、不改布局、不重启任何服务。",
+  "function": [
+    "只读 carifservice 内存 blinkingState（os.pread O_RDONLY，不写内存、不暂停进程）识别左/右转向，兼容 0.4s 亮灭相位（1.2s 时间窗判定仍在打灯）",
+    "仅当实时车速 <= open_speed（默认 14.0 km/h，上限锁定 15.0）且泊车未激活时才自动开；车速读取过期/未知时一律不开",
+    "左打转向请求 sideViewLeft、右打转向请求 sideViewRight，POST viewSwitches 后 POST systemStates activeNormal 并回读确认",
+    "灯停后默认保持 10 秒（close_delay 可调）才发 notActive 自动关；用户手动关闭后不立刻抢开（退避 15 秒并等本轮回灯结束）",
+    "被原厂速度锁（约 17 km/h SPEED restriction）打断后进入速度锁存，车速回落到 <=10 km/h 才重新武装，不在 14~17 km/h 反复顶锁",
+    "绝不关闭非本插件打开的 360；退出收到 SIGTERM 时只关闭自己拉起的画面",
+    "单实例 flock + 本地 127.0.0.1:47710 /health 只读健康检查；所有日志写 /data/idboss/state/，零 /tmp 残留"
+  ],
+  "risk": "受原厂 16~17 km/h SPEED 速度锁限制，超过原厂限速后 360 会被原厂强制收回（纯软件官方接口绕不过，本插件不破解固件）；插件自身不重启车机、不重启 HMI、不做 Java attach、不注入 360 进程；若车机 360 正处于原厂激活状态而插件被商店 SIGKILL 强杀，画面可能保持原厂当前状态，可用原厂按键关闭或在插件页正常停用（停用走 SIGTERM 会自动收自己拉起的画面）。",
+  "guide": [
+    "适用：ID.4 CROZZ 3001 / HCN1.1.153；低速 0~14 km/h 左转向已实车验证（15 分钟窗口 4/4 弹出成功，最高 81 km/h 高速段零误弹）。",
+    "前置：IDBOSS 底座（含 /data/idboss/py311/bin/python3）；无需 ADB、无需 Java、无需联网。",
+    "安装：8091 商店 →「仓库」→「同步目录」→ 找到「IDBOSS ID4 打转向自动360」→「在线安装」→「插件」页「启用」（安装包 enabled=true，启用后框架 20 秒内自动拉起）。",
+    "默认行为：车速 <=14 km/h 打左/右转向灯自动弹对应侧向视图；转向灯停闪后保持 10 秒自动关闭（大众轻拨转向灯只闪约 3 下就停，所以默认给 10 秒而不是 5 秒）；车速超约 17 km/h 被原厂关掉后，等车速降回 10 km/h 以下才重新允许自动弹。",
+    "自定义参数：改 /data/idboss/plugins/turn360-blink/config.json（open_speed、rearm_speed、close_delay、allow_hazard），保存后 5 秒内自动生效，不用重启插件；注意 config.json 在插件目录内，在线覆盖更新会恢复包内默认。",
+    "验收：车机执行 /data/idboss/idboss status 看 turn360-blink 为运行；curl http://127.0.0.1:47710/health 看 ok=true、blink_ok=true；停车怠速打左转向灯应 1 秒内弹出侧向画面，停灯 10 秒后自动收回；整车下电再上电确认自动就位且 HMI/车机不被重启。",
+    "停用/卸载：商店插件页点「停用」或执行 /data/idboss/idboss stop turn360-blink（停用后不再自启）；卸载再删 /data/idboss/plugins/turn360-blink 目录即可，状态日志在 /data/idboss/state/turn360-blink.log 与 turn360-blink-status.json。"
+  ]
+}

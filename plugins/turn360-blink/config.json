@@ -1,0 +1,9 @@
+{
+  "open_speed": 14.0,
+  "rearm_speed": 10.0,
+  "close_delay": 10.0,
+  "blink_window": 1.2,
+  "allow_hazard": false,
+  "external_close_backoff": 15.0,
+  "health_port": 47710
+}

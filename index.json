@@ -2,9 +2,9 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS-ID4",
-    "updated": "2026-12-31T16:05:00+08:00",
+    "updated": "2026-12-31T15:48:49+08:00",
     "token_required": false,
-    "note": "IDBOSS ID4 公开市场清单：只保留 6 个插件（旧版/有 bug 的旧包已全部删除）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。各插件适用固件、root/SSH/ADB 前置、安装/验收/回滚与避坑见 README。"
+    "note": "IDBOSS ID4 公开市场清单：共 7 个插件（含「打转向自动360」turn360-blink 1.0.0；HUD 蓝牙歌词已升 0.1.5）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。各插件适用固件、root/SSH/ADB 前置、安装/验收/回滚与避坑见 README。"
   },
   "plugins": [
     {
@@ -182,6 +182,35 @@
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/selfupdate/README.md",
       "whats_new": "修复底座更新后补拉商店误用系统 python2 导致 8091 短暂打不开的问题：优先用车上 py311 拉起商店；装完刷新页面即可"
+    },
+    {
+      "id": "turn360-blink",
+      "name": "IDBOSS ID4 打转向自动360",
+      "cat": "车机功能",
+      "version": "1.0.0",
+      "type": "daemon",
+      "min_fw": "3001",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E6%89%93%E8%BD%AC%E5%90%91%E8%87%AA%E5%8A%A8360-1.0.0.tar.gz",
+      "sha256": "6444ca137c24cdb88408c7c7510c6a7393fca2d9e007ff70c4427c3ad8c98670",
+      "size": 19103,
+      "desc": "低速打左/右转向灯自动弹出原厂 360 对应侧向视图，灯停后延时自动关；只走原厂 P 键/泊车 REST 接口，不注入 HMI、不改布局、不重启任何服务。 左转向 0~14 km/h 实车 4/4 弹出成功；受原厂约 17 km/h SPEED 锁限制（不破解固件）。",
+      "function": "低速（默认 ≤14 km/h）打左/右转向灯自动弹原厂 360 对应侧向视图，灯停后默认保持 10 秒再自动关；兼容原厂 0.4s 亮灭相位（1.2s 窗口），修正轻拨转向灯闪 3 下就停导致过早关闭的问题；用户手动关掉后退避 15 秒且等本轮灯灭再武装，绝不 0.5 秒抢开；被原厂约 17 km/h SPEED 锁打断后进入速度锁存，车速降回 ≤10 km/h 才恢复自动弹，不在 14~17 反复顶锁；只引用现有 HMI 客户端（不新建 clients），复用/请求 viewSwitches + activeNormal，仅在本插件拉起的画面被停灯/退出时关闭；单实例 flock、reload_on_hmi=false、异常重试 max_retries=2、连续内部异常熔断退出，绝不重启车机/服务/HMI；127.0.0.1:47710 只读健康检查，全部日志/状态只写 /data/idboss/state/，零 /tmp 残留。",
+      "guide": [
+        "适用：ID.4 CROZZ 3001 / HCN1.1.153；低速 0~14 km/h 左转向已实车验证（15 分钟窗口 4/4 弹出成功，最高 81 km/h 高速段零误弹）。",
+        "前置：IDBOSS 底座（含 /data/idboss/py311/bin/python3）；无需 ADB、无需 Java、无需联网。",
+        "安装：8091 商店 →「仓库」→「同步目录」→ 找到「IDBOSS ID4 打转向自动360」→「在线安装」→「插件」页「启用」（安装包 enabled=true，启用后框架 20 秒内自动拉起）。",
+        "默认行为：车速 <=14 km/h 打左/右转向灯自动弹对应侧向视图；转向灯停闪后保持 10 秒自动关闭（大众轻拨转向灯只闪约 3 下就停，所以默认给 10 秒而不是 5 秒）；车速超约 17 km/h 被原厂关掉后，等车速降回 10 km/h 以下才重新允许自动弹。",
+        "自定义参数：改 /data/idboss/plugins/turn360-blink/config.json（open_speed、rearm_speed、close_delay、allow_hazard），保存后 5 秒内自动生效，不用重启插件；注意 config.json 在插件目录内，在线覆盖更新会恢复包内默认。",
+        "验收：车机执行 /data/idboss/idboss status 看 turn360-blink 为运行；curl http://127.0.0.1:47710/health 看 ok=true、blink_ok=true；停车怠速打左转向灯应 1 秒内弹出侧向画面，停灯 10 秒后自动收回；整车下电再上电确认自动就位且 HMI/车机不被重启。",
+        "停用/卸载：商店插件页点「停用」或执行 /data/idboss/idboss stop turn360-blink（停用后不再自启）；卸载再删 /data/idboss/plugins/turn360-blink 目录即可，状态日志在 /data/idboss/state/turn360-blink.log 与 turn360-blink-status.json。"
+      ],
+      "risk": "受原厂 16~17 km/h SPEED 速度锁限制，超过原厂限速后 360 会被原厂强制收回（纯软件官方接口绕不过，本插件不破解固件）；插件自身不重启车机、不重启 HMI、不做 Java attach、不注入 360 进程；若车机 360 正处于原厂激活状态而插件被商店 SIGKILL 强杀，画面可能保持原厂当前状态，可用原厂按键关闭或在插件页正常停用（停用走 SIGTERM 会自动收自己拉起的画面）。",
+      "status": "listed",
+      "download_count": 0,
+      "install_count": 0,
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/turn360-blink/README.md",
+      "note": "1.0.0：正式封装插件版（源自 2026-12-31 实车 15 分钟联动验证脚本并根治旧测试逻辑缺陷）。",
+      "whats_new": "打转向自动360 首个正式插件版：左/右低速打灯自动弹原厂侧向视图，停灯延时 10 秒自动关；修复轻拨闪3下早关、手动关后抢开、速度锁附近反复顶锁三处旧测试缺陷；零 Java attach、零改布局、零重启车机/服务。"
     }
   ]
 }

@@ -1,3 +1,19 @@
+## 2026-12-31 新增插件「打转向自动360」1.0.0（turn360-blink）
+
+**问题**
+- 低速打转向灯想自动弹 360 只能跑临时测试脚本，旧测试逻辑有 3 处体验缺陷：轻拨转向灯只闪约 3 下就停，固定 5 秒延时把刚弹出的画面过早关掉；外部手动关闭后 0.5 秒抢开；在 14～17 km/h 速度锁边界反复撞锁。测试期间车机 `/tmp`、`/dev/shm` 还留下过抓屏/录屏临时文件（已清理，不进正式包）。
+
+**解决了什么**
+- 正式封装为 IDBOSS `daemon` 插件：纯 Python3.11 标准库，左转向请求 `sideViewLeft`、右转向请求 `sideViewRight`（`viewSwitches` + `systemStates activeNormal`），15 分钟实车窗口 4 次开流全部 `activeNormal`（左转向用户肉眼确认出画面），车速一路到 81 km/h 零误弹。
+- 默认停灯延时改为 10 秒；手动关闭后退避 15 秒且等本轮灯灭 ≥1.5s 再武装；被 17.02 km/h `SPEED` 锁打掉后进入速度锁存，车速回落 ≤10 km/h 才恢复，不在 14～17 反复顶锁。
+- 安全红线：只读 `carifservice` 内存转向位（`O_RDONLY`+`pread`），只引用现有泊车客户端，单实例 `flock`，`reload_on_hmi: false`，`max_retries: 2` 有限重试 + 内部异常熔断，`cleanup.sh` 按 `argv[0]=python3` 与末参精确匹配不误杀 shell；所有落盘严格在 `/data/idboss/state/`，零 `/tmp`、零 Java attach、零改 HMI 布局、零 `systemctl`/重启。离线状态机与 AST 自检 23/23 通过，清理脚本进程隔离测试通过。
+- 未夸大的边界：原厂约 16～17 km/h `SPEED` 速度锁仍由原厂强制关画面（不破解固件）；右转向 `sideViewRight` 接口链路同码成功，右向具体出图角度待实车肉眼复核。
+
+**本次更新了什么**
+- 新增插件目录 `plugins/turn360-blink/`（`manifest.json`、`run.sh`、`cleanup.sh`、`daemon.py`、`config.json`、`README.md`）。
+- 新安装包（独立新包名）：`packages/IDBOSS-ID4-打转向自动360-1.0.0.tar.gz`（19,103 B，sha256 `6444ca137c24cdb88408c7c7510c6a7393fca2d9e007ff70c4427c3ad8c98670`）。
+- `index.json` 新增 `turn360-blink`（含 `whats_new`、`sha256`、`size`），`meta.updated` 更新、`meta.note` 改为 7 个插件；`packages/CHECKSUMS.txt` 补记新包哈希；`README.md`、`packages/README.md` 同步插件数量与清单。
+
 ## 2026-12-31 蓝牙歌词 0.1.5：根治「一闪一灭、定住不动」
 
 **问题**
@@ -17,7 +33,6 @@
 - tag `v0.1.5`。
 
 **没做什么**：整首全程听感、锁车 10 分钟再上车复验仍未做。
-
 ## 2026-12-31 底座 1.6.2：商店同步不再白等 12 秒，发版后 2 分钟就能看到
 
 **问题**

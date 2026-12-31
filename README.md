@@ -2,11 +2,11 @@
 
 面向 **ID.4 CROZZ / ID.3 / ID.4 X**（ICAS3 / MEB Gen1 车机，实车验证基线：SW 3001 + HMI HCN1.1.153 + 1560×700 + 原厂 AR-HUD）。
 
-本仓库只保留 **6 个插件 + IDBOSS ID4 底座包（当前 1.3）+ 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS ID4 商店在线清单，只列这 6 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
+本仓库只保留 **7 个插件 + IDBOSS ID4 底座包（当前 1.6.2）+ 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS ID4 商店在线清单，只列这 7 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
 
 > 刷机有风险，出问题自负；仅个人学习交流，禁止商业用途。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
-## 保留的 6 个插件
+## 保留的 7 个插件
 
 | 插件 | 版本 | 作用 | 适用 / 验证状态 | 完整说明（前置/脚本/安装/验收/回滚/避坑） |
 |---|---|---|---|---|
@@ -16,11 +16,12 @@
 | IDBOSS ID4 HUD CarLife歌词 | 0.1.3 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；0.1.3 与蓝牙版同步提速：取帧 0.5→0.125 秒、看守升 v5.9，实测上屏 127~129 毫秒；CarLife 全程听感仍待确认 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
 | IDBOSS ID4 联网体检 | 1.0.0 | 只读拍清联网栈：iptables 全表与 ANDROID_ISOLATION 链、白名单候选文件、23002/23003 监听、常用域名连通性，不改任何规则 | ID.4 CROZZ 3001/HCN1.1.153；只读诊断件，待实车跑 | [plugins/net-doctor/README.md](plugins/net-doctor/README.md) |
 | IDBOSS ID4 底座更新 | 1.0.4 | 把 8091 商店换成带「↓ 更新」与更新中心的 2.2.0；界面、插件都能在车上点按钮更新/回滚 | 老底座不用 U 盘、不用 SSH 就能升；1.0.4 修 python2 导致 8091 短暂打不开 | [plugins/selfupdate/README.md](plugins/selfupdate/README.md) |
+| IDBOSS ID4 打转向自动360 | 1.0.0 | 低速（≤14 km/h）打左/右转向灯自动弹原厂 360 侧向视图，停灯延时 10s 自动关；手动关后退避不抢开、速度锁存 ≤10 km/h 重武装；纯官方 REST + 只读转向信号 | ID.4 CROZZ 3001/HCN1.1.153；左转向实车 4/4 验证通过，零 Java attach / 零改布局 / 零重启车机；右向出图角度待肉眼复核 | [plugins/turn360-blink/README.md](plugins/turn360-blink/README.md) |
 
 **规则：**
 - CarLife 全屏只留 V14 一版，仓库里其它全屏版本已全部删除；不要和任何旧全屏插件同时启用。
 - 两个 HUD 歌词插件相互独立、包各自独立，**可同时启用**；0.1.2 起两者共用同一个统一看守（0.1.3 起该看守为 v5.9，装一个即可同时管蓝牙与 CarLife），插件的两份包仍分开，红绿灯倒计时已移除，不抓屏、不落截图。
-- 全部插件**都不需要 ADB**；**前 5 个**都要 root 权限 + root SSH；第 6 个（底座更新）在 8091 商店里点装即可，不用另开 SSH。
+- 全部插件**都不需要 ADB**；「底座更新」在 8091 商店里点装即可，不用另开 SSH；其余插件（含「打转向自动360」）走底座商店在线安装或 root SSH，「打转向自动360」无需 ADB。
 - 首次装底座要 U 盘 + USB 有线键盘 + **USB 扩展器（Type-C 一转多，U 盘和键盘要同时插）**；HUD 安装/回滚必须驻车 P 挡。
 - 蓝牙歌词额外需要 `/data/idboss/py311/bin/python3`（包内带 `install-py311.sh`，需另备 `py311.tar.gz`）；CarLife 歌词不需要 Python3.11。
 
@@ -68,9 +69,9 @@ U 盘 FAT32 放 IDBOSS-ID4-1.6.2.zip 解压文件 + 自己的 id_ed25519.pub
 
 | 路径 | 内容 |
 |---|---|
-| `plugins/` | 仅 6 个保留插件目录；每个目录内 README 写清 root/SSH/ADB 前置、脚本、安装、验收、回滚、避坑 |
+| `plugins/` | 7 个保留插件目录；每个目录内 README 写清 root/SSH/ADB 前置、脚本、安装、验收、回滚、避坑 |
 | `posts/` | 整车各设备/功能深度分析帖子与总目录 |
-| `packages/` | `IDBOSS-ID4-1.6.2.zip` 底座、6 个商店包、2 个 HUD 完整源码包、`CHECKSUMS.txt`、`README.md` |
+| `packages/` | `IDBOSS-ID4-1.6.2.zip` 底座、7 个商店包、`CHECKSUMS.txt`、`README.md` |
 | `docs/车友安装指南.md` | 底座安装/SSH/验收/回滚 + 6 个插件总览 |
 | `docs/已上架插件操作流程.md` | 6 个插件操作流程总览（链接到各插件 README） |
 | `docs/插件清单.md`、`docs/插件能不能用总表.md` | 保留插件清单、验证状态 |
