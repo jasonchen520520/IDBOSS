@@ -1,6 +1,6 @@
 # 安装包下载区
 
-只保留 **IDBOSS ID4 底座 1 个（当前 1.4） + 插件 6 个（商店包）**。HUD 歌词的完整源码不再单发「完整源码包」，直接看 `plugins/hud-bt-lyric` 与 `plugins/hud-carlife-lyric` 目录。旧版/有 bug 的 CarLife 全屏包（V2.2 / V2.8 / 上游 0.1.2）已全部删除，不再提供下载。
+只保留 **IDBOSS ID4 底座 1 个（当前 1.5） + 插件 6 个（商店包）**。HUD 歌词的完整源码不再单发「完整源码包」，直接看 `plugins/hud-bt-lyric` 与 `plugins/hud-carlife-lyric` 目录。旧版/有 bug 的 CarLife 全屏包（V2.2 / V2.8 / 上游 0.1.2）已全部删除，不再提供下载。
 
 > 第一次装先看 [车友安装指南](../docs/车友安装指南.md)，再按 [已上架插件操作流程](../docs/已上架插件操作流程.md) 和每个插件的 `README.md` 做。完整 SHA-256 见 [`CHECKSUMS.txt`](CHECKSUMS.txt)。
 
@@ -8,7 +8,7 @@
 
 | 文件 | 版本 | 大小 | SHA-256 | 说明 |
 |---|---|---|---|---|
-| [IDBOSS-ID4-1.4.zip](IDBOSS-ID4-1.4.zip) | **1.4（当前版，2026-12-31）** 修一件事：**版本号探测不再被带参数的请求拖死**——1.3 为了绕 CDN 缓存给 jsDelivr 数据接口加了 `?t=时间戳`，实测一带参数就慢到 12 秒以上、python 8 秒超时，商店退回 `@main` 旧清单，「装了最新版还提示可更新」；现在去掉参数、补 UA、超时 12 秒，失败时沿用上次版本号。1.3 的两件事继续有效：按版本标签（如 `@v0.1.4`）拉清单绕开 `@main` 约 12 小时缓存；`store_guard.sh` 每 5 秒看 8091、不在就拉起（实测 1 秒内回）。商店仍是 2.2.0，插件目录仍 6 个 | 66,685 B | `fd2aaf089591fdaea01213268d0b30be378d1e73a08b9cee290a9cff01959d67` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`store_guard.sh`、`fileman.py`、`watchdog.sh`、`web/index.html`、6 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
+| [IDBOSS-ID4-1.5.zip](IDBOSS-ID4-1.5.zip) | **1.5（当前版，2026-12-31）** 修两件事：① **版本号探测加第二路**——jsDelivr 数据接口收录新 tag 滞后十几分钟，刚发版时商店以为没新版；现在同时问 GitHub 标签接口（车机实测 0.7 秒、无缓存延迟），两路取较新者，都失败才沿用上次结果。② **8091 守护重写**——老守护用 `netstat` 判端口，车机上一直判「不在」，每 5 秒拉一次 `store.py`，实例越堆越多还刷 `Address already in use`；现在直接读 `/proc/net/tcp` 判 8091，加 `flock` 单实例锁，端口在时清掉多余实例，实测杀掉商店 8 秒内自愈。1.4/1.3 的修复继续有效：带 `?t=` 参数会让数据接口慢到 12 秒（已去掉）、按版本标签拉清单绕开 `@main` 12 小时缓存、商店崩了自动回来 | 67,975 B | `4202ad4653c56bc4ce61116a86f69cb1b9d120276f896b94953528f98a6ece0f` | 内含 `install`、`rollback`、`addkey.sh`、`idboss.sh`、`idboss`、`store.py`、`market.py`、`store_guard.sh`、`fileman.py`、`watchdog.sh`、`web/index.html`、6 个插件的 `catalog/plugins.tsv`、`scripts/hook.sh`/`scripts/addkey.sh` 关键备份、说明文件；解压到 U 盘根目录，按《车友安装指南》执行。 |
 
 底座装完提供 root SSH、8091 插件商店、8090 文件管理、开机自启守护。**不是安卓 APK，不会在桌面多图标。**
 
@@ -16,7 +16,7 @@
 
 | 文件 | 大小 | 用途 |
 |---|---|---|
-| [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | 34,346 B | **当前版**：修复底座更新后补拉商店误用系统 python2、导致 8091 短暂打不开的问题；内容就是底包里的同一套 `store.py`/`index.html`/`market.py`。装法：8091 →「同步目录」→「在线安装」，装完 3 秒自动跑一次并重启商店，30 秒后刷新页面即可。 |
+| [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | 34,346 B | **当前版**：修复底座更新后补拉商店误用系统 python2、导致 8091 短暂打不开的问题；内容是这版更新包自己带的 `store.py`/`index.html`/`market.py`（1.5 的商店修复不在这个包里，修商店请用最新底座包或重装底座）。装法：8091 →「同步目录」→「在线安装」，装完 3 秒自动跑一次并重启商店，30 秒后刷新页面即可。 |
 
 覆盖前自动备份 `index.html.bak-时间戳`、`store.py.bak-时间戳`；本机版本不比本包旧时自动跳过，不会把新界面打回旧版。只换这两个文件，不碰原厂组件。
 
@@ -34,7 +34,7 @@
 | [IDBOSS-ID4-联网体检-1.0.0.tar.gz](IDBOSS-ID4-联网体检-1.0.0.tar.gz) | IDBOSS ID4 联网体检 | 1.0.0 | 4,035 B | ⚠️ 只读诊断件，未实车跑过；不改任何规则 | `0dfac4def9bf6a91ac27900b1332a739eda188606abe26ee8fbc2588d49c35cf` |
 | [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | IDBOSS ID4 底座更新 | **1.0.4（当前版）** | 34,346 B | 商店里的第 6 个插件：界面/插件都能在车上点按钮更新；修 python2 导致 8091 打不开 | `20005d084bdde68088fa6d396be2995145e87c1584af119e5c3dfc987a54cda4` |
 
-**安装前提（前 5 个一样）：** 需要 root 权限 + root SSH；**都不需要 ADB**；先装 `IDBOSS-ID4-1.4.zip` 底座（天气卡片也可按 README 纯 SSH 手动装）；HUD 两个歌词插件首次必须由 root SSH 在驻车 P 挡执行插件目录 `install.sh` 装 HUD 注入本体；蓝牙歌词还要先装 `/data/idboss/py311/bin/python3`。
+**安装前提（前 5 个一样）：** 需要 root 权限 + root SSH；**都不需要 ADB**；先装 `IDBOSS-ID4-1.5.zip` 底座（天气卡片也可按 README 纯 SSH 手动装）；HUD 两个歌词插件首次必须由 root SSH 在驻车 P 挡执行插件目录 `install.sh` 装 HUD 注入本体；蓝牙歌词还要先装 `/data/idboss/py311/bin/python3`。
 **第 6 个（底座更新）不一样：** 在 8091 商店里点「在线安装」就行，不用另开 SSH；它是拿来把商店和插件都在车上点按钮更新的。
 
 **可共存：**

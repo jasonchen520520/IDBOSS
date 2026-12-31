@@ -1,3 +1,20 @@
+## 2026-12-31 底座 1.5：版本号探测加第二路（GitHub 标签）+ 8091 守护重写（不再堆实例）
+
+**问题**
+- 刚推完 tag，商店还看不到新版本：jsDelivr 数据接口收录新 tag 会滞后十几分钟（实测 `versions` 里只有 `0.1.4`，而 `@v1.4.1` 已经能拉到），只靠它探测就会出现「发版了商店不知道」。
+- 8091 守护在乱拉：老 `store_guard.sh` 用 `netstat -ltn | grep ':8091 '` 判端口，车机上它一直判「不在」，于是每 5 秒拉一次 `store.py`；`store.log` 里的 `OSError: [Errno 98] Address already in use` 就是后起实例 bind 失败，进程还留着，实例越堆越多。
+
+**解决了什么**
+- 版本探测改双路：`_gh_tag_names()` 问 `api.github.com/.../tags`（车机实测 0.7 秒、没有 CDN 缓存延迟）当主路，`_jsd_ver_names()` 问 jsDelivr 数据接口当副路，两路合并按版本号取较新者，都失败才沿用上次结果。车机实测 `LATEST=1.4.1`，`index_bases()` 首选 `@v1.4.1`；重启 8091 后 `store.log` 记「清单走版本标签：…@v1.4.1」。
+- 守护重写：端口判断改成直接读 `/proc/net/tcp`（8091=0x1F9B），不依赖 netstat；加 `flock` 单实例锁（watchdog 与手动启动撞上也只进一个）；端口在但有多余 `store.py` 时自动清掉只留最早一个；端口不在且留有残余时先清理再重拉。车机实测杀掉商店后 8~10 秒端口回来，`store.py` 与 `store_guard.sh` 都只剩 1 个。
+- 车机插件登记修正：`/data/idboss/plugins/hud-bt-lyric/manifest.json` 里前置包名统一到当前底座包，商店 `/api/sync` 稳定显示 `ver=0.1.4`、`remote_ver=0.1.4`、`updatable=false`，不会再点出「可更新」去重装 HUD。
+
+**本次更新了什么**
+- `base/market.py`（12,616 B，sha256 `622f914b0b2d0d0a9f89f7103bfeba1a932d269b7d6d68a42344a9c0d77f04aa`，和车机逐字节一致）。
+- `base/store_guard.sh`（1,968 B，sha256 `5d8671e88aed510e371a43bcdd4ec32b0f894b1f287f20a6b4e72e0b234f83d6`，新增 flock 与残留清理）。
+- 新底座包（另发新包名，旧 `1.4` 删除）：`packages/IDBOSS-ID4-1.5.zip`（67,975 B，sha256 `4202ad4653c56bc4ce61116a86f69cb1b9d120276f896b94953528f98a6ece0f`），包内 `market.py` / `store_guard.sh` 与仓库逐字节一致，`说明.md` / `车友安装说明.txt` 升 1.5 并写明这两件事。
+- `packages/CHECKSUMS.txt` 按实际 7 个包重算；全库底座包名统一 `1.5.zip`；`packages/README.md` 底座行重写，底座更新 1.0.4 的说明去掉误导（它不带 1.5 的商店修复）。
+
 ## 2026-12-31 底座 1.4：版本号探测不再被“带参数请求”拖死 + 文档不再留死链
 
 **问题**

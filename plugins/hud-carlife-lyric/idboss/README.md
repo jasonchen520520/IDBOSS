@@ -36,7 +36,7 @@
 | SSH | **需要**。在线安装前先用 root SSH 装 HUD 注入本体、验状态、回滚。车机热点网关常见 `10.173.189.1:22`，以实际为准。 |
 | ADB | **不需要**。本车 3001 没开 5555，本插件不走 ADB。 |
 | USB 有线键盘 | 日常不用；建议留一套救机（`Ctrl+Alt+F1` 进 root 控制台）。 |
-| IDBOSS ID4 底座 | **必须先装**（`IDBOSS-ID4-1.4.zip`），商店 `http://<车机IP>:8091` 可用，SSH 可登录。 |
+| IDBOSS ID4 底座 | **必须先装**（`IDBOSS-ID4-1.5.zip`），商店 `http://<车机IP>:8091` 可用，SSH 可登录。 |
 | Python 3.11 | **本插件不需要**。CarLife 看守不调用 `/data/idboss/py311`；只有蓝牙歌词插件需要 Python3.11。`install.sh` 生成/修补 HUD 配置时用系统 `python`（车机自带，若缺失可先补齐）。 |
 | HUD 注入本体 | 首次要执行 `CONFIRM=YES sh /data/idboss/plugins/hud-carlife-lyric/install.sh`；已装过 IDBOSS ID4 HUD 本体的可跳过。 |
 | 车辆状态 | 安装/更新/回滚必须**驻车 P 挡**，安装会重启 `arcreator.service`，HUD 闪一下。 |
