@@ -1,0 +1,799 @@
+{
+  "version": "0.2.8",
+  "rules": [
+    {
+      "id": "lyric.on",
+      "action": "lyric.on",
+      "any": [
+        "打开歌词",
+        "开启歌词",
+        "显示歌词",
+        "歌词打开",
+        "歌词开启",
+        "把歌词打开",
+        "把歌词开启",
+        "歌词显示",
+        "打开hud歌词",
+        "打开抬头显示歌词",
+        "抬头显示歌词打开"
+      ],
+      "all": null,
+      "exclude": [
+        "关闭",
+        "关掉",
+        "隐藏"
+      ],
+      "regex": "",
+      "cooldown_ms": 1200,
+      "note": "HUD 歌词开关"
+    },
+    {
+      "id": "lyric.off",
+      "action": "lyric.off",
+      "any": [
+        "关闭歌词",
+        "关掉歌词",
+        "关歌词",
+        "隐藏歌词",
+        "把歌词关了",
+        "把歌词关掉",
+        "歌词关闭",
+        "歌词关掉",
+        "不要显示歌词",
+        "关闭hud歌词",
+        "关闭抬头显示歌词"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 1200,
+      "note": "HUD 歌词开关"
+    },
+    {
+      "id": "lyric.max",
+      "action": "lyric.max",
+      "any": [
+        "歌词最亮",
+        "歌词调到最亮",
+        "歌词亮度最大",
+        "把歌词调到最亮",
+        "歌词调到最大",
+        "歌词亮度调到最大",
+        "歌词最亮一点"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 800,
+      "note": "HUD 歌词亮度"
+    },
+    {
+      "id": "lyric.auto",
+      "action": "lyric.auto",
+      "any": [
+        "歌词自动亮度",
+        "歌词亮度自动",
+        "歌词自动调光",
+        "歌词跟随自动",
+        "歌词亮度调成自动",
+        "歌词亮度恢复自动",
+        "歌词自动"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 1200,
+      "note": "HUD 歌词亮度"
+    },
+    {
+      "id": "lyric.up",
+      "action": "lyric.up",
+      "any": [
+        "歌词亮一点",
+        "歌词亮一些",
+        "歌词调亮",
+        "调亮歌词",
+        "歌词再亮一点",
+        "把歌词调亮",
+        "歌词太暗",
+        "歌词暗了",
+        "亮一点歌词",
+        "歌词亮度高一点",
+        "歌词亮度调高",
+        "提高歌词亮度",
+        "加大歌词亮度"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 500,
+      "note": "HUD 歌词亮度 +"
+    },
+    {
+      "id": "lyric.down",
+      "action": "lyric.down",
+      "any": [
+        "歌词暗一点",
+        "歌词暗一些",
+        "歌词调暗",
+        "调暗歌词",
+        "歌词再暗一点",
+        "把歌词调暗",
+        "歌词太亮",
+        "歌词亮了",
+        "暗一点歌词",
+        "歌词亮度低一点",
+        "歌词亮度调低",
+        "降低歌词亮度",
+        "减小歌词亮度"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 500,
+      "note": "HUD 歌词亮度 -"
+    },
+    {
+      "id": "sunblind.half",
+      "action": "sunblind.half",
+      "any": null,
+      "all": null,
+      "exclude": null,
+      "regex": "遮阳帘.*(?:一半|半开|半关|开到半|半途)",
+      "cooldown_ms": 1500,
+      "note": "遮阳帘半开"
+    },
+    {
+      "id": "sunblind.percent",
+      "action": "sunblind.percent",
+      "any": null,
+      "all": null,
+      "exclude": null,
+      "regex": "遮阳帘.*?百分之([0-9]{1,3}|[零一二两三四五六七八九十百]+)|遮阳帘.*?(?:调到|开到|打开到|设到|设置到|到)([0-9]{1,3}|[零一二两三四五六七八九十百]+)|遮阳帘.*?([0-9]{1,3})[%％]",
+      "cooldown_ms": 1500,
+      "note": "遮阳帘百分比"
+    },
+    {
+      "id": "sunblind.open",
+      "action": "sunblind.open",
+      "any": [
+        "打开遮阳帘",
+        "开启遮阳帘",
+        "拉开遮阳帘",
+        "遮阳帘打开",
+        "遮阳帘开启",
+        "遮阳帘拉开",
+        "遮阳帘升起",
+        "升起遮阳帘",
+        "把遮阳帘打开",
+        "把遮阳帘拉开",
+        "打开天窗遮阳帘"
+      ],
+      "all": null,
+      "exclude": [
+        "关闭",
+        "关掉",
+        "关上",
+        "半",
+        "一半",
+        "%",
+        "％",
+        "到"
+      ],
+      "regex": "",
+      "cooldown_ms": 1500,
+      "note": "遮阳帘开"
+    },
+    {
+      "id": "sunblind.close",
+      "action": "sunblind.close",
+      "any": [
+        "关闭遮阳帘",
+        "关掉遮阳帘",
+        "关上遮阳帘",
+        "收起遮阳帘",
+        "合上遮阳帘",
+        "遮阳帘关闭",
+        "遮阳帘关掉",
+        "遮阳帘关上",
+        "遮阳帘收起",
+        "把遮阳帘关掉",
+        "把遮阳帘关上",
+        "关闭天窗遮阳帘",
+        "太晒了",
+        "太阳太晒",
+        "晒死了",
+        "太晒"
+      ],
+      "all": null,
+      "exclude": [
+        "打开",
+        "开启",
+        "拉开",
+        "半",
+        "一半",
+        "%",
+        "％"
+      ],
+      "regex": "",
+      "cooldown_ms": 1500,
+      "note": "遮阳帘关"
+    },
+    {
+      "id": "media.next",
+      "action": "media.next",
+      "any": [
+        "下一首",
+        "下一曲",
+        "下一首歌",
+        "下一首歌曲",
+        "下首歌",
+        "下首",
+        "换一首",
+        "换首歌",
+        "换下一首",
+        "切歌",
+        "切换到下一首",
+        "播放下一首",
+        "放下一首",
+        "nexttrack",
+        "nextsong",
+        "next"
+      ],
+      "all": null,
+      "exclude": [
+        "导航",
+        "路线",
+        "路口",
+        "目的地",
+        "电话",
+        "联系人"
+      ],
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "下一首"
+    },
+    {
+      "id": "media.prev",
+      "action": "media.prev",
+      "any": [
+        "上一首",
+        "上一曲",
+        "上一首歌",
+        "上一首歌曲",
+        "上首歌",
+        "上首",
+        "前一首",
+        "前一首歌",
+        "切回上一首",
+        "回到上一首",
+        "播放上一首",
+        "放上一首",
+        "prevtrack",
+        "previoussong",
+        "previous"
+      ],
+      "all": null,
+      "exclude": [
+        "导航",
+        "路线",
+        "路口",
+        "目的地",
+        "电话",
+        "联系人"
+      ],
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "上一首"
+    },
+    {
+      "id": "media.pause",
+      "action": "media.pause",
+      "any": [
+        "暂停",
+        "暂停一下",
+        "暂停播放",
+        "暂停音乐",
+        "先暂停",
+        "停一下音乐",
+        "停一下歌",
+        "把歌暂停",
+        "把音乐暂停",
+        "停止播放"
+      ],
+      "all": null,
+      "exclude": [
+        "导航",
+        "路线",
+        "巡航",
+        "定速",
+        "自动泊车",
+        "泊车"
+      ],
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "暂停"
+    },
+    {
+      "id": "media.play",
+      "action": "media.play",
+      "any": [
+        "继续播放",
+        "继续放",
+        "恢复播放",
+        "接着放",
+        "接着播放",
+        "继续放歌",
+        "继续播",
+        "恢复播放音乐",
+        "播放音乐",
+        "播放歌曲",
+        "放音乐",
+        "放首歌",
+        "开始播放"
+      ],
+      "all": null,
+      "exclude": [
+        "导航",
+        "路线",
+        "电话",
+        "下一",
+        "上一"
+      ],
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "播放/继续播放"
+    },
+    {
+      "id": "volume.unmute",
+      "action": "volume.unmute",
+      "any": [
+        "取消静音",
+        "解除静音",
+        "恢复声音",
+        "打开声音",
+        "声音打开",
+        "把声音打开",
+        "取消静音状态"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 700,
+      "note": "取消静音"
+    },
+    {
+      "id": "volume.mute",
+      "action": "volume.mute",
+      "any": [
+        "静音",
+        "关闭声音",
+        "把声音关掉",
+        "把声音关了",
+        "声音关掉",
+        "不要声音",
+        "声音静音",
+        "音量静音"
+      ],
+      "all": null,
+      "exclude": [
+        "取消",
+        "解除",
+        "恢复"
+      ],
+      "regex": "",
+      "cooldown_ms": 700,
+      "note": "静音"
+    },
+    {
+      "id": "volume.up",
+      "action": "volume.up",
+      "any": [
+        "声音大点",
+        "声音大一点",
+        "声音大一些",
+        "声音大些",
+        "音量大点",
+        "音量大一点",
+        "音量调大",
+        "音量高一点",
+        "调高音量",
+        "加大音量",
+        "提高音量",
+        "大点声",
+        "大声点",
+        "声音太小",
+        "听不清",
+        "太小声",
+        "声音有点小"
+      ],
+      "all": null,
+      "exclude": [
+        "小点",
+        "小一点",
+        "静音"
+      ],
+      "regex": "",
+      "cooldown_ms": 500,
+      "note": "音量 +"
+    },
+    {
+      "id": "volume.down",
+      "action": "volume.down",
+      "any": [
+        "声音小点",
+        "声音小一点",
+        "声音小一些",
+        "声音小些",
+        "音量小点",
+        "音量小一点",
+        "音量调小",
+        "音量低一点",
+        "调低音量",
+        "减小音量",
+        "降低音量",
+        "小点声",
+        "小声点",
+        "太吵",
+        "太吵了",
+        "声音太大",
+        "声音有点大",
+        "吵死了"
+      ],
+      "all": null,
+      "exclude": [
+        "静音"
+      ],
+      "regex": "",
+      "cooldown_ms": 500,
+      "note": "音量 -"
+    },
+    {
+      "id": "volume.set",
+      "action": "volume.set",
+      "any": null,
+      "all": null,
+      "exclude": null,
+      "regex": "(?:音量|声音).*?(?:调到|设到|设置到|到)?(?:百分之([0-9]{1,3}|[零一二两三四五六七八九十百]+)|([0-9]{1,3})[%％]|([0-9]{1,2}))",
+      "cooldown_ms": 800,
+      "note": "音量绝对值"
+    },
+    {
+      "id": "wind.set",
+      "action": "wind.set",
+      "any": null,
+      "all": null,
+      "exclude": null,
+      "regex": "(?:空调)?(?:风量|风速|空调风|风).*?(?:调到|设到|设置到|开到|到)?([0-9]{1,2}|[一二两三四五六七八九十]+)[档挡]",
+      "cooldown_ms": 700,
+      "note": "风量档位"
+    },
+    {
+      "id": "wind.up",
+      "action": "wind.up",
+      "any": [
+        "风大一点",
+        "风大点",
+        "风量大一点",
+        "风量大点",
+        "风量加一档",
+        "空调风大点",
+        "空调风大一点",
+        "风太小",
+        "风速大点"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 500,
+      "note": "风量 +"
+    },
+    {
+      "id": "wind.down",
+      "action": "wind.down",
+      "any": [
+        "风小一点",
+        "风小点",
+        "风量小一点",
+        "风量小点",
+        "风量减一档",
+        "空调风小点",
+        "空调风小一点",
+        "风太大",
+        "风速小点"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 500,
+      "note": "风量 -"
+    },
+    {
+      "id": "seat.level",
+      "action": "seat.level",
+      "any": null,
+      "all": null,
+      "exclude": null,
+      "regex": "(?:主驾|主驾驶|副驾|副驾驶|左前|右前|全车)?座椅加热.*?(?:调到|开到|设到|到)?([1-3一二两三])[档挡]",
+      "cooldown_ms": 900,
+      "note": "座椅加热档位"
+    },
+    {
+      "id": "seat.off",
+      "action": "seat.off",
+      "any": [
+        "关闭座椅加热",
+        "关掉座椅加热",
+        "座椅加热关掉",
+        "座椅加热关闭",
+        "关座椅加热",
+        "把座椅加热关了",
+        "不要座椅加热"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "座椅加热关"
+    },
+    {
+      "id": "seat.on",
+      "action": "seat.on",
+      "any": [
+        "打开座椅加热",
+        "开启座椅加热",
+        "座椅加热打开",
+        "座椅加热开启",
+        "把座椅加热打开"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "座椅加热开"
+    },
+    {
+      "id": "wheel.level",
+      "action": "wheel.level",
+      "any": null,
+      "all": null,
+      "exclude": null,
+      "regex": "方向盘加热.*?(?:调到|开到|设到|到)?([1-3一二三])[档挡]",
+      "cooldown_ms": 900,
+      "note": "方向盘加热档位"
+    },
+    {
+      "id": "wheel.off",
+      "action": "wheel.off",
+      "any": [
+        "关闭方向盘加热",
+        "关掉方向盘加热",
+        "方向盘加热关掉",
+        "方向盘加热关闭",
+        "关方向盘加热",
+        "把方向盘加热关了",
+        "不要方向盘加热"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "方向盘加热关"
+    },
+    {
+      "id": "wheel.on",
+      "action": "wheel.on",
+      "any": [
+        "打开方向盘加热",
+        "开启方向盘加热",
+        "方向盘加热打开",
+        "方向盘加热开启",
+        "把方向盘加热打开"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "方向盘加热开"
+    },
+    {
+      "id": "ac.off",
+      "action": "ac.off",
+      "any": [
+        "关闭空调",
+        "关掉空调",
+        "空调关掉",
+        "空调关闭",
+        "关空调",
+        "把空调关掉",
+        "把空调关了"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "A/C 关"
+    },
+    {
+      "id": "ac.on",
+      "action": "ac.on",
+      "any": [
+        "打开空调",
+        "开启空调",
+        "空调打开",
+        "空调开启",
+        "开空调",
+        "把空调打开"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "A/C 开"
+    },
+    {
+      "id": "ac.auto",
+      "action": "ac.auto",
+      "any": [
+        "打开自动空调",
+        "开启自动空调",
+        "空调自动模式",
+        "空调调到自动",
+        "空调自动"
+      ],
+      "all": null,
+      "exclude": [
+        "关闭",
+        "关掉"
+      ],
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "自动空调"
+    },
+    {
+      "id": "ac.auto_off",
+      "action": "ac.auto_off",
+      "any": [
+        "关闭自动空调",
+        "关掉自动空调",
+        "空调自动关闭"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "关闭自动空调"
+    },
+    {
+      "id": "ac.recirc_on",
+      "action": "ac.recirc_on",
+      "any": [
+        "打开内循环",
+        "开启内循环",
+        "内循环打开",
+        "开内循环",
+        "切到内循环",
+        "切换到内循环",
+        "开启车内循环"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "内循环开"
+    },
+    {
+      "id": "ac.recirc_off",
+      "action": "ac.recirc_off",
+      "any": [
+        "关闭内循环",
+        "关掉内循环",
+        "关闭车内循环",
+        "关内循环",
+        "切到外循环",
+        "切换到外循环",
+        "打开外循环",
+        "开启外循环"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 900,
+      "note": "内循环关/外循环"
+    },
+    {
+      "id": "ac.defrost_front_on",
+      "action": "defrost_front_on",
+      "any": [
+        "打开前挡除雾",
+        "开启前挡除雾",
+        "前挡除雾",
+        "前挡除雾打开",
+        "前风挡除雾",
+        "前风窗除雾",
+        "打开前风窗除雾",
+        "前挡风玻璃除雾",
+        "前挡风除雾",
+        "除前挡雾"
+      ],
+      "all": null,
+      "exclude": [
+        "关闭",
+        "关掉",
+        "关前挡"
+      ],
+      "regex": "",
+      "cooldown_ms": 1000,
+      "note": "前挡除雾开"
+    },
+    {
+      "id": "ac.defrost_front_off",
+      "action": "defrost_front_off",
+      "any": [
+        "关闭前挡除雾",
+        "关掉前挡除雾",
+        "关闭前风窗除雾",
+        "关前挡除雾"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 1000,
+      "note": "前挡除雾关"
+    },
+    {
+      "id": "ac.defrost_rear_on",
+      "action": "defrost_rear_on",
+      "any": [
+        "打开后窗除霜",
+        "开启后窗除霜",
+        "后窗除霜",
+        "后窗除霜打开",
+        "后挡除霜",
+        "后面玻璃除霜",
+        "后挡风玻璃除霜"
+      ],
+      "all": null,
+      "exclude": [
+        "关闭",
+        "关掉",
+        "关后"
+      ],
+      "regex": "",
+      "cooldown_ms": 1000,
+      "note": "后窗除霜开"
+    },
+    {
+      "id": "ac.defrost_rear_off",
+      "action": "defrost_rear_off",
+      "any": [
+        "关闭后窗除霜",
+        "关掉后窗除霜",
+        "关闭后挡除霜",
+        "关后窗除霜"
+      ],
+      "all": null,
+      "exclude": null,
+      "regex": "",
+      "cooldown_ms": 1000,
+      "note": "后窗除霜关"
+    },
+    {
+      "id": "ac.max_defrost",
+      "action": "max_defrost",
+      "any": [
+        "最大除霜",
+        "前挡最大除雾",
+        "最大除雾"
+      ],
+      "all": null,
+      "exclude": [
+        "关闭",
+        "关掉"
+      ],
+      "regex": "",
+      "cooldown_ms": 1000,
+      "note": "最大除霜"
+    }
+  ]
+}

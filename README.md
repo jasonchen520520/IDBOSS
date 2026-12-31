@@ -2,11 +2,11 @@
 
 面向 **ID.4 CROZZ / ID.3 / ID.4 X**（ICAS3 / MEB Gen1 车机，实车验证基线：SW 3001 + HMI HCN1.1.153 + 1560×700 + 原厂 AR-HUD）。
 
-本仓库只保留 **7 个插件 + IDBOSS ID4 底座包（当前 1.6.2）+ 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS ID4 商店在线清单，只列这 7 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
+本仓库只保留 **8 个插件 + IDBOSS ID4 底座包（当前 1.6.2）+ 通用文档**；所有旧版、有 bug 的旧包已全部删除。`index.json` 是 IDBOSS ID4 商店在线清单，只列这 8 个。CarLife 全屏只留实车跑过、问题最少的 **V14** 一版，其它全屏版本（V2.2/V2.8/上游 0.1.2）已全部下架删除。
 
 > 刷机有风险，出问题自负；仅个人学习交流，禁止商业用途。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
-## 保留的 7 个插件
+## 保留的 8 个插件
 
 | 插件 | 版本 | 作用 | 适用 / 验证状态 | 完整说明（前置/脚本/安装/验收/回滚/避坑） |
 |---|---|---|---|---|
@@ -17,6 +17,7 @@
 | IDBOSS ID4 联网体检 | 1.0.0 | 只读拍清联网栈：iptables 全表与 ANDROID_ISOLATION 链、白名单候选文件、23002/23003 监听、常用域名连通性，不改任何规则 | ID.4 CROZZ 3001/HCN1.1.153；只读诊断件，待实车跑 | [plugins/net-doctor/README.md](plugins/net-doctor/README.md) |
 | IDBOSS ID4 底座更新 | 1.0.4 | 把 8091 商店换成带「↓ 更新」与更新中心的 2.2.0；界面、插件都能在车上点按钮更新/回滚 | 老底座不用 U 盘、不用 SSH 就能升；1.0.4 修 python2 导致 8091 短暂打不开 | [plugins/selfupdate/README.md](plugins/selfupdate/README.md) |
 | IDBOSS ID4 打转向自动360 | 1.0.0 | 低速（≤14 km/h）打左/右转向灯自动弹原厂 360 侧向视图，停灯延时 10s 自动关；手动关后退避不抢开、速度锁存 ≤10 km/h 重武装；纯官方 REST + 只读转向信号 | ID.4 CROZZ 3001/HCN1.1.153；左转向实车 4/4 验证通过，零 Java attach / 零改布局 / 零重启车机；右向出图角度待肉眼复核 | [plugins/turn360-blink/README.md](plugins/turn360-blink/README.md) |
+| IDBOSS ID4 语音扩展包 | 0.2.9 | 旁路原厂 engine2dm 补齐 39 条高频语音口令；0.2.9 修「下一首/上一首」20009 放行不切歌及按键时间戳 500 报错 | ID.4 CROZZ 3001；`/simulate` 39/39 接口通过；实际切歌与真实开口语音待口述验收；零重启车机 | [plugins/voice-expand/README.md](plugins/voice-expand/README.md) |
 
 **规则：**
 - CarLife 全屏只留 V14 一版，仓库里其它全屏版本已全部删除；不要和任何旧全屏插件同时启用。
