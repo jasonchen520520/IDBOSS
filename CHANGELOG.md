@@ -1,3 +1,21 @@
+## 2026-12-31 底座 1.4：版本号探测不再被“带参数请求”拖死 + 文档不再留死链
+
+**问题**
+- 商店把已装的最新版判成「可更新」：`/api/sync` 返回 `ver=0.1.4`、`remote_ver=0.1.3`、`updatable=true`，点一下就会跑 install.sh 重启 arcreator、HUD 闪一下。
+- 根因在 1.3 的 `repo_latest_version()`：为了绕 CDN 缓存给 `data.jsdelivr.com` 加了 `?t=时间戳`。实测这个域名带 query 要 12.6 秒才回（不带参数 1.9 秒），python 侧 `timeout=8` 直接超时 → 版本号拿空 → `index_bases()` 退回 `@main` 的旧清单，商店就认为远端还是 0.1.3。
+- 文档里还留着指向已删包的下载链接（底座 `1.1`、天气 1.0.0/1.0.2/1.0.3、底座更新 1.0.0/1.0.2/1.0.3、0.1.1「完整源码包」），车友点下去全是 404；`packages/README.md` 里蓝牙歌词 0.1.4 的 sha 写成 `e6f5cb57…`（真值 `685ce36c…`），照着校验必失败。
+
+**解决了什么**
+- 版本探测：去掉 `?t=` 参数、带上浏览器 `User-Agent`、超时 8→12 秒，异常时沿用上一次成功拿到的版本号（不再退回旧清单）。车机实测 `LATEST=0.1.4`；重启 8091 后 `/api/sync` 返回 `ver=0.1.4`、`remote_ver=0.1.4`、`updatable=false`，`store.log` 记「清单走版本标签：…@v0.1.4」。只重启商店进程，未重启车机、未动 arcreator。
+- 死链清零：全库（除 CHANGELOG 历史条目）把底座包名统一到 `1.4.zip`；`packages/README.md` 删掉指向已删包的 1.1 行与天气/底座更新旧版行，补一句「要回退用底座自带的 `rollback`」；`docs/插件清单.md` 的 0.1.1「完整源码包」段改成指向仓库 `plugins/` 源码目录；蓝牙歌词 0.1.4 的 sha 更正为 `685ce36c…`；`plugins/carlife-fullscreen-v14/manifest.json` 的前置从 1.1 改 1.4。
+- 新增 `scripts/check_packages.sh`：发布前一条命令自查——下载引用是否都存在、`CHECKSUMS.txt` 是否覆盖每个包且哈希一致、底座包是否只剩最新一个。当前跑出来 `OK`。
+
+**本次更新了什么**
+- `base/market.py`（11,406 B，sha256 `8890128cd3794844c31e7bac05062d2bfffa23c4ed9422def7c8a51d373d3732`）。
+- 新底座包（另发新包名，旧 `1.3` 删除）：`packages/IDBOSS-ID4-1.4.zip`（66,685 B，sha256 `fd2aaf089591fdaea01213268d0b30be378d1e73a08b9cee290a9cff01959d67`），包内 `market.py` 为新版，`说明.md` / `车友安装说明.txt` 升 1.4 并写明修了什么。
+- `packages/CHECKSUMS.txt` 按 `packages/` 里实际 7 个包重算，旧包条目清掉。
+- 同步文档：`README.md`、`packages/README.md`、`docs/车友安装指南.md`、`docs/已上架插件操作流程.md`、`docs/插件清单.md`、`plugins/README.md`、`scripts/README.md`、各插件 `README.md` 与 `idboss/manifest.json` 的底座包名统一 1.4。
+
 ## 2026-12-31 底座 1.3：商店清单不再被 CDN 缓存骗 + 8091 崩了自己回来
 
 **问题**

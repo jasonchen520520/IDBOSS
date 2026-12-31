@@ -139,16 +139,16 @@ def repo_latest_version(store, user, repo, ttl=600):
     if c and (now - c[0]) < ttl:
         return c[1]
     ver = ""
-    api = "https://data.jsdelivr.com/v1/packages/gh/%s/%s?t=%d" % (user, repo, int(now))
+    api = "https://data.jsdelivr.com/v1/packages/gh/%s/%s" % (user, repo)
     try:
-        blob = http_get(store, api, timeout=8)
+        blob = urlopen(Request(api, headers={"User-Agent": "Mozilla/5.0"}), timeout=12).read()
         d = json.loads(blob.decode("utf-8", "ignore"))
         vs = [str(v.get("version")) for v in (d.get("versions") or []) if v.get("version")]
         if vs:
             vs.sort(key=_num_key)
             ver = vs[-1]
     except Exception:
-        ver = ""
+        ver = c[1] if c else ""
     _VER_CACHE[key] = (now, ver)
     return ver
 

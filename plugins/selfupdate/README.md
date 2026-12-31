@@ -35,7 +35,7 @@
 ## 回退
 
 - 界面回退：更新中心「恢复上一版」（自动留 3 份 `index.html.bak-*`）
-- 整个底座回退：装回 `packages/IDBOSS-ID4-底座更新-1.0.0.tar.gz`
+- 整个底座回退：跑底座包自带的 `rollback`（车机 root 控制台 `sh /tmp/swdlusb/rollback`），回到安装前原厂状态；旧版回退包已删除，仓库不再提供
 
 ## 红线
 
