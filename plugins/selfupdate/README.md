@@ -3,25 +3,25 @@
 装一次、启用一次，把 8091 商店换成能自己更新的版本：界面能一键更新/回滚，插件能全部更新。
 之后不需要 SSH、U 盘、文件管理。
 
-## 本次发布（1.0.5）
+## 本次发布（1.0.6）
 
 **问题**
-- 1.0.4 及以前商店默认从 GitHub raw 拉清单和安装包，国内车机连着热点也常出现“提示正在下载，然后没反应”；Gitee raw 有 302 跳转，旧 `market.py` 不跟进跳转，直接切地址会失败。
+- 1.0.4 及以前商店默认从 GitHub raw 拉清单和安装包，国内车机连着热点也常出现“提示正在下载，然后没反应”；jsDelivr 加速 有 302 跳转，旧 `market.py` 不跟进跳转，直接切地址会失败。
 
 **解决了什么**
-- 商店默认清单与插件下载源改为 Gitee raw 主源，失败自动切 GitHub 兜底；`http_get` 支持 301/302/307/308 跳转（Gitee → `raw.giteeusercontent.com`），跨域名跳转不带 token。
-- 插件清单 `file_url` 改为相对路径（`packages/...`），同一份 `index.json` 可同时用于 Gitee / GitHub / 以后加的 GitCode 备用源；下载失败按主源、备用源依次重试并仍做 sha256 校验。
-- 商店版本升到 2.3.0：界面更新地址跟随商店主源，不再写死 GitHub；界面版本升到 `2027-01-01.1`。
+- 商店默认清单与插件下载源改为 jsDelivr 加速 主源，失败自动切 GitHub 兜底；`http_get` 支持 301/302/307/308 跳转（jsDelivr → `raw.giteeusercontent.com`），跨域名跳转不带 token。
+- 插件清单 `file_url` 改为相对路径（`packages/...`），同一份 `index.json` 可同时用于 jsDelivr / GitHub / 以后加的 GitCode 备用源；下载失败按主源、备用源依次重试并仍做 sha256 校验。
+- 商店版本升到 2.3.1：界面更新地址跟随商店主源，不再写死 GitHub；界面版本升到 `2027-01-01.2`。
 - 仍只替换 `/data/idboss/web/index.html`、`store.py`、`market.py`，各留一份 `.bak-时间戳`；完成后重启商店进程，不碰原厂组件、不重启车机。
 
 **本次更新了什么**
-- `base/market.py`：新增 Gitee 主源、备用源列表与 302 跳转跟进；GitHub 兜底镜像顺序改为 gh-proxy → cdn.jsdelivr → 原链 → fastly。
-- `base/store.py`：版本 2.3.0，`ui_check/ui_update` 按市场源顺序取界面。
-- `base/index.html`：界面版本 `2027-01-01.1`，提示文案改为“Gitee 同步目录 / 下载源”。
-- 本包由 `plugins/selfupdate/build.sh` 重打，版本 1.0.5，旧 1.0.4 包保留不覆盖。
+- `base/market.py`：新增 jsDelivr 主源、备用源列表与 302 跳转跟进；GitHub 兜底镜像顺序改为 gh-proxy → cdn.jsdelivr → 原链 → fastly。
+- `base/store.py`：版本 2.3.1，`ui_check/ui_update` 按市场源顺序取界面。
+- `base/index.html`：界面版本 `2027-01-01.2`，提示文案改为“jsDelivr 同步目录 / 下载源”。
+- 本包由 `plugins/selfupdate/build.sh` 重打，版本 1.0.6，旧 1.0.4 包保留不覆盖。
 
 **没做什么 / 还差什么**
-- 不自动重装底座，不改原厂 HMI；老车机装本包一次后，后续商店界面和插件更新才走 Gitee。
+- 不自动重装底座，不改原厂 HMI；老车机装本包一次后，后续商店界面和插件更新才走 jsDelivr。
 - GitCode 备用源暂未接入；以后在 `store.conf` 的 `MARKET_FALLBACK_URLS` 填地址即可启用。
 
 ## 它改了什么文件

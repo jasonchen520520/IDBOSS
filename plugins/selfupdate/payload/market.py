@@ -14,10 +14,11 @@
 import os, json, time, hashlib, threading, http.client
 
 try:
-    from urllib.parse import urlsplit
+    from urllib.parse import urlsplit, quote
     from urllib.error import HTTPError
 except ImportError:  # py2
     from urlparse import urlsplit
+    from urllib import quote
     from urllib2 import HTTPError
 
 try:
@@ -26,11 +27,12 @@ except ImportError:
     ssl = None
 
 # ---- 配置（写进 /data/idboss/store.conf，可被 store.conf 覆盖）----
-# 国内主源：Gitee raw（公开文件 <10MB 可匿名直链；会 302 到 raw.giteeusercontent.com，由 http_get 跟进）
-DEFAULT_MARKET_URL = "https://gitee.com/jasonchen520520/IDBOSS-ID4/raw/main"
-# 兜底源：GitHub raw（旧仓库继续保留）；以后可把 GitCode 地址填到 MARKET_FALLBACK_URLS
+# 国内主源：jsDelivr（免费 CDN，直接加速 GitHub 公开仓库；无需账号/域名）
+DEFAULT_MARKET_URL = "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main"
+# 兜底源：GitHub raw 与 fastly jsDelivr；以后可把其他地址填到 MARKET_FALLBACK_URLS
 GITHUB_MARKET_URL = "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main"
-DEFAULT_MARKET_FALLBACKS = [GITHUB_MARKET_URL]
+FASTLY_MARKET_URL = "https://fastly.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main"
+DEFAULT_MARKET_FALLBACKS = [GITHUB_MARKET_URL, FASTLY_MARKET_URL]
 # MARKET_URL = "http://<你的小后端>:8080"
 # MARKET_FALLBACK_URLS = "https://...,https://..."
 # MARKET_TOKEN = "CHANGE_ME_PRIVATE_TOKEN"
@@ -44,6 +46,8 @@ def url_candidates(url):
     """给一个下载地址，返回按「实测可用」排序的候选地址。
     Gitee 直链保持原样（由 http_get 跟进 302）；GitHub raw 才加镜像。"""
     out = [url]
+    if "cdn.jsdelivr.net/gh/" in url:
+        return [url, url.replace("cdn.jsdelivr.net", "fastly.jsdelivr.net")]
     if GH_RAW in url:
         # 实测 fastly 在国内常慢到 15KB/s 且不断流（一次拖几分钟），放最后；
         # gh-proxy / cdn.jsdelivr 先走，仍以原链兜底。
@@ -69,7 +73,10 @@ def market_urls(store):
     """返回按优先级排好的清单/下载源：主源 -> store.conf 里的备用源 -> 默认 GitHub 兜底。
     老配置里如果还写着 GitHub，也自动把新 Gitee 主源插到前面。"""
     primary = _conf(store, "MARKET_URL", DEFAULT_MARKET_URL).rstrip("/")
-    if primary == GITHUB_MARKET_URL.rstrip("/") and DEFAULT_MARKET_URL.rstrip("/") != primary:
+    old = (GITHUB_MARKET_URL.rstrip("/"),
+           "https://gitee.com/jasonchen520520/IDBOSS-ID4/raw/main",
+           "https://gitee.com/chen520538/idboss-id4/raw/main")
+    if primary in old and DEFAULT_MARKET_URL.rstrip("/") != primary:
         primary = DEFAULT_MARKET_URL.rstrip("/")
     out = [primary] if primary else []
     extra = _conf(store, "MARKET_FALLBACK_URLS", "")
@@ -142,6 +149,10 @@ def http_get(store, url, timeout=8, _hops=0, _with_token=True):
     path = u.path or "/"
     if u.query:
         path += "?" + u.query
+    try:
+        path = quote(path, safe="/%:@!$&'()*+,;=-._~?")
+    except Exception:
+        pass
     key = (scheme, host, port)
     last = None
     for attempt in (0, 1):
@@ -428,7 +439,7 @@ def repo_latest_version(store, user, repo, ttl=300):
 
 
 def _pin_ref(store, url):
-    """把 raw 地址里的 /main/ 钉成具体 commit sha：jsDelivr 对 @main 有约 12 小时缓存，发版后容易下到旧包。"""
+    """把 main 地址钉成具体 commit sha/版本：jsDelivr 对 @main 有约 12 小时缓存，发版后容易下到旧包。"""
     try:
         if GH_RAW in url:
             user, repo, br, path = url.split(GH_RAW, 1)[1].split("/", 3)
@@ -437,6 +448,14 @@ def _pin_ref(store, url):
                 if sha and len(sha) >= 40:
                     return url.replace(GH_RAW + user + "/" + repo + "/" + br + "/",
                                        GH_RAW + user + "/" + repo + "/" + sha + "/", 1)
+        gh = _parse_gh(url)
+        if gh and gh[2] in ("main", "master"):
+            user, repo, ref = gh
+            sha = repo_latest_ref(store, user, repo, ttl=0)
+            if sha and len(sha) >= 6:
+                old = "/gh/%s/%s@%s/" % (user, repo, ref)
+                if old in url:
+                    return url.replace(old, "/gh/%s/%s@%s/" % (user, repo, sha), 1)
     except Exception:
         pass
     return url
@@ -490,7 +509,7 @@ def _load_last(store):
 
 def _fetch_now(store, base, force=False):
     """真正去网上取清单（内部用），返回 (plugins, err)。
-    按 market_urls 顺序：Gitee 主源 -> 配置备用源 -> GitHub 兜底；一个源拿到合法清单就停。"""
+    按 market_urls 顺序：jsDelivr 主源 -> 配置备用源 -> GitHub/fastly 兜底；一个源拿到合法清单就停。"""
     last = ""
     bases = [base] + [x for x in market_urls(store) if x != base]
     for one_base in bases:

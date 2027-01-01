@@ -2,9 +2,9 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS-ID4",
-    "updated": "2027-01-01T22:28:18+08:00",
+    "updated": "2027-01-01T22:58:18+08:00",
     "token_required": false,
-    "note": "IDBOSS ID4 公开市场清单（主源 Gitee raw，GitHub 兜底；下载地址为相对路径）：9 个插件，名称统一 IDBOSS ID4 前缀；底座更新 1.0.5（商店 2.3.0 / 界面 2027-01-01.1）。"
+    "note": "IDBOSS ID4 公开市场清单（主源 jsDelivr 加速，GitHub/fastly 兜底；下载地址为相对路径）：9 个插件，名称统一 IDBOSS ID4 前缀；底座更新 1.0.6（商店 2.3.1 / 界面 2027-01-01.2）。"
   },
   "plugins": [
     {
@@ -33,7 +33,7 @@
       "verify": "tested_not_verified",
       "download_count": 0,
       "install_count": 0,
-      "homepage": "https://gitee.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/carlife-fullscreen-v14/README.md",
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/carlife-fullscreen-v14/README.md",
       "whats_new": "修复进 CarLife 后左上角还印着原厂竖栏的时间和温度"
     },
     {
@@ -61,7 +61,7 @@
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
-      "homepage": "https://gitee.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/weather-card-keepalive/README.md",
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/weather-card-keepalive/README.md",
       "note": "1.0.4 = v10：修「重启后还要十几秒」残留（开机只盯入口、1 秒重试）+ 修 boot 死后再也起不来 + 看护 5 秒；计时改 uptime，日志带 [up=Xs]。1.0.3 / 1.0.0 保留可回退。",
       "whats_new": "开机只盯安卓入口，1 秒一探、入口一露头就补数；boot 崩了 5 秒内自动拉起；日志带 [up=Xs]，下次开机能看到真实出数秒数"
     },
@@ -104,7 +104,7 @@
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
-      "homepage": "https://gitee.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/hud-bt-lyric/README.md",
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/hud-bt-lyric/README.md",
       "verify": "tested_not_verified",
       "whats_new": "0.2.7（v9.1）：根治「歌还在放、歌词不跟着走」和「说完话恢复播放歌词不接上」。扫描窗口 6MB→40MB，撤掉「无曲名即判歌名」的误拦，换歌与暂停恢复时重置扫描基点。实测逐句 20/20 一致。",
       "note": "只替换 bt_hud_lyric.py 并自动重启，不重装 HUD 本体、不重启车机"
@@ -136,7 +136,7 @@
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
-      "homepage": "https://gitee.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/hud-carlife-lyric/README.md",
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/hud-carlife-lyric/README.md",
       "verify": "tested_not_verified",
       "whats_new": "问题：商店里点「安装」/「在线安装」没反应，后台实际返回「包里没有 manifest.json」，插件装不上。解决了什么：查实 0.1.3 的包把 manifest.json 和 run.sh 打进了 hud-carlife-lyric/idboss/ 子目录，商店只在包顶层找 manifest.json，所以永远装不上；本版把清单与启动脚本提到包顶层、删掉多余的 idboss 子目录，在线安装可直接成功。本次更新了什么：版本升 0.1.4 另发新包（旧 0.1.3 包保留不覆盖），run.sh 头注释版本号同步为 0.1.4；HUD 注入本体、看守、注入库与 0.1.3 完全一致，功能没有改动。",
       "note": "0.1.4 只修打包结构（manifest 提到顶层），插件实际行为与 0.1.3 相同；旧 0.1.3 包保留未覆盖。"
@@ -166,35 +166,35 @@
       "verify": "unverified",
       "download_count": 0,
       "install_count": 0,
-      "homepage": "https://gitee.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/net-doctor/README.md",
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/net-doctor/README.md",
       "whats_new": "首次上架：纯只读体检，一次打包网卡/路由/DNS/防火墙隔离链/端口/域名连通性"
     },
     {
       "id": "selfupdate",
       "name": "IDBOSS ID4 底座更新",
       "cat": "系统",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "type": "script",
       "min_fw": "3001",
-      "file_url": "packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.5.tar.gz",
-      "sha256": "a2ca6f4aed5d183b81c5b9cb07f5e902338911bee003f0eab2f7b0b9b9469971",
-      "size": 39662,
-      "desc": "装一次，把商店换成可通过「更新中心」在车上点按钮更新界面和插件的版本。1.0.5 默认下载源改为 Gitee（失败自动切 GitHub 兜底），支持 Gitee raw 302 跳转，解决国内下载插件卡住。",
-      "function": "把 base 里的 index.html、store.py、market.py 覆盖到 /data/idboss（各留 .bak-时间戳），杀掉商店进程并自动拉起。商店 2.3.0 默认从 Gitee raw 拉清单和安装包，失败按备用源切 GitHub；界面更新跟随主源；下载仍按 sha256 校验。",
+      "file_url": "packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.6.tar.gz",
+      "sha256": "01018985892b711d1348275533e91eed2f17a7d1bcf95b8e38db230d1acd3811",
+      "size": 39904,
+      "desc": "装一次，把商店换成可通过「更新中心」在车上点按钮更新界面和插件的版本。1.0.6 默认下载源改 jsDelivr 免费加速（失败自动切 GitHub/fastly 兜底），支持服务器跳转，修复中文文件名下载。",
+      "function": "把 base 里的 index.html、store.py、market.py 覆盖到 /data/idboss（各留 .bak-时间戳），杀掉商店进程并自动拉起。商店 2.3.1 默认从 jsDelivr 拉清单和安装包，失败按备用源切 GitHub/fastly；界面更新跟随主源；下载仍按 sha256 校验。",
       "guide": [
         "1. 车机通电、连手机热点，进 8091 商店",
-        "2. 点「同步目录」→ 找到「IDBOSS ID4 底座更新」→ 在线安装/更新到 1.0.5；旧源下不动时用手机从 Gitee 下载本包，在 8091「上传插件包」安装",
+        "2. 点「同步目录」→ 找到「IDBOSS ID4 底座更新」→ 在线安装/更新到 1.0.6；旧源下不动时用手机从 GitHub 仓库下载本包，在 8091「上传插件包」安装",
         "3. 装完约 3 秒自动跑一次并重启商店（无需卸载整个底座、无需重启车机）",
-        "4. 等 10~30 秒刷新页面，顶部出现「↓ 更新」；更新中心界面版本应为 2027-01-01.1，商店版本 2.3.0",
-        "5. 以后点「同步目录」，插件和商店界面更新都自动走 Gitee，失败自动切 GitHub 兜底"
+        "4. 等 10~30 秒刷新页面，顶部出现「↓ 更新」；更新中心界面版本应为 2027-01-01.2，商店版本 2.3.1",
+        "5. 以后点「同步目录」，插件和商店界面更新都自动走 jsDelivr，失败自动切 GitHub/fastly 兜底"
       ],
-      "risk": "只换 web/index.html、store.py、market.py，不碰原厂组件；覆盖前自动备份；界面版本守卫防回退，不重启车机。老车机必须先装本包一次才切到 Gitee；装前仍走旧 GitHub 源。",
+      "risk": "只换 web/index.html、store.py、market.py，不碰原厂组件；覆盖前自动备份；界面版本守卫防回退，不重启车机。老车机必须先装本包一次才切到 jsDelivr；装前仍走旧源。",
       "status": "listed",
       "verify": "unverified",
       "download_count": 0,
       "install_count": 0,
-      "homepage": "https://gitee.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/selfupdate/README.md",
-      "whats_new": "问题：旧版商店默认从 GitHub 下载，国内常卡在「正在下载」且不跟进 Gitee 的 302 跳转。解决了什么：1.0.5 默认改从 Gitee raw 拉清单和插件包，失败自动切 GitHub；支持 302 跳转；界面更新不再写死 GitHub。本次更新了什么：商店 2.3.0 + 界面 2027-01-01.1；market.py 增加主源/备用源与跳转跟进；index.json 下载地址改相对路径，全部插件包可走同一份清单。",
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/selfupdate/README.md",
+      "whats_new": "问题：旧版商店默认从 GitHub 或 Gitee 下载，国内常卡在「正在下载」或 Gitee 无公开仓库。解决了什么：1.0.6 默认改从 jsDelivr 免费加速拉清单和插件包，失败自动切 GitHub/fastly；支持服务器跳转；修复中文文件名下载。本次更新了什么：商店 2.3.1 + 界面 2027-01-01.2；market.py 更新默认源/备用源、跳转跟进、中文路径编码与版本引用钉住；index.json 下载地址保持相对路径。",
       "note": "老车机不用卸载重装，在线安装或上传本包一次即可切源；安装后其他插件可正常联网下载/更新/安装。"
     },
     {
@@ -227,7 +227,7 @@
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
-      "homepage": "https://gitee.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/turn360-blink/README.md",
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/turn360-blink/README.md",
       "note": "1.1.5 与 3001 车机实跑文件逐字节一致；前部 bumperProtection 宽视野无距离线、左关后马上右转立即重弹均已实车日志/照片确认；受原厂约 17 km/h 速度锁约束；旧 1.0.0 包保留未覆盖。",
       "whats_new": "问题：1.0.0 打转向自动 360 切视角偶发请求被忽略、单侧视角右侧大屏黑屏，且缺少左右转向视角/模式自定义。解决了什么：1.1.0 改为先激活 activeNormal 并回读再发 viewSwitches；1.1.1 固定携带 2D_BirdView 根治断流黑屏；1.1.3 经实车抓屏确认左右转向统一走原厂 frontView 前部视野完整出图；1.1.4 修复左转关闭后马上打右转不弹（反向转向立即解除封锁重弹）；1.1.5 将前部模式由 crossing 改为 bumperProtection，实车照片确认视野宽且无黄绿红距离线。本次更新了什么：1) 版本升 1.1.5 另发新包 IDBOSS-ID4-打转向自动360-1.1.5.tar.gz（1.0.0 包保留不覆盖）；2) 包内文件直接取车机实跑目录原样打包（7 文件 sha256 一致），自检 27/27 通过；3) index.json 的 version/file_url/size/sha256/whats_new 与 plugins/turn360-blink/、CHECKSUMS.txt 同步并过仓库自检；4) 零 Java attach、零改布局、不重启车机。"
     },
@@ -253,7 +253,7 @@
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
-      "homepage": "https://gitee.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/idlight-turn/README.md",
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/idlight-turn/README.md",
       "whats_new": "问题：转向灯联动 ID.Light（idlight-turn 1.0.3）已在 3001 车机实跑，但未收录进 IDBOSS 商店清单，商店无法在线安装和统一管理，且部分插件清单版本与车机实跑版本不同步。解决了什么：把 1.0.3 原样收录进商店，实现转向灯亮期间持续循环播放原厂导航转向流水灯效、灯灭约 1.2 秒只取消本插件队列项、导航优先、双闪不触发；商店内全部插件统一命名 IDBOSS ID4 前缀并同步至车机最新版。本次更新了什么：1) 新增安装包 IDBOSS-ID4-转向灯联动ID.Light-1.0.3.tar.gz（不覆盖任何旧包）；2) index.json 新增 idlight-turn 条目、同步 meta.updated/note，base/catalog/plugins.tsv 更新为全部 9 个插件最新目录；3) plugins/idlight-turn/ 快照（含 VERSION）与 CHECKSUMS.txt 同步，仓库自检通过。",
       "note": "1.0.3 与 3001 车机正在运行的 4 个文件 sha256 逐字节一致，已在车机启用运行；本次为首次上架商店清单。"
     },
@@ -283,7 +283,7 @@
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
-      "homepage": "https://gitee.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/voice-expand/README.md",
+      "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/voice-expand/README.md",
       "verify": "tested_not_verified",
       "whats_new": "问题：0.3.1 语音包在纯手机蓝牙音乐（A2DP、未投屏）下说「下一首/上一首」不切歌（走 androidcontrol/mflKeyEvents 返回 200 假成功，或 WebSocket 推送冻结漏口令），与车上新版进度脱节。解决了什么：0.3.5 非投屏切歌第一优先改走 btapp 原厂蓝牙 KIPC 1011 切歌通道（与 HMI 手动点屏指令一致，200ms 后补 1019 刷新详情），失败才回退；停用冻结的 WebSocket，改为 HTTP 40ms 直查 engine2dm 并按槽位变化+回声去重触发；已在实车口述「下一首/上一首」验证真实切歌通过。本次更新了什么：1) 版本升 0.3.5 另发新包 IDBOSS-ID4-语音扩展包-0.3.5.tar.gz（旧包保留不覆盖）；2) 保留 45 条规则、遮阳帘 motionState/targetValue 与 360 泊车口令；3) index.json 的 version/file_url/size/sha256/whats_new 同步本包并过 scripts/check_version.sh、scripts/check_packages.sh 自检；4) 不碰原厂文件、不重启车机。注：原厂语音仍会播报「不会这项操作」，动作已真实执行。",
       "note": "0.3.5 与 3001 车机正在运行的文件逐字节一致（7 个文件 sha256 全部核对相同），纯蓝牙上一首/下一首已实车口述验收通过；原厂「不会这项操作」提示话术未消除（动作正常执行）；旧 0.3.1 安装包保留未覆盖。"

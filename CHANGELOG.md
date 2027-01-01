@@ -1,3 +1,11 @@
+## 2027-01-01 底座 1.6.8 / 商店 2.3.1 / 底座更新 1.0.6：改用 jsDelivr 免费加速源 + GitHub/fastly 兜底，修复中文文件名下载
+
+**问题**：Gitee 账号 `chen520538` 无登录密码，Gitee 要求完成 2FA 或绑定第三方才能创建公开仓库，无法建立可用 Gitee raw 公开源；旧清单默认 Gitee 地址会 404，插件下载会卡在「正在下载」。另外旧 `http_get` 未对中文文件名百分号编码，走 CDN 下载中文包会报错。
+
+**解决了什么**：主源改为 `https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main`（免费 CDN，加速 GitHub 公开仓库，无需账号/域名/额外空间）；GitHub raw 与 fastly jsDelivr 做备用源；`http_get` 对路径做百分号编码，修复中文包名下载；`_pin_ref` 对 jsDelivr `@main` 同样钉到最新提交/版本，避免 12 小时缓存拖住发版。老车机不用卸载重装，装一次「底座更新 1.0.6」后商店/插件恢复联网更新。
+
+**本次更新了什么**：`base/market.py`（默认主源、备用源、中文路径编码、jsDelivr 引用钉住、旧 Gitee/GitHub 配置自动迁移）；`base/store.py`（商店 2.3.1、界面更新默认地址）；`base/index.html`（界面 2027-01-01.2、文案）；`plugins/selfupdate` 升 1.0.6 并重打 `packages/IDBOSS-ID4-底座更新-1.0.6.tar.gz`；新底座 `packages/IDBOSS-ID4-1.6.8.zip`（删除旧 1.6.6.zip）；`index.json` 9 个插件 homepage 改 GitHub、selfupdate 条目与 meta 更新；`CHECKSUMS.txt`、README、docs、selfupdate README、catalog/plugins.tsv 同步。
+
 ## 2027-01-01 底座 1.6.6 / 商店 2.3.0 / 底座更新 1.0.5：默认下载源迁到 Gitee raw，GitHub 兜底
 
 **问题**

@@ -2,13 +2,13 @@
   "schema_version": 1,
   "id": "selfupdate",
   "name": "IDBOSS ID4 底座更新",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "cat": "系统",
   "type": "script",
   "enabled": true,
   "autostart": true,
   "run": "sh /data/idboss/plugins/selfupdate/run.sh",
   "start_timeout_sec": 20,
-  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.5 商店默认下载源改 Gitee（失败自动切 GitHub 兜底），支持 Gitee raw 302 跳转。",
+  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.6 默认下载源改 jsDelivr 加速（失败自动切 GitHub/fastly 兜底），支持服务器跳转，修复中文文件名下载。",
   "run_once": true
 }

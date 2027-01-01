@@ -46,9 +46,9 @@ CONF = os.path.join(D, "store.conf")
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 PORT = int(os.environ.get("IDBOSS_PORT", "8091"))
-VERSION = "2.3.0"
-# 界面更新的地址也从市场源派生：默认 Gitee，失败自动切 GitHub 兜底；环境变量 IDBOSS_UI_URL 可单独覆盖
-DEFAULT_UI_URL = "https://gitee.com/jasonchen520520/IDBOSS-ID4/raw/main/base/index.html"
+VERSION = "2.3.1"
+# 界面更新的地址也从市场源派生：默认 jsDelivr 加速，失败自动切 GitHub/fastly 兜底；环境变量 IDBOSS_UI_URL 可单独覆盖
+DEFAULT_UI_URL = "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main/base/index.html"
 UI_URL = os.environ.get("IDBOSS_UI_URL", "")
 
 
