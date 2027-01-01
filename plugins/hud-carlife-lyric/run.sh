@@ -1,5 +1,5 @@
 #!/bin/sh
-# IDBOSS ID4 HUD CarLife歌词 0.1.2 托管入口
+# IDBOSS ID4 HUD CarLife歌词 0.1.4 托管入口
 # 蓝牙与 CarLife 共用统一看守 hud_watcher.sh v5.8（实车验证：开机、没连手机、断开都自动盖空帧清残留）
 P=/data/idboss/plugins/hud-carlife-lyric
 H=/data/local/hud

@@ -2,7 +2,7 @@
   "schema_version": 2,
   "id": "hud-carlife-lyric",
   "name": "IDBOSS ID4 HUD CarLife歌词",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "cat": "显示",
   "type": "daemon",
   "enabled": true,
@@ -10,7 +10,7 @@
   "run": "/bin/sh /data/idboss/plugins/hud-carlife-lyric/run.sh",
   "match": "hud_watcher.sh",
   "start_timeout_sec": 15,
-  "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件②）：只管 CarLife 连接车机播放歌曲，把当前歌词投到 AR-HUD；只管 CarLife，不管手机蓝牙媒体。红绿灯倒计时已移除，不抓屏。0.1.3：与蓝牙版同步提速——HUD 取帧节流 0.5→0.125 秒、看守升 v5.9、注入库换 0.125 秒版；安装脚本改为换 inode 覆盖注入库，不再原地改写被 AR 映射的文件。",
+  "desc": "0.1.4：修复商店「在线安装」点了没反应——清单文件被放进了 idboss/ 子目录，商店在包顶层找不到 manifest.json 就报「包里没有 manifest.json」；本版把 manifest.json 与 run.sh 提到包顶层，安装即可成功。ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件②）：只管 CarLife 连接车机播放歌曲，把当前歌词投到 AR-HUD；只管 CarLife，不管手机蓝牙媒体。红绿灯倒计时已移除，不抓屏。0.1.3：与蓝牙版同步提速——HUD 取帧节流 0.5→0.125 秒、看守升 v5.9、注入库换 0.125 秒版；安装脚本改为换 inode 覆盖注入库，不再原地改写被 AR 映射的文件。",
   "risk": "仅 ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；需要 root + root SSH（不需要 ADB）、驻车 P 挡；不需要 Python3.11；首次要 root 执行 install.sh 装 HUD 注入本体；0.1.3 注入库与看守已 2026-12-30 在车上实测（推一句词到玻璃 127~129 毫秒），CarLife 播歌全程同步仍要车友自己感受确认。禁止整机重启、禁止 systemctl stop/restart vw-hmi；保留 SSH/键盘退路。",
   "guide": [
     "适用：ID.4 CROZZ / 车机软件 3001 / HMI HCN1.1.153 / 原厂 AR-HUD；只管 CarLife 连接车机播放歌曲的歌词上 AR-HUD，不抓屏、红绿灯已移除、不投中控屏。",
