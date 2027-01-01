@@ -1,6 +1,7 @@
 #!/data/idboss/py311/bin/python3
 # -*- coding: utf-8 -*-
-# Bluetooth media lyric -> HUD (IDBOSS) v8.1
+# Bluetooth media lyric -> HUD (IDBOSS) v8.2
+# v8.2：暂停/通话/语音抢麦不再清屏（只有源真 stop 或长暂停才清），恢复播放立即续显示
 # 10Hz fast window scan + 2Hz full fallback, wrap-safe, auto resync when timestamp drifts.
 # v7.1：真空闲升沿秒认 + 首句直显（最短时间上屏）+ 旧句状态比对，隔夜残留不外漏。
 import os, sys, re, time, json, socket, urllib.request
@@ -19,6 +20,8 @@ MAX_FWD_US = 600000000
 STALL_RESYNC = 4.0     # 一句词停 4 秒才重扫（原来 2.5 秒，重扫是双份全区扫，太费）
 IDLE_CLEAR = 8.0      # v7.2：切歌空档/暂停状态抖动 3 秒就清会闪，放宽到 8 秒
 IDLE_RECLEAR = 60.0   # 空闲期间每 60 秒补清一次，防某次清理失败留残句
+STOP_CLEAR = 20.0     # v8.2：音频源真 stopped/idle 持续这么久才清屏（下车/断蓝牙不留残词）
+PAUSE_HOLD_CLEAR = 300.0  # v8.2：长暂停 5 分钟才清；通话/语音/手动暂停期间保持当前句不动
 STALL_CLEAR = 75.0      # v7.7：一句词念 30 秒以上很常见（慢歌长句实测 40 秒），30 秒就擦会把正在唱的词擦掉
 PROBE_EVERY = 0.25    # 待确认时每 0.25 秒轻探一次（原来 1 秒，切歌后空白太久）
 PLAY_DEBOUNCE = 2.5   # 蓝牙报播放/暂停必须稳定这么久才认，防状态抖动导致歌词一闪一灭
@@ -27,6 +30,13 @@ CONFIRM_WINDOW = 20.0  # 两次前进必须在 5 秒内，否则重新计数（�
 TRUST_IDLE = 2.0      # v7.1 真空闲坐实这么久后，一升沿直接认播放（不再等 2.5 秒去抖）
 FIRST_VERIFY = 4.0    # v7.3：无状态文件时首句兜底验收 4 秒（正常有状态走 state 比对，不走这条）
 STATE_FILE = '/data/local/hud/bt_hud_lyric.state'
+# v8.2 排障开关：dry-run 不推屏不改状态，可离线验证暂停/停止判定（生产不设即原样）
+DRY = os.environ.get('BT_HUD_DRY') == '1'
+FAKE_STATUS = os.environ.get('BT_HUD_FAKE_STATUS', '')
+if DRY:
+    PIDFILE = '/tmp/bt_hud_lyric_dry.pid'
+    LOGFILE = '/data/local/hud/bt_hud_lyric_dry.log'
+    STATE_FILE = '/data/local/hud/bt_hud_lyric_dry.state'
 # v7.4：作词/作曲/编曲…这些是歌曲元信息，不是歌词，绝不能打到 HUD
 META_RE = re.compile(r'^(作词|作曲|编曲|制作人|制作|监制|出品|发行|演唱|原唱|词|曲|混音|录音|吉他|贝斯|鼓|和声|弦乐|母带|统筹|企划|策划|OP|SP)\s*[:：]')
 
@@ -50,6 +60,8 @@ def load_state():
         return -1, '', ''
 
 def save_state(ts, sid, title):
+    if DRY:
+        return
     try:
         tmp = STATE_FILE + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
@@ -171,15 +183,28 @@ def fast_scan(pid, region, addr, base_ts=-1):
     e = min(b, addr + FAST_ABOVE)
     return read_scan(pid, s, e, base_ts)
 
-def audio_playing():
+def audio_status():
+    # v8.2：返回真实状态串，区分「暂停」与「真停」——通话/语音抢麦时是 paused，不能当作停播擦屏。
+    if FAKE_STATUS:
+        return FAKE_STATUS
     try:
         with urllib.request.urlopen('http://[::1]:49253/audiomanagement/sources/07944a49-863c-52db-8c01-0995e3b50048', timeout=1.2) as r:
             d = json.loads(r.read().decode('utf-8', 'ignore'))
-        return (d.get('data') or {}).get('playStatus') == 'playing'
+        st = (d.get('data') or {}).get('playStatus')
+        if st:
+            return str(st).lower()
+        return 'unknown'
     except Exception:
-        return False
+        return 'unknown'
+
+def audio_playing():
+    return audio_status() == 'playing'
 
 def push_lyric(text, next_text=''):
+    if DRY:
+        if not text:
+            log('dry-push EMPTY')
+        return True
     body = json.dumps({'text': text, 'next': next_text}, ensure_ascii=False).encode('utf-8')
     req = urllib.request.Request(HUD, data=body, headers={'Content-Type': 'application/json'}, method='POST')
     try:
@@ -193,7 +218,7 @@ def main():
     open(PIDFILE, 'w').write(str(os.getpid()))
     now0 = time.time()
     clear_ok = push_lyric('')
-    log('bt_hud_lyric v8.1 start (meta-never-push+gate-direct+idle-8s-only+keepalive+stall-hold) pid=%d clear=%s' % (os.getpid(), clear_ok))
+    log('bt_hud_lyric v8.2 start (pause-hold+stop-20s+pause-long-300s+keepalive+stall-hold) pid=%d clear=%s' % (os.getpid(), clear_ok))
     pid = None
     region = None
     last_map_check = 0.0
@@ -211,6 +236,7 @@ def main():
     idle_trust = True      # v7.1：空闲已坐实，一升沿就是真实开播
     last_err_log = 0.0
     idle_since = 0.0
+    stop_since = 0.0
     last_clear = now0
     last_clear_try = now0
     last_progress = now0
@@ -326,8 +352,11 @@ def main():
                             log('base ts set, wait for real progress clear=%s%s' % (okc, ' (旧句,进闸门)' if stale else ''))
                     else:
                         idle_since = now
-                        stall_nagged = True
-                        confirm_count = 0
+                        # v8.2：只有源真停才退回闸门；暂停（通话/语音/手动）保留当前词，恢复即续显示
+                        _st = audio_status()
+                        if _st in ('stopped', 'idle', 'disconnected'):
+                            stall_nagged = True
+                            confirm_count = 0
                         first_shown = 0.0
 
         # v6.8：待确认/假播放期间只做探测，HUD 一直保持空白。
@@ -468,15 +497,20 @@ def main():
         # v6.3/v6.8：不播放就清 HUD（下车、断蓝牙、暂停后都不留上一首）
         # 清屏失败（daemon 还没拉起/重启）不会等 60 秒，每 0.5 秒重试直到成功
         if not playing:
-            # v7.6 真凶修复：clear_ok 表示「屏上现在是空的」，一旦推了歌词它必然变 False。
-            # 原来把 (not clear_ok) 当成立即清屏的理由 → 只要在放歌，播放状态一抖到 pause
-            # 就当场擦屏，IDLE_CLEAR=8 秒去抖完全失效，这就是「一下有一下没有」。
-            # 改成只在「从来没成功清过屏」时才不等，其余一律按 IDLE_CLEAR / IDLE_RECLEAR。
-            # v8.1：只有「持续不播放满 IDLE_CLEAR 秒」才清屏。原来还挂着 last_clear<=0 与
-            # now-last_clear>=IDLE_RECLEAR 两条，等于只要上一次清屏超过 60 秒，任何一次播放状态抖动
-            # （实测 5 分钟 16 次）都当场擦屏——09:43:56 那 7 秒空白就是这么来的。
-            due = bool(idle_since) and (now - idle_since >= IDLE_CLEAR)
-            if due and now - last_clear_try >= 0.5:
+            # v8.2 根治「用手机跟我说话歌词就没了」：蓝牙音乐被电话、语音助手、对讲抢麦时，
+            # mediaBTAudio 的 playStatus 会从 playing 变 paused（实车一通话就 paused）。
+            # v8.1 只要不播放满 IDLE_CLEAR=8 秒就擦屏，于是说一句话歌词就消失，而且恢复后
+            # 还要等下一句真实推进才重新出词（用户实测：只有切歌才又出现）。
+            # 现在：paused = 保屏（当前句锁住续刷），只有源真 stopped/idle 满 STOP_CLEAR 秒
+            # （下车、断蓝牙）或长暂停满 PAUSE_HOLD_CLEAR 秒才清屏。
+            _st2 = audio_status()
+            if _st2 in ('stopped', 'idle', 'disconnected'):
+                stop_since = stop_since or now
+            else:
+                stop_since = 0.0
+            hard_stop = bool(stop_since) and (now - stop_since >= STOP_CLEAR)
+            long_pause = bool(idle_since) and (now - idle_since >= PAUSE_HOLD_CLEAR)
+            if (hard_stop or long_pause) and now - last_clear_try >= 0.5:
                 last_clear_try = now
                 okc = push_lyric('')
                 last_clear = now
@@ -484,11 +518,11 @@ def main():
                     clear_ok = True
                 last_title = ''; last_sid = ''; last_ts = -1; last_addr = None
                 stall_nagged = True; confirm_count = 0
-                idle_since = 0.0
+                idle_since = 0.0; stop_since = 0.0
                 idle_trust = True
                 first_shown = 0.0
                 last_change = now
-                log('idle-clear ok=%s' % okc)
+                log('idle-clear ok=%s reason=%s' % (okc, 'stopped' if hard_stop else 'pause-long'))
         # v7.1 首句直显后的验收：FIRST_VERIFY 秒内时间戳一点没前进 = 扫到的是旧句，撤下来进闸门
         if first_shown and (not stall_nagged) and now - first_shown >= FIRST_VERIFY and last_progress <= first_mark:
             okc = push_lyric('')
