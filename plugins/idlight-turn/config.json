@@ -1,0 +1,6 @@
+{
+  "health_port": 47720,
+  "blink_window": 1.2,
+  "poll_ms": 30,
+  "allow_hazard": false
+}

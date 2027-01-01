@@ -1,0 +1,44 @@
+{
+  "schema_version": 2,
+  "id": "idlight-turn",
+  "name": "IDBOSS ID4 转向灯联动ID.Light",
+  "version": "1.0.3",
+  "type": "daemon",
+  "cat": "车机功能",
+  "enabled": true,
+  "autostart": true,
+  "reload_on_hmi": false,
+  "run": "exec /data/idboss/plugins/idlight-turn/run.sh",
+  "match": "/data/idboss/py311/bin/python3 -B -u /data/idboss/plugins/idlight-turn/daemon.py",
+  "supported_system_versions": [
+    "3001"
+  ],
+  "start_timeout_sec": 10,
+  "stop_timeout_sec": 8,
+  "priority": 55,
+  "restart": {
+    "policy": "on-unexpected-exit",
+    "max_retries": 2,
+    "backoff_sec": [
+      60,
+      120
+    ]
+  },
+  "desc": "只打转向灯、没开导航时，复用原厂 SmartLight 导航转向用途：左转灯带往左打、右转往右打；转向灯亮着期间持续循环播放，原厂一次队列项播完自动续播，转向灯熄灭后取消本插件自己的队列项，不干预原厂氛围灯随外部光线自动开关逻辑。队列里已有原厂导航或其它请求时不抢（导航优先）；双闪默认不触发；不改原厂文件、不重启车机/HMI/服务。",
+  "function": [
+    "只读 carifservice 内存 blinkingState（os.pread O_RDONLY）识别左/右转向，兼容 0.4s 亮灭相位",
+    "起步沿触发：POST SmartLight queuedpurposes（purpose=functionCategory navigation / functionName direction / functionValue left|right）",
+    "持续续播：转向灯未熄灭时，自己队列项播完（约两遍流水）后自动补发同方向 purpose，灯带一直流水不停",
+    "转向灯熄灭（停约 1.2 秒）：DELETE 本插件自己未播完的队列项；不主动补灯、不改亮度/颜色，原厂氛围灯随车外光线自动开关逻辑保持不动",
+    "导航优先：queuedpurposes 里已有不是本插件发出的请求时跳过；原厂 standby 待机灯效不算占用，新转向请求会自动替换待机灯效",
+    "双闪（3）默认不触发；方向切换时允许本插件新方向覆盖自己的上一条",
+    "单实例 flock + 127.0.0.1:47720 只读健康接口；日志/状态只写 /data/idboss/state/"
+  ],
+  "risk": "只调用原厂公开 SmartLight HTTP 接口（与导航转向同一套用途），不做内存写入、不 Java attach、不改布局、不重启任何服务。若车机没有导航转向用途或队列被占用，本插件会跳过并写日志，不影响原车灯与转向灯功能；卸载/停用不会遗留原厂设置。双闪默认不触发。",
+  "guide": [
+    "适用：ID.4 CROZZ 3001 / HCN1.1.153。",
+    "启用：/data/idboss/idboss start idlight-turn；查状态：curl -s http://127.0.0.1:47720/health。",
+    "验收：不开导航，停车打左转向灯，挡风玻璃下灯带应持续向左打，直到转向灯熄灭；打右转向灯应持续向右打；开导航时原厂导航优先，本插件不抢；双闪不触发。",
+    "停用：/data/idboss/idboss stop idlight-turn。日志：/data/idboss/state/idlight-turn.log，状态：/data/idboss/state/idlight-turn-status.json。"
+  ]
+}
