@@ -1,6 +1,6 @@
 #!/data/idboss/py311/bin/python3
 # -*- coding: utf-8 -*-
-# Bluetooth media lyric -> HUD (IDBOSS) v8.0
+# Bluetooth media lyric -> HUD (IDBOSS) v8.1
 # 10Hz fast window scan + 2Hz full fallback, wrap-safe, auto resync when timestamp drifts.
 # v7.1：真空闲升沿秒认 + 首句直显（最短时间上屏）+ 旧句状态比对，隔夜残留不外漏。
 import os, sys, re, time, json, socket, urllib.request
@@ -193,7 +193,7 @@ def main():
     open(PIDFILE, 'w').write(str(os.getpid()))
     now0 = time.time()
     clear_ok = push_lyric('')
-    log('bt_hud_lyric v8.0 start (meta-never-push+gate-direct+idle-debounce+keepalive+stall-hold) pid=%d clear=%s' % (os.getpid(), clear_ok))
+    log('bt_hud_lyric v8.1 start (meta-never-push+gate-direct+idle-8s-only+keepalive+stall-hold) pid=%d clear=%s' % (os.getpid(), clear_ok))
     pid = None
     region = None
     last_map_check = 0.0
@@ -472,7 +472,10 @@ def main():
             # 原来把 (not clear_ok) 当成立即清屏的理由 → 只要在放歌，播放状态一抖到 pause
             # 就当场擦屏，IDLE_CLEAR=8 秒去抖完全失效，这就是「一下有一下没有」。
             # 改成只在「从来没成功清过屏」时才不等，其余一律按 IDLE_CLEAR / IDLE_RECLEAR。
-            due = (idle_since and now - idle_since >= IDLE_CLEAR) or (last_clear <= 0) or (now - last_clear >= IDLE_RECLEAR)
+            # v8.1：只有「持续不播放满 IDLE_CLEAR 秒」才清屏。原来还挂着 last_clear<=0 与
+            # now-last_clear>=IDLE_RECLEAR 两条，等于只要上一次清屏超过 60 秒，任何一次播放状态抖动
+            # （实测 5 分钟 16 次）都当场擦屏——09:43:56 那 7 秒空白就是这么来的。
+            due = bool(idle_since) and (now - idle_since >= IDLE_CLEAR)
             if due and now - last_clear_try >= 0.5:
                 last_clear_try = now
                 okc = push_lyric('')
