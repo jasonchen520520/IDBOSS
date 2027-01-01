@@ -1,5 +1,24 @@
 # 更新记录
 
+## 0.3.1（2027-01-01，本地测试打包完成，未装车）
+
+**问题**
+用户希望在原有切歌/车控语音之外，能用语音开关 360 和切换 360 视角（左/右/前/3D），与 1.1.0 右转向 360 修复配套；要求闲聊不误触、不能拖慢切歌。
+
+**解决了什么**
+- 新增 6 条 `parking360.*` 规则：打开 360、关闭 360、看左边（`sideViewLeft`）、看右边（`sideViewRight`）、看前面（`frontView`）、看 3D 全景（`vpsBirdView=3D_BirdView`，备选带 `rearView` 重试一次）；规则总数 39 → 45。
+- 与 turn360 1.1.0 统一的调用顺序：切视角前先 `POST systemStates` `activeNormal` 并轮询读回确认激活，再 `POST /parking/viewSwitches/`（附 `parkingClient` 引用，只复用已有客户端、不新建不删除），随后读 `/parking/views/` 把 ECU 回写值写入结果日志；关闭 360 发 `notActive` 并读回确认。
+- 防误触与防卡顿：360 口令纳入与 `media.*` 相同的严格整句匹配（剥“你好大众/请/帮我”前缀与“吧/呀/啊/呢”尾缀后完全相等且不含排除词）；新增独立 `parkingJobs` 队列与 `p360Mu` 串行锁，不占用 `hvacMu`；全部为幂等绝对指令，因此 20009 误报已接管时不拦截。
+- `/selftest` 新增 `parking` 只读检查项（连 `::1:49666` 或注册表泊车服务读 `systemStates` 状态，不做任何写动作）。
+
+**本次更新了什么**
+- 新增 `src/parking360.go`；修改 `src/rules.go`、`src/actions.go`、`src/main.go`、`src/rsi.go`、`src/stream.go`；`main_test.go` 补齐假泊车服务端、45/45 端到端用例、规则覆盖、闲聊负例、20009 幂等放行与同 requestId 不同口令不吞测试。
+- 验证结果：`go test ./...` 通过，`CGO_ENABLED=1 go test -race ./...` 通过；重新 `-dump-rules` 生成 `plugin/rules.json`（version=0.3.1，45 条）并通过 `TestPluginRulesJSONMatchesBuiltin` 一致性校验。
+- 交叉编译 ARM64 静态二进制 `plugin/bin/voice-expand`（ELF aarch64，静态链接），版本号 `0.3.1` 在 manifest/rules/binary 三处一致。
+- 新包 `IDBOSS-ID4-语音扩展包-0.3.1.tar.gz`（tar 顶层单一目录 `voice-expand/`），不覆盖 0.3.0 包；未装车、未推商店仓库。
+- 边界：右视与 3D 的最终屏幕效果待装车后用户肉眼验收（`viewSwitches` 接口受理≠肉眼画面已确认切换）。
+
+
 ## 0.3.0（2026-12-31）
 
 **问题**

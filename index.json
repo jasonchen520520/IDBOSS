@@ -220,12 +220,12 @@
       "id": "voice-expand",
       "name": "IDBOSS ID4 语音扩展包",
       "cat": "语音",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "type": "daemon",
       "min_fw": "3001",
-      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E8%AF%AD%E9%9F%B3%E6%89%A9%E5%B1%95%E5%8C%85-0.3.0.tar.gz",
-      "sha256": "e9cfd50f7b3f147a60be80cb15f5b05854e4f6958e49d6b10838bf16abfbc287",
-      "size": 2580214,
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E8%AF%AD%E9%9F%B3%E6%89%A9%E5%B1%95%E5%8C%85-0.3.1.tar.gz",
+      "sha256": "bdf043d51db641c6d635c8e51097c4e45ce6cf04dd6a80b11452def56262eed2",
+      "size": 2573687,
       "desc": "ID.4 CROZZ 3001 原厂语音扩展：WebSocket 实时订阅 engine2dm（断线自动回退轮询），补齐 39 条高频口令。0.3.0 根治“下一首/上一首”三个痛点：① 改 WebSocket 变化即推，不再因 120ms 轮询覆盖或慢动作阻塞丢口令，媒体独立通道不被空调慢指令卡住；② 媒体严格整句匹配，闲聊提到“切换下一首”不再误切歌；③ 开启原厂 SDS alwaysOn 连续对话（停止插件自动恢复原值），配合回声去重但同口令重说不再被吞，说完下一句可直接接着说上一首/下一首；④ 投屏按键缓存与 20 秒粘性、安卓 timeStamp 10 位秒、SMI 失败回退安卓媒体。不抢麦克风、不改原厂文件、不重启车机。",
       "function": "遮阳帘：打开/关闭/半开/调到 N%（VIWI window motionControls 写 targetValue 0..100；仅 0/100 失败才尝试 motionState 或原厂 rsi-send）；媒体：下一首/上一首/暂停/继续播放/播放音乐；投屏会话在（20 秒内短暂 paused 粘性保持）或手机媒体在播走 /smartphoneintegration/keyEvents/（按键目录缓存 5 分钟、按下间隔 45ms，失败自动回退）；车机原生媒体或 SMI 失败走 /androidcontrol/mflKeyEvents/（type=next/previous/playPause，status=down/up+10 位秒级 timeStamp）；暂停/继续会追 playBtnState 引用对象读播放状态，已在目标状态不反切；HUD 歌词：打开/关闭/调亮/调暗/最亮/自动（127.0.0.1:8100，需已装 IDBOSS HUD 歌词插件）；音量：声音大点/小点/静音/取消静音/调到 N 或 N%（audiomanagement volumesettings 写 VolumeEntertainment.value；静音写 connections 的 FCT_AMP_USER_MUTE status=started/stopped；controls 兜底时间用 UTC）；空调/除霜：A/C 开/关、自动空调 开/关、内循环/外循环、前挡除雾 开/关、后窗除霜 开/关、最大除霜；走 /hvac/voiceControlDialogues/，command=aC/activateAutoMode/airCirculation/frontWindowHeater/rearWindowHeater/maxDefrost；风量/座椅/方向盘：风量 1..7 档/大点/小点（airVolumeAbsoluteValue commandValue=档位×2，zone 前排两侧）；主驾/副驾/全车座椅加热 1..3 档/开/关（seatHeating + seatHeatingAbsoluteValue commandValue=档位×2）；方向盘加热开/关/1..3 档（steeringWheelHeater + steeringWheelHeaterAbsoluteValue commandValue=档位×2）；打开/关闭只发开关，只有说“调到 N 档”才发绝对值；分页与兜底：所有 RSI 集合按 paging.next 翻页取全；voiceControlDialogues 404/405/501 或二次绝对值调用不可用回退直控；functionalFeedback 按 3001 枚举判成功/拒绝，commandIsPending/init 继续轮询最多约 1.5 秒，拒绝/未知/超时如实报失败；实时与去重：WebSocket 订阅 /sdsandroid/engine2dm 变化即推，断线自动重连且回退 120ms HTTP 轮询兜底；启动连接首帧快照跳过不重放；按内容+时间窗去重（51002 同文本 600ms、随后 51000/20009 同规则 1200ms 回声只执行一次），不再按非唯一的 requestId 或整包 sha 吞掉后一次口令；media.* 严格整句匹配，闲聊不触发；自检：curl http://127.0.0.1:47700/health（含 version）、/state（version=0.3.0，含 stream_ok/stream_err/stream_count/stream_reconnects）、/selftest（含 hvac/window 可达性、voice_dialogues_ok、android_base/android_ok）；/simulate 可不开语音直接验收匹配或执行；连续对话：启动时把 /sds/services 的 alwaysOn 从 off 改为 on 并读回确认（原本已是 on 则不改，唤醒词开关不动），SIGTERM 正常停止时自动恢复原值（800ms 内完成），不改原厂文件",
       "guide": [
@@ -245,8 +245,9 @@
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/voice-expand/README.md",
       "verify": "tested_not_verified",
-      "whats_new": "问题：切歌“下一首/上一首”有时不灵且要等好几秒（120ms 轮询覆盖+慢动作阻塞丢口令），且每次只能执行一条、下一条必须重喊“你好大众”；另查实聊天提到“切换下一首”会被子串匹配误切歌，同一会话重复口令又被整包 sha 去重吞掉。解决了什么：改为 WebSocket 实时订阅 engine2dm（变化即推，断线自动重连并回退轮询），媒体走独立队列不被空调慢指令卡住；开启原厂 alwaysOn 连续对话（正常停止插件自动恢复原值）+ 按时间窗去重（回声只切一次、隔会儿重说立即再切）；媒体严格整句匹配防闲聊误切；投屏按键缓存+20秒粘性+SMI失败自动回退安卓媒体，timeStamp 保持 10 位秒。本次更新了什么：版本升至 0.3.0（修正旧包程序内建版本串不一致），新增 ws.go/stream.go 与完整单测（含 -race 通过），新包顶层 voice-expand/ 不覆盖旧包。已在 3001 实车安装并确认 stream_ok=true、alwaysOn=on、自检通过、闲聊不误命中；真实开口连续切歌效果待用户口述最终验收。",
-      "note": "0.3.0 升版本另发新包，旧 0.2.9 包保留未覆盖；WebSocket 订阅、alwaysOn 开启与恢复均已实车验证。"
+      "whats_new": "问题：0.3.0 的语音包只能管车控和切歌，360 泊车影像还得手动拧旋钮或点屏；而且商店清单里语音包一直写着 0.3.0，车上实际已经装了 0.3.1，两边版本对不上，页面上看着像“没有更新”。解决了什么：0.3.1 新增 6 条 360 泊车影像口令——「打开360」「关闭360」「看左边」「看右边」「看前面」「看3D全景」，先激活 360 再切视角、并回读 parkingState 确认，严格整句匹配、闲聊提到这些词不会误触发，独立队列不占用切歌通道；0.3.0 的 WebSocket 实时订阅、alwaysOn 连续对话、媒体严格整句匹配全部保留，口令总数 45 条。本次更新了什么：版本升 0.3.1 另发新包（0.3.0 包保留不覆盖）；manifest、rules.json、run.sh 头注释、二进制内建版本四处统一为 0.3.1（发版前 scripts/check_version.sh 自检通过）；index.json 的 version/file_url/size/sha256 同步为本包；本插件不碰麦克风、不改原厂文件、不重启车机。",
+      "note": "0.3.1 在 3001 实车已安装并运行（/health 报 0.3.1、stream_ok=true）；6 条 360 口令的实车口述验收待车主确认；旧 0.3.0 包保留未覆盖。"
     }
-  ]
+  ],
+  "note": "IDBOSS ID4 公开市场清单：共 8 个插件（语音扩展包 voice-expand 升级 0.3.1：WebSocket 实时推送 + 连续对话 + 防闲聊误切歌；含「打转向自动360」turn360-blink 1.0.0；HUD 蓝牙歌词 0.1.6）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。"
 }
