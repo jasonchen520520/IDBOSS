@@ -9,7 +9,7 @@ import os, sys, re, time, json, socket, urllib.request
 HUD = 'http://127.0.0.1:8100/lyric'
 PIDFILE = '/tmp/bt_hud_lyric.pid'
 LOGFILE = '/data/local/hud/bt_hud_lyric.log'
-SCAN_WIN = 6 * 1024 * 1024   # 全区扫只留末尾 6MB（原来 16MB，每轮 16MB×5 次/秒把车机 IO 拖到 load 50+）
+SCAN_WIN = 40 * 1024 * 1024   # 全区扫只留末尾 6MB（原来 16MB，每轮 16MB×5 次/秒把车机 IO 拖到 load 50+）
 LOOP = 0.05
 FULL_EVERY = 0.80      # 全区扫描降到约 1.7 次/秒（原来 5 次/秒，实测 CPU 33%，车机发烫卡顿）；区间用 fast_scan 补
 AUDIO_EVERY = 0.35
@@ -64,6 +64,27 @@ def blk_text(pid, addr, idx):
         j = j + 5 + ln + 3
     return ''
 
+def f2_has_song_name(pid, addr):
+    # v8.4：判断 f2 里有没有「曲名 — 歌手」。只有歌手（实测 f2='YHK Sound'）时返回 False，
+    # 这种块无法用曲名比对，必须另做判断。
+    t2 = blk_text(pid, addr, 2)
+    if not t2:
+        return False
+    parts = [x.strip() for x in re.split(r'\s*[\u2014\u2013~-]{1,2}\s*', t2) if x.strip()]
+    return len(parts) >= 2 and len(parts[0]) >= 2
+
+
+def need_title_hold(pid, text, addr):
+    # v8.4：换歌首块若 f2 只剩歌手名，屏上这块十有八九是曲名（实测 The Next Synth Soundcheck），
+    # 不许当歌词推上风挡；等真歌词推进由 new-line 分支接管。
+    t = (text or '').strip()
+    if not t:
+        return False
+    if META_RE.match(t) or any(w in t for w in META_WORDS):
+        return False
+    return not f2_has_song_name(pid, addr)
+
+
 def lyric_text_ok(pid, addr, text):
     # v8.3 实车采集到的真相：蓝牙堆里每块 f1=当前行、f2=「曲名 — 歌手」。
     # 换歌瞬间 f1 会被填成曲名本身（实测「兄弟抱一下」挂屏 90 秒没歌词），
@@ -83,7 +104,8 @@ def lyric_text_ok(pid, addr, text):
     if bad:
         if not META_ONLY[0]:
             META_ONLY[0] = time.time()
-        return bool(time.time() - META_ONLY[0] >= TITLE_ONLY_HOLD)
+        # v8.5：不再「等 45 秒就放行曲名」——用户明确不要歌名占歌词位，宁可空着
+        return False
     META_ONLY[0] = 0.0
     return True
 
@@ -219,10 +241,29 @@ def read_scan(pid, start, end, base_ts=-1):
         return (b[0], b[1], b[2], start + b[3])
     return None
 
+_HINT = [0]      # 上次找到的歌词块地址
+_MISS = [0]
+_LT = [-1]       # 上一条的 ts
+_LX = ['']       # 上一条的文本
+
+def reset_hint():
+    """换歌/恢复播放时调用：清掉就近扫的基点，强制走一次全窗扫。"""
+    _HINT[0] = 0
+    _MISS[0] = 0
+    _LT[0] = -1
+    _LX[0] = ''
+
 def full_scan(pid, region, base_ts=-1):
+    # 只扫全窗：40MB，一次约 0.18s。
+    # 不再用「就近 1MB 先扫」——窗口里只剩上一句时会拿旧块当最新，屏上慢半拍/停住。
     a, b = region
-    s = max(a, b - SCAN_WIN)
-    return read_scan(pid, s, b, base_ts)
+    s0 = max(a, b - SCAN_WIN)
+    r = read_scan(pid, s0, b, base_ts)
+    if r:
+        _HINT[0] = r[3]
+        _LT[0] = r[0]
+        _LX[0] = r[1]
+    return r
 
 def fast_scan(pid, region, addr, base_ts=-1):
     a, b = region
@@ -265,7 +306,7 @@ def main():
     open(PIDFILE, 'w').write(str(os.getpid()))
     now0 = time.time()
     clear_ok = push_lyric('')
-    log('bt_hud_lyric v8.3 start (pause-hold+stop-20s+pause-long-300s+keepalive+stall-hold+title-meta) pid=%d clear=%s' % (os.getpid(), clear_ok))
+    log('bt_hud_lyric v9.1 start (pause-hold+stop-20s+pause-long-300s+keepalive+stall-hold+title-meta+no-bare-title+song-change-clear+refresh-guard+gate-nohold+win40m+fullwin+reset-on-switch) pid=%d clear=%s' % (os.getpid(), clear_ok))
     pid = None
     region = None
     last_map_check = 0.0
@@ -274,6 +315,8 @@ def main():
     last_title = ''
     last_sid = ''
     last_meta_ts = -1
+    last_f2 = ''
+    last_f2chk = 0.0
     last_post = 0.0
     last_change = 0.0
     last_full = 0.0
@@ -386,7 +429,12 @@ def main():
                             last_title = base[1]; last_sid = base[2]
                             stall_nagged = False
                             confirm_count = 0
-                            if push_lyric(base[1]):
+                            if need_title_hold(pid, base[1], base[3]):
+                                okc0 = push_lyric('')
+                                clear_ok = okc0; last_clear = now; last_clear_try = now
+                                last_title = ''; last_sid = ''
+                                log('title-hold id=%s clear=%s' % (base[2], okc0))
+                            elif push_lyric(base[1]):
                                 last_post = now; clear_ok = False
                                 save_state(base[0], base[2], base[1])
                                 # 有上次状态可比对（st_ts>=0）就信首句直显，不再 4 秒后撤，
@@ -396,6 +444,7 @@ def main():
                                     first_mark = now
                             else:
                                 clear_ok = False
+                            reset_hint()
                             log('live-first id=%s clear=%s' % (base[2], not clear_ok))
                         else:
                             # v7.3：旧句一律不上屏（v7.2 让它先上屏，结果切歌/开播时把上一首的词挂在风挡上，
@@ -414,6 +463,26 @@ def main():
                             confirm_count = 0
                         first_shown = 0.0
 
+        # v8.5 换歌即清：f2（「曲名 — 歌手」）变了就是换歌。上一首的残句/残歌名不许继续挂在
+        # 风挡上（实测换到没有逐句歌词的曲子时，上一句会一直挂着不消失），立刻清屏退回闸门等新词。
+        if pid and last_addr is not None and now - last_f2chk >= 0.5:
+            last_f2chk = now
+            _f2 = blk_text(pid, last_addr, 2)
+            if _f2 and last_f2 and _f2 != last_f2 and last_title:
+                okc = push_lyric('')
+                if okc:
+                    clear_ok = True
+                last_clear = now; last_clear_try = now
+                last_title = ''; last_sid = ''
+                last_ts = -1; last_addr = None
+                stall_nagged = True; confirm_count = 0
+                first_shown = 0.0
+                last_change = now
+                last_progress = now
+                reset_hint()
+                log('song-change clear ok=%s' % okc)
+            if _f2:
+                last_f2 = _f2
         # v6.8：待确认/假播放期间只做探测，HUD 一直保持空白。
         # 隔夜手机播放器随蓝牙连接补发一条旧歌词时：只有 1 次前进、后续 5 秒内没有第二句，永远不放行。
         # 真的在放歌：歌词时间戳会连续 1~4 秒推进，连续 2 次后才开始显示，且只显示新推进的当前句。
@@ -428,22 +497,39 @@ def main():
                 pr = full_scan(pid, region, last_ts)
                 if pr and pr[0] != last_ts:
                     last_ts = pr[0]; last_addr = pr[3]
-                    last_title = pr[1]; last_sid = pr[2]
+                    # v8.6：元信息（作曲/作词/滚动歌词贡献者…）绝不进 last_title，
+                    # 否则下面的心跳续刷会把它重新推上风挡（实测 10:43 「作曲：黄家驹」漏屏）。
+                    if pr[1] and (not META_RE.match(pr[1])) and (not any(w in pr[1] for w in META_WORDS)):
+                        last_title = pr[1]
+                    else:
+                        last_title = ''
+                    last_sid = pr[2]
                     if confirm_count and now - last_progress > CONFIRM_WINDOW:
                         confirm_count = 0
                     confirm_count += 1
                     last_progress = now
                     if confirm_count >= CONFIRM_LINES:
-                        stall_nagged = False
-                        last_change = now
-                        confirm_count = 0
-                        first_shown = 0.0
-                        if push_lyric(pr[1]):
-                            last_post = now; clear_ok = False
-                            save_state(pr[0], pr[2], pr[1])
+                        if (not lyric_text_ok(pid, pr[3], pr[1])):
+                            # v8.5：闸门放行同样要过曲名/元信息关（原来这里直接推，歌名会漏上风挡）
+                            okc = push_lyric('')
+                            if okc:
+                                clear_ok = True; last_clear = now
+                            confirm_count = 0
+                            last_change = now
+                            last_progress = now
+                            last_title = ''; last_sid = ''
+                            log('gate-hold-title id=%s' % pr[2])
                         else:
-                            clear_ok = False
-                        log('live-on id=%s' % pr[2])
+                            stall_nagged = False
+                            last_change = now
+                            confirm_count = 0
+                            first_shown = 0.0
+                            if push_lyric(pr[1]):
+                                last_post = now; clear_ok = False
+                                save_state(pr[0], pr[2], pr[1])
+                            else:
+                                clear_ok = False
+                            log('live-on id=%s' % pr[2])
                     else:
                         okc = push_lyric('')
                         if okc:
@@ -462,7 +548,7 @@ def main():
                     except Exception:
                         st_age2 = 99999.0
                     pr2 = full_scan(pid, region, -1)
-                    if pr2 and pr2[1] and (not META_RE.match(pr2[1])) and st_age2 <= 600.0 and lyric_text_ok(pid, pr2[3], pr2[1]):
+                    if pr2 and pr2[1] and (not META_RE.match(pr2[1])) and st_age2 <= 600.0 and lyric_text_ok(pid, pr2[3], pr2[1]) and (not need_title_hold(pid, pr2[1], pr2[3])):
                         last_ts = pr2[0]; last_addr = pr2[3]
                         last_title = pr2[1]; last_sid = pr2[2]
                         stall_nagged = False; last_change = now
@@ -508,7 +594,7 @@ def main():
                 # v7.9：元信息行除了「首次出现时清屏」之外，还必须永远不许进上屏分支。
                 # 原先只靠 if ts != last_meta_ts 清一次，第二轮 ts 相同、last_title 已被置空，
                 # 于是掉进这个 elif 把「作曲：伍乐城」当歌词推上风挡（实测 09:14:50 抓到的）。
-                elif best and title and (not stall_nagged) and (not META_RE.match(title)) and lyric_text_ok(pid, addr, title) and (title != last_title or (sid and sid != last_sid)):
+                elif best and title and (not stall_nagged) and (not META_RE.match(title)) and lyric_text_ok(pid, addr, title) and (not need_title_hold(pid, title, addr)) and (title != last_title or (sid and sid != last_sid)):
                     last_title = title
                     last_sid = sid
                     last_change = now
@@ -549,7 +635,11 @@ def main():
         # 播放状态一抖进闸门就停刷 → 10 秒后屏幕必灭，这是「一下有一下没有」的另一半。
         # 现在只要屏上有词就无条件续刷，与播放状态、闸门状态无关。
         if last_title and now - last_post >= PUSH_REFRESH:
-            if push_lyric(last_title):
+            # v8.6：续刷前再核一次。任何一条路径把曲名/元信息塞进 last_title，
+            # 都会在这里被拦下清掉，不会再被「每 0.8 秒续刷」顶回风挡。
+            if last_addr is not None and pid and (not lyric_text_ok(pid, last_addr, last_title)):
+                last_title = ''; last_sid = ''
+            elif push_lyric(last_title):
                 last_post = now
             elif now - last_err_log > 10:
                 log('refresh failed'); last_err_log = now
