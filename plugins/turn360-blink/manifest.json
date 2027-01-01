@@ -2,7 +2,7 @@
   "schema_version": 2,
   "id": "turn360-blink",
   "name": "IDBOSS ID4 打转向自动360",
-  "version": "1.0.0",
+  "version": "1.1.5",
   "type": "daemon",
   "cat": "车机功能",
   "enabled": true,
@@ -11,33 +11,48 @@
   "run": "exec /data/idboss/plugins/turn360-blink/run.sh",
   "match": "/data/idboss/py311/bin/python3 -B -u /data/idboss/plugins/turn360-blink/daemon.py",
   "cleanup_entrypoint": "cleanup.sh",
-  "supported_system_versions": ["3001"],
+  "supported_system_versions": [
+    "3001"
+  ],
   "start_timeout_sec": 15,
   "stop_timeout_sec": 10,
   "priority": 50,
   "restart": {
     "policy": "on-unexpected-exit",
     "max_retries": 2,
-    "backoff_sec": [60, 120]
+    "backoff_sec": [
+      60,
+      120
+    ]
   },
-  "desc": "低速打左/右转向灯自动弹出原厂 360 对应侧向视图，灯停后延时自动关；只走原厂 P 键/泊车 REST 接口，不注入 HMI、不改布局、不重启任何服务。",
+  "desc": "1.1.5 前部视野改用原厂 bumperProtection（前保险杠）视角：视野宽且不再叠加黄绿红距离线，实车确认；保留前部视角左右鸟瞰+前摄像头完整出图，1.1.4 连续反向转向立即重弹逻辑不变。",
   "function": [
-    "只读 carifservice 内存 blinkingState（os.pread O_RDONLY，不写内存、不暂停进程）识别左/右转向，兼容 0.4s 亮灭相位（1.2s 时间窗判定仍在打灯）",
-    "仅当实时车速 <= open_speed（默认 14.0 km/h，上限锁定 15.0）且泊车未激活时才自动开；车速读取过期/未知时一律不开",
-    "左打转向请求 sideViewLeft、右打转向请求 sideViewRight，POST viewSwitches 后 POST systemStates activeNormal 并回读确认",
-    "灯停后默认保持 10 秒（close_delay 可调）才发 notActive 自动关；用户手动关闭后不立刻抢开（退避 15 秒并等本轮回灯结束）",
-    "被原厂速度锁（约 17 km/h SPEED restriction）打断后进入速度锁存，车速回落到 <=10 km/h 才重新武装，不在 14~17 km/h 反复顶锁",
-    "绝不关闭非本插件打开的 360；退出收到 SIGTERM 时只关闭自己拉起的画面",
-    "单实例 flock + 本地 127.0.0.1:47710 /health 只读健康检查；所有日志写 /data/idboss/state/，零 /tmp 残留"
+    "1.1.5 左/右转向前部视角模式由 crossing 改为 bumperProtection：保留宽视野前摄像头画面，去掉原厂倒车感距离线（实车照片确认）；config.json 的 left_vps_mode/right_vps_mode 可热改。",
+    "1.1.4 外部关闭后的封锁记录关闭时的转向方向（左1/右2）；检测到立即改打反方向转向（左↔右）时当场解除封锁并清零上一方向3秒开启节流，马上重新弹出360；同一方向仍按原15秒退避+灯灭≥1.5秒执行。",
+    "只读 carifservice 内存 blinkingState（os.pread O_RDONLY，不写内存、不暂停进程）识别左/右转向，兼容 0.4s 亮灭相位",
+    "仅当实时车速 <= open_speed（默认 14.0 km/h，上限锁定 15.0）且泊车未激活时才自动开；车速未知一律不开",
+    "1.1.3 大屏视角改为原厂“前部”：left_view/right_view=frontView、left_vps_mode/right_vps_mode=crossing、view_bird=2D_BirdView；实车抓屏确认左边鸟瞰+右边前摄像头画面完整。单侧 sideViewLeft/Right 会右侧黑屏，已弃用。",
+    "1.1.2 修复右侧大屏黑屏：默认 left_view/right_view=sideViewBoth、left_vps_mode/right_vps_mode=sideViewFocusFrontRear、view_bird=2D_BirdView；车机实拍对比确认该组合显示原厂“左/右”双摄像头画面（左半为左侧、右半为右侧），单侧 sideViewLeft/sideViewRight 视角右侧大屏为黑。",
+    "1.1.1 修复 360 黑屏：请求视角时 vpsBirdView 固定携带 2D_BirdView（config.json 的 view_bird 可热改，仅允许 2D_BirdView/3D_BirdView，禁止回落 nothing）；实车组播计数验证：vpsBirdView=nothing 时暗屏仅 144~698 包/秒，2D_BirdView 时 sideViewLeft/sideViewRight 均约 2508 包/秒满流。",
+    "1.1.0 视角切换顺序改为：先 POST systemStates activeNormal 并回读激活，再 POST viewSwitches 指定视角（原厂规范要求不得对不可用视角发切换请求）；left_view/right_view/left_vps_mode/right_vps_mode 均支持 config.json 热改",
+    "1.1.0 只读检测 displaymanagement 的 currentVisibleSurfaces：记录开 360 前与关 360 后 CarLife/投屏画面是否在前台并写日志，绝不 attach 或改布局；CarLife 画面回到前台时由 CarLife 全屏插件自身看守恢复全屏",
+    "灯停后默认保持 10 秒才自动关；用户手动关闭后退避 15 秒并等灯灭 >=1.5s；被原厂约 17 km/h 速度锁打断后降到 <=10 km/h 才重新武装",
+    "只关本插件自己拉开的 360；/state 额外提供 view_avail_vps、ecu_views、last_open_vps、carlife_before_open/after_close 供上车核对右转向映射",
+    "单实例 flock + 127.0.0.1:47710 只读健康接口；所有日志写 /data/idboss/state/，零 /tmp 残留"
   ],
-  "risk": "受原厂 16~17 km/h SPEED 速度锁限制，超过原厂限速后 360 会被原厂强制收回（纯软件官方接口绕不过，本插件不破解固件）；插件自身不重启车机、不重启 HMI、不做 Java attach、不注入 360 进程；若车机 360 正处于原厂激活状态而插件被商店 SIGKILL 强杀，画面可能保持原厂当前状态，可用原厂按键关闭或在插件页正常停用（停用走 SIGTERM 会自动收自己拉起的画面）。",
+  "risk": "受原厂 16~17 km/h SPEED 速度锁限制，超过原厂限速后 360 会被原厂强制收回（纯软件官方接口绕不过，本插件不破解固件）；插件自身不重启车机、不重启 HMI、不做 Java attach、不注入 360 进程；若车机 360 正处于原厂激活状态而插件被商店 SIGKILL 强杀，画面可能保持原厂当前状态，可用原厂按键关闭或在插件页正常停用（停用走 SIGTERM 会自动收自己拉起的画面）。 右转向此前出现过接口成功但未出右侧画面，1.1.0 改为先激活再切视角并开放 right_view 热改；若车上右视映射仍不同，装车后读 /state 的 view_avail_vps 修改 right_view 即可，无需重启插件。",
   "guide": [
-    "适用：ID.4 CROZZ 3001 / HCN1.1.153；低速 0~14 km/h 左转向已实车验证（15 分钟窗口 4/4 弹出成功，最高 81 km/h 高速段零误弹）。",
     "前置：IDBOSS 底座（含 /data/idboss/py311/bin/python3）；无需 ADB、无需 Java、无需联网。",
     "安装：8091 商店 →「仓库」→「同步目录」→ 找到「IDBOSS ID4 打转向自动360」→「在线安装」→「插件」页「启用」（安装包 enabled=true，启用后框架 20 秒内自动拉起）。",
     "默认行为：车速 <=14 km/h 打左/右转向灯自动弹对应侧向视图；转向灯停闪后保持 10 秒自动关闭（大众轻拨转向灯只闪约 3 下就停，所以默认给 10 秒而不是 5 秒）；车速超约 17 km/h 被原厂关掉后，等车速降回 10 km/h 以下才重新允许自动弹。",
     "自定义参数：改 /data/idboss/plugins/turn360-blink/config.json（open_speed、rearm_speed、close_delay、allow_hazard），保存后 5 秒内自动生效，不用重启插件；注意 config.json 在插件目录内，在线覆盖更新会恢复包内默认。",
     "验收：车机执行 /data/idboss/idboss status 看 turn360-blink 为运行；curl http://127.0.0.1:47710/health 看 ok=true、blink_ok=true；停车怠速打左转向灯应 1 秒内弹出侧向画面，停灯 10 秒后自动收回；整车下电再上电确认自动就位且 HMI/车机不被重启。",
-    "停用/卸载：商店插件页点「停用」或执行 /data/idboss/idboss stop turn360-blink（停用后不再自启）；卸载再删 /data/idboss/plugins/turn360-blink 目录即可，状态日志在 /data/idboss/state/turn360-blink.log 与 turn360-blink-status.json。"
+    "停用/卸载：商店插件页点「停用」或执行 /data/idboss/idboss stop turn360-blink（停用后不再自启）；卸载再删 /data/idboss/plugins/turn360-blink 目录即可，状态日志在 /data/idboss/state/turn360-blink.log 与 turn360-blink-status.json。",
+    "1.1.0 右转向排查配置：若右转向仍不出右侧画面，SSH 执行 curl -s http://127.0.0.1:47710/state 查看 view_avail_vps 与 ecu_views；改 /data/idboss/plugins/turn360-blink/config.json 里的 right_view（合法值：sideViewRight/frontView/rearView/sideViewBoth 等）或 right_vps_mode（如 crossing），5 秒内自动热生效，无需重启插件或车机。",
+    "1.1.1 黑屏修复：默认 view_bird=2D_BirdView；若日后改 config.json，切勿把 view_bird 设为 nothing，否则 ECU 会断掉 360 视频流导致黑屏。",
+    "1.1.2 验收：打左/右转向灯应弹出原厂 360 的“左/右”视角，左边鸟瞰+右边左右摄像头分屏都有画面；单侧 sideViewLeft/sideViewRight 已被实车抓屏证实会右侧黑屏，不要再改回去。",
+    "1.1.3 验收：打左/右转向灯弹出 360，左边鸟瞰+右边前部摄像头实时画面，右侧大屏不黑。",
+    "1.1.4 验收：左转向弹出360后关掉，马上打右转向应立刻再弹出；一直保持左转向时不会反复抢开；灯灭满1.5秒后再打灯也正常。",
+    "1.1.5 验收：打左/右转向弹出 360，右侧大屏为宽视野前部画面且无黄绿红距离线；左转关掉后马上打右转仍能立即再弹。"
   ]
 }

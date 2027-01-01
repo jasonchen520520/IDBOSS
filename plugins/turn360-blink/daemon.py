@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-IDBOSS ID4 打转向自动360（turn360-blink 1.0.0）
+IDBOSS ID4 打转向自动360（turn360-blink 1.1.0）
 - 纯 Python 标准库，只用 /data/idboss/py311/bin/python3 -B -u 运行。
 - 转向信号：只读 /proc/<carifservice>/mem（os.O_RDONLY + os.pread，不写内存、不 ptrace attach、不暂停进程）。
 - 开/关 360：只走原厂泊车 REST（::1:49666 的 viewSwitches + systemStates，DisplaySpeed 29721 取车速）。
@@ -20,7 +20,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-VERSION = '1.0.0'
+VERSION = '1.1.5'
 PLUGIN_DIR = '/data/idboss/plugins/turn360-blink'
 CFG_PATH = os.path.join(PLUGIN_DIR, 'config.json')
 STATE_DIR = '/data/idboss/state'
@@ -38,6 +38,16 @@ PARK_HOST = '::1'
 PARK_PORT = 49666
 SPEED_HOST = 'fd53:7cb8:383:3::73'
 SPEED_PORT = 29721
+DM_HOST = '::1'
+DM_PORT = 49600
+
+ALLOWED_VPS = ('nothing', 'rearView', 'frontView', 'sideViewLeft', 'sideViewRight', 'sideViewBoth', 'darkView')
+ALLOWED_VPS_MODE = (
+    'noMode', 'parkBox', 'parallelToRoad', 'crossing', 'trailerHitch',
+    'sideViewFocusFront', 'sideViewFocusRear', 'sideViewFocusFrontRear',
+    'parkingSpotVisualisation', 'bumperProtection', 'lastMode',
+)
+PROJECTION_SURFACES = ('appconnect', 'carlife', 'baiducarlife')
 
 DEFAULT_CFG = {
     'open_speed': 14.0,          # 允许自动弹的最高车速（km/h），硬上限 15.0（原厂 16~17 必断流）
@@ -47,6 +57,14 @@ DEFAULT_CFG = {
     'allow_hazard': False,       # 双闪是否也触发（默认不触发，避免应急停车双闪抢屏）
     'external_close_backoff': 15.0,  # 用户手动关掉后的基础冷却秒数（且需本轮灯灭 >=1.5s 才再武装）
     'health_port': 47710,        # 127.0.0.1 只读健康接口端口
+    'left_view': 'frontView',        # 左转向请求的 vps：大屏显示原厂“前部”视野（左鸟瞰+右前摄像头），实车抓屏确认完整出图
+    'right_view': 'frontView',       # 右转向请求的 vps：同上，左右转向统一显示前部视野
+    'left_vps_mode': 'bumperProtection',  # 原厂前保险杠视角：视野宽且无黄绿红距离线，实车确认
+    'right_vps_mode': 'bumperProtection', # 同上
+    'view_bird': '2D_BirdView',     # 必须带鸟瞰视角（2D/3D）；实车实测 vpsBirdView=nothing 时 ECU 视频流掉到约 144~698 包/秒导致黑屏，带 2D_BirdView 约 2500 包/秒正常出图
+    'open_first_then_view': True,   # True=先激活 activeNormal 再发视角切换（符合原厂规范“不可用视角不得请求”）
+    'view_settle_sec': 0.25,        # 激活 360 后等视角服务就绪再切视角的秒数
+    'carlife_probe': True,          # 只读轮询 displaymanagement 记录开 360 前后 CarLife 是否在前台（不做 attach）
 }
 
 
@@ -56,6 +74,18 @@ def clamp_cfg(raw):
     if isinstance(raw, dict):
         for k, v in raw.items():
             if k in out:
+                if k in ('left_view', 'right_view'):
+                    if isinstance(v, str) and v in ALLOWED_VPS:
+                        out[k] = v
+                    continue
+                if k in ('left_vps_mode', 'right_vps_mode'):
+                    if isinstance(v, str) and v in ALLOWED_VPS_MODE:
+                        out[k] = v
+                    continue
+                if k == 'view_bird':
+                    if isinstance(v, str) and v in ('2D_BirdView', '3D_BirdView'):
+                        out[k] = v
+                    continue
                 try:
                     if isinstance(out[k], bool):
                         out[k] = bool(v)
@@ -68,6 +98,7 @@ def clamp_cfg(raw):
     out['close_delay'] = min(60.0, max(3.0, out['close_delay']))
     out['blink_window'] = min(3.0, max(0.6, out['blink_window']))
     out['external_close_backoff'] = min(120.0, max(5.0, out['external_close_backoff']))
+    out['view_settle_sec'] = min(2.0, max(0.0, out['view_settle_sec']))
     hp = int(out['health_port'])
     out['health_port'] = hp if 1024 <= hp <= 65535 else DEFAULT_CFG['health_port']
     return out
@@ -375,6 +406,61 @@ class ParkingClient:
         except Exception as e:
             return -1, {'error': str(e)[:120]}, None
 
+    def get_view_availabilities(self):
+        """只读 GET /parking/viewAvailabilities/ -> (vps_list, bird_list)；失败返回 (None, None)。"""
+        st, j, _ = self._req('GET', '/parking/viewAvailabilities/', timeout=1.0)
+        arr = (j or {}).get('data') if isinstance(j, dict) else None
+        if st == 200 and isinstance(arr, list) and arr and isinstance(arr[0], dict):
+            it = arr[0]
+            vps = it.get('vps') if isinstance(it.get('vps'), list) else None
+            bird = it.get('vpsBirdView') if isinstance(it.get('vpsBirdView'), list) else None
+            return vps, bird
+        return None, None
+
+    def get_ecu_views(self):
+        """只读 GET /parking/views/，返回精简视角列表（最多 5 条）供状态诊断；失败返回 None。"""
+        st, j, _ = self._req('GET', '/parking/views/', timeout=1.0)
+        arr = (j or {}).get('data') if isinstance(j, dict) else None
+        if st == 200 and isinstance(arr, list):
+            out = []
+            for it in arr[:5]:
+                if isinstance(it, dict):
+                    out.append({'vps': it.get('vps'), 'vpsBirdView': it.get('vpsBirdView'), 'vpsMode': it.get('vpsMode')})
+            return out
+        return None
+
+    def open_with_view(self, vps, mode='noMode', settle=0.25, after_active=True, bird='2D_BirdView'):
+        """开 360 并请求指定视角。返回 (ok, detail_dict)。
+        after_active=True：先 activeNormal 并回读激活，再发 viewSwitches；
+        注：原厂 views 里 vps 可能是合成映射值，viewSwitches 的 HTTP 结果+激活状态为准，ecu_views 仅作诊断记录。
+        """
+        detail = {}
+        if after_active:
+            s_ok, s_http = self.set_parking_state('activeNormal')
+            detail['sys_http'] = s_http
+            if not s_ok:
+                return False, detail
+            ok, ps_after = self.wait_state(True, timeout=2.5)
+            detail['state'] = ps_after
+            if not ok:
+                return False, detail
+            if settle > 0:
+                time.sleep(settle)
+            vs_ok, vs_http = self.request_view(vps, mode=mode, bird=bird)
+            detail['vs_http'] = vs_http
+            return bool(vs_ok), detail
+        vs_ok, vs_http = self.request_view(vps, mode=mode, bird=bird)
+        detail['vs_http'] = vs_http
+        if not vs_ok:
+            return False, detail
+        s_ok, s_http = self.set_parking_state('activeNormal')
+        detail['sys_http'] = s_http
+        if not s_ok:
+            return False, detail
+        ok, ps_after = self.wait_state(True, timeout=2.5)
+        detail['state'] = ps_after
+        return bool(ok), detail
+
     def get_sys_state(self):
         """返回 (parkingState, restriction_name, item_uri)；失败返回 (None, None, cached_uri)。"""
         st, j, _ = self._req('GET', '/parking/systemStates/', timeout=1.0)
@@ -429,12 +515,12 @@ class ParkingClient:
             self.client_ref_ts = now
         return ref
 
-    def request_view(self, vps):
+    def request_view(self, vps, mode='noMode', bird='2D_BirdView'):
         """POST viewSwitches；最多尝试 2 次（客户端引用失效时刷新重试一次）。返回 (ok, http_code)。"""
         base_body = {
             'ara': 'nothing', 'assistance': 'nothing', 'cta': 'nothing', 'ops': 'nothing',
             'plaIpa': 'nothing', 'tpa': 'nothing', 'vps': vps,
-            'vpsMode': 'noMode', 'vpsBirdView': 'nothing',
+            'vpsMode': mode or 'noMode', 'vpsBirdView': bird if bird in ('2D_BirdView', '3D_BirdView') else '2D_BirdView',
         }
         ref = self.get_client_ref()
         for attempt in range(2):
@@ -484,6 +570,7 @@ class Decider:
         self.opened_by_us = False
         self.speed_locked_out = False
         self.block_until_blink_off = False
+        self.block_dir = None
         self.cooldown_until = now0
         self.fail_streak = 0
         self.last_open_attempt = now0 - 100.0
@@ -523,10 +610,18 @@ class Decider:
             self.speed_locked_out = False
             events.append('speed_rearm: speed=%.2f <= rearm=%.1f' % (speed, self.cfg['rearm_speed']))
 
-        # 2) 手动关闭后的封锁解除：本轮灯灭 >=1.5s 且基础退避结束
+        # 2) 手动关闭后的封锁解除：本轮灯灭 >=1.5s 且基础退避结束；或立即改打反方向转向（左关完马上打右）
         if self.block_until_blink_off and off_for >= 1.5 and now >= self.cooldown_until:
             self.block_until_blink_off = False
+            self.block_dir = None
             events.append('blink_cycle_rearm: blink_off_for=%.2f' % off_for)
+        if (self.block_until_blink_off and blink_recent and last_val in (1, 2)
+                and self.block_dir in (1, 2) and last_val != self.block_dir):
+            events.append('opposite_turn_rearm: %d->%d' % (self.block_dir, last_val))
+            self.block_until_blink_off = False
+            self.block_dir = None
+            self.cooldown_until = min(self.cooldown_until, now)
+            self.last_open_attempt = now - 100.0  # 反方向是新意图，不受上一方向3秒节流影响
 
         # 3) 外部关闭检测：只处理本插件打开的，区分速度掉锁与人为关闭
         if self.opened_by_us and pstate == 'notActive':
@@ -542,6 +637,7 @@ class Decider:
                     speed, restr, self.cfg['rearm_speed']))
             else:
                 self.block_until_blink_off = True
+                self.block_dir = last_val if last_val in (1, 2) else None
                 self.cooldown_until = max(self.cooldown_until, now + self.cfg['external_close_backoff'])
                 events.append('ext_close_manual_block: backoff=%.0fs and wait blink off >=1.5s' % (
                     self.cfg['external_close_backoff']))
@@ -576,10 +672,10 @@ class Decider:
                 self.last_open_attempt = now
                 self.close_retries = 0
                 if last_val == 2:
-                    actions.append(('open', 'right', 'sideViewRight', speed))
+                    actions.append(('open', 'right', self.cfg['right_view'], speed, self.cfg['right_vps_mode']))
                 else:
                     # 左转向(1)默认映射左视图；双闪开启 allow_hazard 时默认映射左视图
-                    actions.append(('open', 'left', 'sideViewLeft', speed))
+                    actions.append(('open', 'left', self.cfg['left_view'], speed, self.cfg['left_vps_mode']))
         return events, actions
 
     def on_open_result(self, ok, now, note=''):
@@ -601,9 +697,69 @@ class Decider:
         if ok:
             self.opened_by_us = False
             self.close_count += 1
-            self.cooldown_until = max(self.cooldown_until, now + 1.5)
+            self.cooldown_until = max(self.cooldown_until, now + 0.3)
             return 'auto_close_ok %s' % note
         return 'auto_close_fail(retry_%d) %s' % (self.close_retries, note)
+
+
+class CarLifeMonitor:
+    """只读 displaymanagement 判断 CarLife/投屏是否在可见前台画面里。
+    绝不 attach HMI、不写显示布局；只给日志与 /state 提供开关 360 前后的对照事实。
+    """
+
+    def __init__(self):
+        self.disp_id = None
+        self.last_poll = 0.0
+        self.visible = None
+        self.names = []
+
+    @staticmethod
+    def extract_visible_names(obj):
+        if not isinstance(obj, dict):
+            return None
+        arr = obj.get('currentVisibleSurfaces')
+        if not isinstance(arr, list):
+            return None
+        names = []
+        for it in arr:
+            if isinstance(it, dict) and isinstance(it.get('name'), str):
+                names.append(it['name'])
+        return names
+
+    def is_carlife(names):
+        if names is None:
+            return None
+        return any(n in PROJECTION_SURFACES for n in names)
+
+    def poll(self, force=False):
+        now = time.monotonic()
+        if not force and now - self.last_poll < 1.0:
+            return self.visible
+        self.last_poll = now
+        try:
+            if not self.disp_id:
+                st, j, _ = http_json(DM_HOST, DM_PORT, 'GET', '/displaymanagement/displays/', timeout=0.8)
+                arr = (j or {}).get('data') if isinstance(j, dict) else None
+                chosen = None
+                if st == 200 and isinstance(arr, list) and arr:
+                    for it in arr:
+                        if isinstance(it, dict) and it.get('name') == 'abt':
+                            chosen = it
+                            break
+                    if chosen is None and isinstance(arr[0], dict):
+                        chosen = arr[0]
+                if chosen:
+                    self.disp_id = chosen.get('id')
+            if not self.disp_id:
+                return self.visible
+            st, j, _ = http_json(DM_HOST, DM_PORT, 'GET', '/displaymanagement/displays/%s' % self.disp_id, timeout=0.8)
+            names = self.extract_visible_names((j or {}).get('data') if isinstance(j, dict) else None)
+            if names is not None:
+                self.names = names
+                self.visible = self.is_carlife(names)
+        except Exception:
+            pass
+        return self.visible
 
 
 def run_daemon():
@@ -650,9 +806,16 @@ def run_daemon():
         'restr': None,
         'pstate_reachable': False,
         'last_open_vps': None,
+        'last_open_mode': 'noMode',
+        'carlife_visible': None,
+        'carlife_before_open': None,
+        'carlife_after_close': None,
+        'view_avail_vps': None,
+        'ecu_views': None,
         'last_event': '',
         'last_event_ts': 0.0,
     }
+    cmon = CarLifeMonitor()
 
     # 本地只读健康接口（只绑 127.0.0.1，没有任何写接口）
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -679,6 +842,12 @@ def run_daemon():
                 'cooldown_remaining_sec': max(0.0, round(dec.cooldown_until - now, 1)),
                 'config': cfg_cache['cfg'],
                 'last_open_vps': health_state['last_open_vps'],
+                'last_open_mode': health_state['last_open_mode'],
+                'carlife_visible': health_state['carlife_visible'],
+                'carlife_before_open': health_state['carlife_before_open'],
+                'carlife_after_close': health_state['carlife_after_close'],
+                'view_avail_vps': health_state['view_avail_vps'],
+                'ecu_views': health_state['ecu_views'],
                 'last_event': health_state['last_event'],
                 'state': d,
             }
@@ -706,6 +875,7 @@ def run_daemon():
     log_line('start', 'turn360-blink %s pid=%d cfg=%s' % (VERSION, os.getpid(), json.dumps(cfg_cache['cfg'], ensure_ascii=False)))
 
     last_status_write = 0.0
+    last_diag_read = 0.0
     last_loop_err_log = 0.0
     consecutive_fatal = 0
 
@@ -729,6 +899,16 @@ def run_daemon():
                         pass
 
                 ps, restr, _ = park.get_sys_state()
+                if dec.cfg.get('carlife_probe', True):
+                    health_state['carlife_visible'] = cmon.poll()
+                if now - last_diag_read >= 5.0:
+                    last_diag_read = now
+                    va_vps, _ = park.get_view_availabilities()
+                    if va_vps is not None:
+                        health_state['view_avail_vps'] = va_vps
+                    ev = park.get_ecu_views()
+                    if ev is not None:
+                        health_state['ecu_views'] = ev
                 binfo = sampler.snapshot()
                 spd = smon.fresh()
                 health_state['blink_ok'] = binfo['ok']
@@ -747,7 +927,8 @@ def run_daemon():
                     if stop_ev.is_set():
                         break
                     if act[0] == 'open':
-                        _, direction, vps, sp_before = act
+                        _, direction, vps, sp_before = act[:4]
+                        vps_mode = act[4] if len(act) > 4 else 'noMode'
                         # 二次即时车速/状态门控：网络发送前再确认一次，绝不盲开
                         sp_now = fetch_speed_kmh(timeout=0.6)
                         if sp_now is None or sp_now > dec.cfg['open_speed']:
@@ -762,17 +943,18 @@ def run_daemon():
                             log_line('open', 'abort_pstate_gate: pstate_now=%s' % ps_now)
                             continue
                         health_state['last_open_vps'] = vps
-                        vs_ok, vs_http = park.request_view(vps)
-                        sys_ok, sys_http = (False, 0)
-                        if vs_ok:
-                            sys_ok, sys_http = park.set_parking_state('activeNormal')
-                        ok = False
-                        ps_after = ps_now
-                        if sys_ok:
-                            ok, ps_after = park.wait_state(True, timeout=2.5)
+                        health_state['last_open_mode'] = vps_mode
+                        health_state['carlife_before_open'] = cmon.poll(force=True) if dec.cfg.get('carlife_probe', True) else None
+                        ok, dinfo = park.open_with_view(
+                            vps, mode=vps_mode,
+                            settle=dec.cfg['view_settle_sec'],
+                            after_active=dec.cfg['open_first_then_view'],
+                            bird=dec.cfg['view_bird'],
+                        )
+                        ps_after = dinfo.get('state')
                         msg = dec.on_open_result(ok, time.monotonic(),
-                                                 'dir=%s vps=%s vs_http=%s sys_http=%s speed=%s state=%s' % (
-                                                     direction, vps, vs_http, sys_http, sp_now, ps_after))
+                                                 'dir=%s vps=%s mode=%s sys_http=%s vs_http=%s speed=%s state=%s' % (
+                                                     direction, vps, vps_mode, dinfo.get('sys_http'), dinfo.get('vs_http'), sp_now, ps_after))
                         health_state['last_event'] = msg
                         health_state['last_event_ts'] = time.time()
                         log_line('open', msg)
@@ -785,6 +967,10 @@ def run_daemon():
                             ok, ps_after = park.wait_state(False, timeout=2.5)
                         msg = dec.on_close_result(ok, time.monotonic(),
                                                   'reason=%s http=%s state=%s' % (reason, s_http, ps_after))
+                        if ok and dec.cfg.get('carlife_probe', True):
+                            health_state['carlife_after_close'] = cmon.poll(force=True)
+                            log_line('carlife', 'before_open=%s after_close=%s (只读检测，CarLife 画面可见时由 CarLife 自身插件恢复全屏)' % (
+                                health_state['carlife_before_open'], health_state['carlife_after_close']))
                         health_state['last_event'] = msg
                         health_state['last_event_ts'] = time.time()
                         log_line('close', msg)
@@ -800,6 +986,9 @@ def run_daemon():
                         'blink_ok': health_state['blink_ok'],
                         'last_nonzero_val': binfo.get('last_nonzero_val'),
                         'last_open_vps': health_state['last_open_vps'],
+                        'last_open_mode': health_state['last_open_mode'],
+                        'carlife_before_open': health_state['carlife_before_open'],
+                        'carlife_after_close': health_state['carlife_after_close'],
                         'config': dec.cfg,
                     }
                     snap.update(dec.status_dict())
@@ -938,6 +1127,14 @@ def run_selftest():
     for i in range(20):
         reopened += s.step(24.0 + i * 0.05, True, 0.0)[0]
     check('4d 新一次打灯正常再弹1次', reopened == 1 and s.d.opened_by_us)
+    # 4e 左转完刚关掉，马上打右转：不等15s退避/不等灯灭1.5s，立即重新弹
+    s = _Sim()
+    s.step(5.0, True, 0.0, val=1)
+    s.step(6.0, True, 0.0, ps='notActive', val=1)
+    opp = 0
+    for i in range(10):
+        opp += s.step(6.1 + i * 0.05, True, 0.0, ps=('notActive' if i == 0 else None), val=2)[0]
+    check('4e 左转后马上打右转立即重新弹', opp == 1 and s.d.opened_by_us and not s.d.block_until_blink_off)
 
     # 5) 用户手动开的 360 全程不被插件关、也不重复请求开
     s = _Sim()
@@ -974,7 +1171,27 @@ def run_selftest():
     _, acts = d.tick(100.0, {'last_nonzero_mono': 0.0, 'last_nonzero_val': 1, 'ok': True}, 0.0, None, None)
     check('8 泊车状态读不到时不盲发关指令', acts == [] and d.opened_by_us)
 
-    # 9) AST 静态红线审计
+    # 9) 右转向视角/模式热配置与非法值收敛（1.1.0）
+    sr = _Sim({'right_view': 'sideViewBoth', 'right_vps_mode': 'crossing'})
+    s_view = None
+    for i in range(200):
+        _, _, acts = sr.step(5.0 + i * 0.05, True, 0.0, ps='notActive', val=2)
+        for a in acts:
+            if a[0] == 'open':
+                s_view = a
+                break
+        if s_view:
+            break
+    check('10a 右转向视角与vpsMode按config生效', s_view is not None and s_view[2] == 'sideViewBoth' and s_view[4] == 'crossing')
+    cc = clamp_cfg({'right_view': 'notAView', 'left_view': 'frontView', 'right_vps_mode': 'badMode', 'view_bird': 'nothing', 'view_settle_sec': 99})
+    check('10b 非法视角/模式/鸟瞰回落默认且合法值保留、settle收敛', cc['right_view'] == 'frontView' and cc['left_view'] == 'frontView' and cc['left_vps_mode'] == 'bumperProtection' and cc['right_vps_mode'] == 'bumperProtection' and cc['view_bird'] == '2D_BirdView' and cc['view_settle_sec'] == 2.0)
+
+    # 11) CarLife 前台画面只读解析（与 CarLife 插件 watch.sh 同一判定口径）
+    cl_yes = CarLifeMonitor.extract_visible_names({'currentVisibleSurfaces': [{'name': 'carlife'}]})
+    cl_no = CarLifeMonitor.extract_visible_names({'currentVisibleSurfaces': [{'name': 'parkAssist360'}]})
+    check('11 CarLife前台解析准确且不碰布局', cl_yes == ['carlife'] and CarLifeMonitor.is_carlife(cl_yes) is True and CarLifeMonitor.is_carlife(cl_no) is False)
+
+    # 12) AST 静态红线审计
     raw_self = open(os.path.abspath(__file__), encoding='utf-8').read()
     tree = ast.parse(raw_self)
     assigns = {}

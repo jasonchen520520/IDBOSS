@@ -1,7 +1,17 @@
-# IDBOSS ID4 语音扩展包（0.3.1）
+# IDBOSS ID4 语音扩展包（0.3.5）
 
 > 适用：一汽-大众 ID.4 CROZZ / 车机软件 3001 / 原厂语音。只补原厂语音没做或执行不了的句子，不改原厂语音、TTS、固件和原厂文件。
 > 状态：**2026-12-31 已在 ID.4 CROZZ 3001 实车安装 0.2.6，用 `/simulate execute:true` 逐条实测 39/39 全部成功、空调对话残留 0（含 0.2.6 修复的关闭自动空调、打开/关闭前挡除雾，均读回状态确认）；0.2.8 只同步验收文档和版本号，功能同 0.2.6。媒体 4 条只确认接口调用成功，未独立确认实际切歌/播放；真实开口语音（原厂 engine2dm 旁听链路）仍待用户口述验收，不能拿 `/simulate` 冒充真实语音**。上车先跑 `/selftest`，再按第 5 节验收。
+
+## 0.3.5 根治说明（先看这条）
+
+- **问题**：纯手机蓝牙 A2DP 下语音「上一首/下一首」有时完全没用（说下一首无反应或只回原厂“不会操作”），有时又碰巧能切；遮阳帘已正常。
+- **根因**：非投屏时 `actMedia` 优先调 `androidcontrol/mflKeyEvents`，该接口对蓝牙音乐只返回 HTTP 200 假成功，插件误以为已执行便不再试别的通道。
+- **本次更新**：`media.next` / `media.prev` 在非投屏场景第一优先走 `btapp` 原厂 KIPC `1011`（`src=0x8000 dst=0x100`），包体与 HMI 手动点媒体卡按钮逐字节一致，200ms 后补发 `1019` 刷新媒体详情；只有这条失败才回退安卓/投屏键，且不再重复双发。投屏前台仍 SMI 优先，暂停/播放其余动作不变。
+
+## 0.3.4 根治说明（历史）
+
+0.3.0-0.3.3 改用 WebSocket 订阅 `engine2dm` 后语音全哑，0.2.8 却能让遮阳帘/切歌执行。实车 10 秒双通道对比证实：WS 带 `interval:50` 虽每秒推 20 帧，但 202 帧内容全是同一个冻结的空闲快照（99999），而 HTTP GET 同窗口抓到了全部真实变化。0.3.4 **彻底停用 WS，固定 HTTP 每 40ms 直查**，同时保留对实车 `20055`/`20018` 报文的解析和 6 条 360 口令，并去掉旧版 2 分钟原文指纹去重造成的“重复说第二遍没反应”。
 
 ## 1. 0.3.1 改了什么（大白话）
 
@@ -79,7 +89,7 @@
 
 ## 3. 原厂语音怎么旁听、怎么避免重复
 
-- 0.3.0 起优先通过本机 `49670` WebSocket（`ws://[::1]:49670/`，发送 `{"type":"subscribe","event":"/sdsandroid/engine2dm"}`）实时接收 `engine2dm` 变化推送；首帧快照只标记不执行，断线自动重连并回退 120ms 只读轮询兜底。全程不向 `engine2dm` POST，不发 `msgHandled=20009` 回执。该路径是 2026-12-23 实车日志/探针确认的，`sdsandroid-1.3.3` VIWI 规范里没有 `engine2dm` 定义，不要把规范里的 `appInfos/applists/openappActions/onlineControls` 当成它。
+- 0.3.0 起优先通过本机 `49670` WebSocket（`ws://[::1]:49670/`，发送 `{"type":"subscribe","event":"/sdsandroid/engine2dm/","interval":50}`）按 50ms 周期接收 `engine2dm` 推送（实车验证不带 interval 只推 1 帧快照后静默，0.3.2 已修正）；首帧只建基线不执行，按槽位值变化触发去重，仅收到订阅应答未收到数据帧时不算在线并自动回退 HTTP 轮询兜底。全程不向 `engine2dm` POST，不发 `msgHandled=20009` 回执。该路径是 2026-12-23 实车日志/探针确认的，`sdsandroid-1.3.3` VIWI 规范里没有 `engine2dm` 定义，不要把规范里的 `appInfos/applists/openappActions/onlineControls` 当成它。
 - 事件样本（2026-12-23 `voice_rsi_changes_final.tsv`）：51002 例 `{"normal_text":"关闭座椅加热","text":"关闭座椅加热"}`；51000 例含 `intent.service="airControl"`、`normal_text="空调风1挡"`、`ttsText="好的，空调风速已调节到1档。"`；20009 例 `service="cmd"`、`demand_semantic.insType="VOLUME_PLUS"`、`normal_text="声音大点"`；20055 是中间片段。
 - 放行规则：20009 原厂已接管时，除歌词/遮阳帘外跳过本插件动作；51000 只有 `volume.up/down/mute/unmute`、`wind.up/down` 等非幂等动作放行原厂，防止双触发；**51000 媒体下一首/上一首即使 TTS 说成功，插件仍发媒体键**（原厂媒体执行链在 3001 HMI 里只查到 `playEntry`/电台 `nextStation`，未找到切歌执行器；这是有意兜底，实车若发现原厂也切了导致跳两首，需要改放行名单）。
 - `/sds/voiceControlDialogues/` 是原厂 SDS 自己的只读资源（`viwi.service.sds-mp2022-v11.json` 第 1704-1710 行 element 只有 get，resource 为空；`SdsClimateRsiAccess.java` 只读它），不是本插件写入口；本插件写的是 `/hvac/voiceControlDialogues/`。

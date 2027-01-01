@@ -5,5 +5,13 @@
   "blink_window": 1.2,
   "allow_hazard": false,
   "external_close_backoff": 15.0,
-  "health_port": 47710
+  "health_port": 47710,
+  "left_view": "frontView",
+  "right_view": "frontView",
+  "left_vps_mode": "bumperProtection",
+  "right_vps_mode": "bumperProtection",
+  "view_bird": "2D_BirdView",
+  "open_first_then_view": true,
+  "view_settle_sec": 0.25,
+  "carlife_probe": true
 }

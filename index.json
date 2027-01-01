@@ -2,9 +2,9 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS-ID4",
-    "updated": "2026-12-31T18:16:07+08:00",
+    "updated": "2027-01-01T18:38:39+08:00",
     "token_required": false,
-    "note": "IDBOSS ID4 公开市场清单：共 8 个插件（语音扩展包 voice-expand 升级 0.3.0：WebSocket 实时推送 + 连续对话 + 防闲聊误切歌；含「打转向自动360」turn360-blink 1.0.0；HUD 蓝牙歌词 0.1.6）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。"
+    "note": "IDBOSS ID4 公开市场清单：共 8 个插件（语音扩展包 voice-expand 升级 0.3.5：纯手机蓝牙上一首/下一首走原厂 KIPC 通道实车验收通过，保留 45 条口令；打转向自动360 turn360-blink 升级 1.1.5：前部 bumperProtection 宽视野无距离线、反向转向立即重弹；HUD 蓝牙歌词 0.2.6）。CarLife 全屏只留 V14 一版。"
   },
   "plugins": [
     {
@@ -197,63 +197,67 @@
       "id": "turn360-blink",
       "name": "IDBOSS ID4 打转向自动360",
       "cat": "车机功能",
-      "version": "1.0.0",
+      "version": "1.1.5",
       "type": "daemon",
       "min_fw": "3001",
-      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E6%89%93%E8%BD%AC%E5%90%91%E8%87%AA%E5%8A%A8360-1.0.0.tar.gz",
-      "sha256": "6444ca137c24cdb88408c7c7510c6a7393fca2d9e007ff70c4427c3ad8c98670",
-      "size": 19103,
-      "desc": "低速打左/右转向灯自动弹出原厂 360 对应侧向视图，灯停后延时自动关；只走原厂 P 键/泊车 REST 接口，不注入 HMI、不改布局、不重启任何服务。 左转向 0~14 km/h 实车 4/4 弹出成功；受原厂约 17 km/h SPEED 锁限制（不破解固件）。",
-      "function": "低速（默认 ≤14 km/h）打左/右转向灯自动弹原厂 360 对应侧向视图，灯停后默认保持 10 秒再自动关；兼容原厂 0.4s 亮灭相位（1.2s 窗口），修正轻拨转向灯闪 3 下就停导致过早关闭的问题；用户手动关掉后退避 15 秒且等本轮灯灭再武装，绝不 0.5 秒抢开；被原厂约 17 km/h SPEED 锁打断后进入速度锁存，车速降回 ≤10 km/h 才恢复自动弹，不在 14~17 反复顶锁；只引用现有 HMI 客户端（不新建 clients），复用/请求 viewSwitches + activeNormal，仅在本插件拉起的画面被停灯/退出时关闭；单实例 flock、reload_on_hmi=false、异常重试 max_retries=2、连续内部异常熔断退出，绝不重启车机/服务/HMI；127.0.0.1:47710 只读健康检查，全部日志/状态只写 /data/idboss/state/，零 /tmp 残留。",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E6%89%93%E8%BD%AC%E5%90%91%E8%87%AA%E5%8A%A8360-1.1.5.tar.gz",
+      "sha256": "957dc0ec620d640b07454b9fd2c3fe19d8b71f843f8725d07c8face3c3228824",
+      "size": 26282,
+      "desc": "1.1.5 前部视野改用原厂 bumperProtection（前保险杠）视角：视野宽且不再叠加黄绿红距离线，实车确认；保留前部视角左右鸟瞰+前摄像头完整出图，1.1.4 连续反向转向立即重弹逻辑不变。",
+      "function": "1.1.5 左/右转向前部视角模式由 crossing 改为 bumperProtection：保留宽视野前摄像头画面，去掉原厂倒车感距离线（实车照片确认）；config.json 的 left_vps_mode/right_vps_mode 可热改。；1.1.4 外部关闭后的封锁记录关闭时的转向方向（左1/右2）；检测到立即改打反方向转向（左↔右）时当场解除封锁并清零上一方向3秒开启节流，马上重新弹出360；同一方向仍按原15秒退避+灯灭≥1.5秒执行。；只读 carifservice 内存 blinkingState（os.pread O_RDONLY，不写内存、不暂停进程）识别左/右转向，兼容 0.4s 亮灭相位；仅当实时车速 <= open_speed（默认 14.0 km/h，上限锁定 15.0）且泊车未激活时才自动开；车速未知一律不开；1.1.3 大屏视角改为原厂“前部”：left_view/right_view=frontView、left_vps_mode/right_vps_mode=crossing、view_bird=2D_BirdView；实车抓屏确认左边鸟瞰+右边前摄像头画面完整。单侧 sideViewLeft/Right 会右侧黑屏，已弃用。；1.1.2 修复右侧大屏黑屏：默认 left_view/right_view=sideViewBoth、left_vps_mode/right_vps_mode=sideViewFocusFrontRear、view_bird=2D_BirdView；车机实拍对比确认该组合显示原厂“左/右”双摄像头画面（左半为左侧、右半为右侧），单侧 sideViewLeft/sideViewRight 视角右侧大屏为黑。；1.1.1 修复 360 黑屏：请求视角时 vpsBirdView 固定携带 2D_BirdView（config.json 的 view_bird 可热改，仅允许 2D_BirdView/3D_BirdView，禁止回落 nothing）；实车组播计数验证：vpsBirdView=nothing 时暗屏仅 144~698 包/秒，2D_BirdView 时 sideViewLeft/sideViewRight 均约 2508 包/秒满流。；1.1.0 视角切换顺序改为：先 POST systemStates activeNormal 并回读激活，再 POST viewSwitches 指定视角（原厂规范要求不得对不可用视角发切换请求）；left_view/right_view/left_vps_mode/right_vps_mode 均支持 config.json 热改；1.1.0 只读检测 displaymanagement 的 currentVisibleSurfaces：记录开 360 前与关 360 后 CarLife/投屏画面是否在前台并写日志，绝不 attach 或改布局；CarLife 画面回到前台时由 CarLife 全屏插件自身看守恢复全屏；灯停后默认保持 10 秒才自动关；用户手动关闭后退避 15 秒并等灯灭 >=1.5s；被原厂约 17 km/h 速度锁打断后降到 <=10 km/h 才重新武装；只关本插件自己拉开的 360；/state 额外提供 view_avail_vps、ecu_views、last_open_vps、carlife_before_open/after_close 供上车核对右转向映射；单实例 flock + 127.0.0.1:47710 只读健康接口；所有日志写 /data/idboss/state/，零 /tmp 残留",
       "guide": [
-        "适用：ID.4 CROZZ 3001 / HCN1.1.153；低速 0~14 km/h 左转向已实车验证（15 分钟窗口 4/4 弹出成功，最高 81 km/h 高速段零误弹）。",
         "前置：IDBOSS 底座（含 /data/idboss/py311/bin/python3）；无需 ADB、无需 Java、无需联网。",
         "安装：8091 商店 →「仓库」→「同步目录」→ 找到「IDBOSS ID4 打转向自动360」→「在线安装」→「插件」页「启用」（安装包 enabled=true，启用后框架 20 秒内自动拉起）。",
         "默认行为：车速 <=14 km/h 打左/右转向灯自动弹对应侧向视图；转向灯停闪后保持 10 秒自动关闭（大众轻拨转向灯只闪约 3 下就停，所以默认给 10 秒而不是 5 秒）；车速超约 17 km/h 被原厂关掉后，等车速降回 10 km/h 以下才重新允许自动弹。",
         "自定义参数：改 /data/idboss/plugins/turn360-blink/config.json（open_speed、rearm_speed、close_delay、allow_hazard），保存后 5 秒内自动生效，不用重启插件；注意 config.json 在插件目录内，在线覆盖更新会恢复包内默认。",
         "验收：车机执行 /data/idboss/idboss status 看 turn360-blink 为运行；curl http://127.0.0.1:47710/health 看 ok=true、blink_ok=true；停车怠速打左转向灯应 1 秒内弹出侧向画面，停灯 10 秒后自动收回；整车下电再上电确认自动就位且 HMI/车机不被重启。",
-        "停用/卸载：商店插件页点「停用」或执行 /data/idboss/idboss stop turn360-blink（停用后不再自启）；卸载再删 /data/idboss/plugins/turn360-blink 目录即可，状态日志在 /data/idboss/state/turn360-blink.log 与 turn360-blink-status.json。"
+        "停用/卸载：商店插件页点「停用」或执行 /data/idboss/idboss stop turn360-blink（停用后不再自启）；卸载再删 /data/idboss/plugins/turn360-blink 目录即可，状态日志在 /data/idboss/state/turn360-blink.log 与 turn360-blink-status.json。",
+        "1.1.0 右转向排查配置：若右转向仍不出右侧画面，SSH 执行 curl -s http://127.0.0.1:47710/state 查看 view_avail_vps 与 ecu_views；改 /data/idboss/plugins/turn360-blink/config.json 里的 right_view（合法值：sideViewRight/frontView/rearView/sideViewBoth 等）或 right_vps_mode（如 crossing），5 秒内自动热生效，无需重启插件或车机。",
+        "1.1.1 黑屏修复：默认 view_bird=2D_BirdView；若日后改 config.json，切勿把 view_bird 设为 nothing，否则 ECU 会断掉 360 视频流导致黑屏。",
+        "1.1.2 验收：打左/右转向灯应弹出原厂 360 的“左/右”视角，左边鸟瞰+右边左右摄像头分屏都有画面；单侧 sideViewLeft/sideViewRight 已被实车抓屏证实会右侧黑屏，不要再改回去。",
+        "1.1.3 验收：打左/右转向灯弹出 360，左边鸟瞰+右边前部摄像头实时画面，右侧大屏不黑。",
+        "1.1.4 验收：左转向弹出360后关掉，马上打右转向应立刻再弹出；一直保持左转向时不会反复抢开；灯灭满1.5秒后再打灯也正常。",
+        "1.1.5 验收：打左/右转向弹出 360，右侧大屏为宽视野前部画面且无黄绿红距离线；左转关掉后马上打右转仍能立即再弹。"
       ],
-      "risk": "受原厂 16~17 km/h SPEED 速度锁限制，超过原厂限速后 360 会被原厂强制收回（纯软件官方接口绕不过，本插件不破解固件）；插件自身不重启车机、不重启 HMI、不做 Java attach、不注入 360 进程；若车机 360 正处于原厂激活状态而插件被商店 SIGKILL 强杀，画面可能保持原厂当前状态，可用原厂按键关闭或在插件页正常停用（停用走 SIGTERM 会自动收自己拉起的画面）。",
+      "risk": "受原厂 16~17 km/h SPEED 速度锁限制，超过原厂限速后 360 会被原厂强制收回（纯软件官方接口绕不过，本插件不破解固件）；插件自身不重启车机、不重启 HMI、不做 Java attach、不注入 360 进程。默认左右转向统一显示原厂前部 bumperProtection 视野（宽视野且无黄绿红距离线），如需侧向画面可在 config.json 热改 left_view/right_view 与 left_vps_mode/right_vps_mode（5 秒生效）。",
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/turn360-blink/README.md",
-      "note": "1.0.0：正式封装插件版（源自 2026-12-31 实车 15 分钟联动验证脚本并根治旧测试逻辑缺陷）。",
-      "whats_new": "打转向自动360 首个正式插件版：左/右低速打灯自动弹原厂侧向视图，停灯延时 10 秒自动关；修复轻拨闪3下早关、手动关后抢开、速度锁附近反复顶锁三处旧测试缺陷；零 Java attach、零改布局、零重启车机/服务。"
+      "note": "1.1.5 与 3001 车机实跑文件逐字节一致；前部 bumperProtection 宽视野无距离线、左关后马上右转立即重弹均已实车日志/照片确认；受原厂约 17 km/h 速度锁约束；旧 1.0.0 包保留未覆盖。",
+      "whats_new": "问题：1.0.0 打转向自动 360 切视角偶发请求被忽略、单侧视角右侧大屏黑屏，且缺少左右转向视角/模式自定义。解决了什么：1.1.0 改为先激活 activeNormal 并回读再发 viewSwitches；1.1.1 固定携带 2D_BirdView 根治断流黑屏；1.1.3 经实车抓屏确认左右转向统一走原厂 frontView 前部视野完整出图；1.1.4 修复左转关闭后马上打右转不弹（反向转向立即解除封锁重弹）；1.1.5 将前部模式由 crossing 改为 bumperProtection，实车照片确认视野宽且无黄绿红距离线。本次更新了什么：1) 版本升 1.1.5 另发新包 IDBOSS-ID4-打转向自动360-1.1.5.tar.gz（1.0.0 包保留不覆盖）；2) 包内文件直接取车机实跑目录原样打包（7 文件 sha256 一致），自检 27/27 通过；3) index.json 的 version/file_url/size/sha256/whats_new 与 plugins/turn360-blink/、CHECKSUMS.txt 同步并过仓库自检；4) 零 Java attach、零改布局、不重启车机。"
     },
     {
       "id": "voice-expand",
       "name": "IDBOSS ID4 语音扩展包",
       "cat": "语音",
-      "version": "0.3.1",
+      "version": "0.3.5",
       "type": "daemon",
       "min_fw": "3001",
-      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E8%AF%AD%E9%9F%B3%E6%89%A9%E5%B1%95%E5%8C%85-0.3.1.tar.gz",
-      "sha256": "bdf043d51db641c6d635c8e51097c4e45ce6cf04dd6a80b11452def56262eed2",
-      "size": 2573687,
-      "desc": "ID.4 CROZZ 3001 原厂语音扩展：WebSocket 实时订阅 engine2dm（断线自动回退轮询），补齐 39 条高频口令。0.3.0 根治“下一首/上一首”三个痛点：① 改 WebSocket 变化即推，不再因 120ms 轮询覆盖或慢动作阻塞丢口令，媒体独立通道不被空调慢指令卡住；② 媒体严格整句匹配，闲聊提到“切换下一首”不再误切歌；③ 开启原厂 SDS alwaysOn 连续对话（停止插件自动恢复原值），配合回声去重但同口令重说不再被吞，说完下一句可直接接着说上一首/下一首；④ 投屏按键缓存与 20 秒粘性、安卓 timeStamp 10 位秒、SMI 失败回退安卓媒体。不抢麦克风、不改原厂文件、不重启车机。",
-      "function": "遮阳帘：打开/关闭/半开/调到 N%（VIWI window motionControls 写 targetValue 0..100；仅 0/100 失败才尝试 motionState 或原厂 rsi-send）；媒体：下一首/上一首/暂停/继续播放/播放音乐；投屏会话在（20 秒内短暂 paused 粘性保持）或手机媒体在播走 /smartphoneintegration/keyEvents/（按键目录缓存 5 分钟、按下间隔 45ms，失败自动回退）；车机原生媒体或 SMI 失败走 /androidcontrol/mflKeyEvents/（type=next/previous/playPause，status=down/up+10 位秒级 timeStamp）；暂停/继续会追 playBtnState 引用对象读播放状态，已在目标状态不反切；HUD 歌词：打开/关闭/调亮/调暗/最亮/自动（127.0.0.1:8100，需已装 IDBOSS HUD 歌词插件）；音量：声音大点/小点/静音/取消静音/调到 N 或 N%（audiomanagement volumesettings 写 VolumeEntertainment.value；静音写 connections 的 FCT_AMP_USER_MUTE status=started/stopped；controls 兜底时间用 UTC）；空调/除霜：A/C 开/关、自动空调 开/关、内循环/外循环、前挡除雾 开/关、后窗除霜 开/关、最大除霜；走 /hvac/voiceControlDialogues/，command=aC/activateAutoMode/airCirculation/frontWindowHeater/rearWindowHeater/maxDefrost；风量/座椅/方向盘：风量 1..7 档/大点/小点（airVolumeAbsoluteValue commandValue=档位×2，zone 前排两侧）；主驾/副驾/全车座椅加热 1..3 档/开/关（seatHeating + seatHeatingAbsoluteValue commandValue=档位×2）；方向盘加热开/关/1..3 档（steeringWheelHeater + steeringWheelHeaterAbsoluteValue commandValue=档位×2）；打开/关闭只发开关，只有说“调到 N 档”才发绝对值；分页与兜底：所有 RSI 集合按 paging.next 翻页取全；voiceControlDialogues 404/405/501 或二次绝对值调用不可用回退直控；functionalFeedback 按 3001 枚举判成功/拒绝，commandIsPending/init 继续轮询最多约 1.5 秒，拒绝/未知/超时如实报失败；实时与去重：WebSocket 订阅 /sdsandroid/engine2dm 变化即推，断线自动重连且回退 120ms HTTP 轮询兜底；启动连接首帧快照跳过不重放；按内容+时间窗去重（51002 同文本 600ms、随后 51000/20009 同规则 1200ms 回声只执行一次），不再按非唯一的 requestId 或整包 sha 吞掉后一次口令；media.* 严格整句匹配，闲聊不触发；自检：curl http://127.0.0.1:47700/health（含 version）、/state（version=0.3.0，含 stream_ok/stream_err/stream_count/stream_reconnects）、/selftest（含 hvac/window 可达性、voice_dialogues_ok、android_base/android_ok）；/simulate 可不开语音直接验收匹配或执行；连续对话：启动时把 /sds/services 的 alwaysOn 从 off 改为 on 并读回确认（原本已是 on 则不改，唤醒词开关不动），SIGTERM 正常停止时自动恢复原值（800ms 内完成），不改原厂文件",
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-%E8%AF%AD%E9%9F%B3%E6%89%A9%E5%B1%95%E5%8C%85-0.3.5.tar.gz",
+      "sha256": "c992e4b4308c6660c9d0ec59ece15e2427a9ec29adc965698b7cf6f8df0a5e66",
+      "size": 2575581,
+      "desc": "ID.4 CROZZ 3001 原厂语音扩展：0.3.5 根治纯手机蓝牙 A2DP 下「上一首/下一首」失效（旧版走 androidcontrol/mflKeyEvents 只回 200 假成功不切歌），非投屏场景第一优先改走 btapp 原厂 KIPC 1011 切歌指令（与 HMI 手动点屏逐字节一致，200ms 后补 1019 刷新详情），失败才回退安卓/投屏键；保留 0.3.4 的 HTTP 40ms 直查 engine2dm、45 条规则、遮阳帘 motionState/targetValue 与 360 口令，切歌独立队列异步执行，不重启车机。",
+      "function": "遮阳帘：打开/关闭/半开/调到 N%（VIWI window motionControls 写 targetValue 0..100；仅 0/100 失败才尝试 motionState 或原厂 rsi-send）；媒体：下一首/上一首优先走 btapp 原厂 KIPC 1011 蓝牙通道（非投屏时不再被 mflKeyEvents 假成功拦截），投屏前台先走 /smartphoneintegration/keyEvents/ 失败回退蓝牙通道；暂停/继续播放/播放音乐保持原 SMI + mflKeyEvents 通道并追 playBtnState 状态避免反切；HUD 歌词：打开/关闭/调亮/调暗/最亮/自动（127.0.0.1:8100，需已装 IDBOSS HUD 歌词插件）；360 泊车影像（0.3.1 新增，严格整句匹配）：「打开360 / 开启360全景 / 把360打开」「关闭360 / 把360关了 / 退出360」；切视角「看左边 / 360切左视」「看右边 / 360切右视」「看前面 / 切前视」「看3D全景 / 3D视角」；走原厂泊车 REST（优先 ::1:49666/parking，注册表兜底），切视角前先 POST systemStates activeNormal 并回读激活，再 POST viewSwitches 并附 parkingClient 引用、读 views 记录；关闭发 notActive 并读回确认；音量：声音大点/小点/静音/取消静音/调到 N 或 N%（audiomanagement volumesettings 写 VolumeEntertainment.value；静音写 connections 的 FCT_AMP_USER_MUTE status=started/stopped；controls 兜底时间用 UTC）；空调/除霜：A/C 开/关、自动空调 开/关、内循环/外循环、前挡除雾 开/关、后窗除霜 开/关、最大除霜；走 /hvac/voiceControlDialogues/，command=aC/activateAutoMode/airCirculation/frontWindowHeater/rearWindowHeater/maxDefrost；风量/座椅/方向盘：风量 1..7 档/大点/小点（airVolumeAbsoluteValue commandValue=档位×2，zone 前排两侧）；主驾/副驾/全车座椅加热 1..3 档/开/关（seatHeating + seatHeatingAbsoluteValue commandValue=档位×2）；方向盘加热开/关/1..3 档（steeringWheelHeater + steeringWheelHeaterAbsoluteValue commandValue=档位×2）；打开/关闭只发开关，只有说“调到 N 档”才发绝对值；分页与兜底：所有 RSI 集合按 paging.next 翻页取全；voiceControlDialogues 404/405/501 或二次绝对值调用不可用回退直控；functionalFeedback 按 3001 枚举判成功/拒绝，commandIsPending/init 继续轮询最多约 1.5 秒，拒绝/未知/超时如实报失败；连续对话：启动时把 /sds/services 的 alwaysOn 从 off 改为 on 并读回确认（原本已是 on 则不改，唤醒词开关不动），SIGTERM 正常停止时自动恢复原值（800ms 内完成），不改原厂文件；实时监听与去重（0.3.5）：停用 WebSocket（3001 实测其 50ms 周期推送内容冻结不变），固定 HTTP GET /sdsandroid/engine2dm/ 每 40ms 直查；按槽位值变化触发（同一快照重复读到不重复执行，经过其他报文后再说同样口令照常执行），叠加 51002/20055 定稿 600ms、后续 20018/20009 回声 1200ms 去重；media.* 严格整句匹配，闲聊不触发；自检：curl http://127.0.0.1:47700/health（含 version=0.3.5）、/state（看 poll_ok=true、poll_count 持续增长、last_heard 是否抓到口令）、/selftest（含 hvac/window/media/parking 可达性）；/simulate 可不开语音直接验收匹配或执行",
       "guide": [
-        "适用：ID.4 CROZZ / 车机软件 3001；先装 IDBOSS ID4 底座 1.6.5，商店 8091 可用。",
-        "在线安装：http://<车机IP>:8091 → 上传插件包 → 选「IDBOSS-ID4-语音扩展包-0.3.0.tar.gz」安装 → 插件页启用；或在仓库同步后在「仓库」页在线安装。",
-        "离线安装：root SSH 执行 mkdir -p /data/idboss/plugins/voice-expand && tar -xzf /tmp/IDBOSS-ID4-语音扩展包-0.3.0.tar.gz -C /data/idboss/plugins/voice-expand，然后 idboss start voice-expand。",
-        "验收 1（只读）：curl -s http://127.0.0.1:47700/health；curl -s http://127.0.0.1:47700/state 看 version=0.3.0 且 stream_ok=true；curl -s http://127.0.0.1:47700/selftest 看 sds/hud/window/media/audio/hvac 六项，重点看 media 的 android_ok/smi_projection_active、hvac 的 voice_dialogues_ok；日志在 /data/idboss/state/voice-expand.log。",
-        "验收 2（不开口）：curl -s -X POST http://127.0.0.1:47700/simulate -d '{\"text\":\"打开前挡除雾\",\"execute\":false}' 只验匹配；execute 改 true 会真的执行动作，先确保驻车 P 挡。",
-        "验收 3（真口令，每类一句）：驻车 P 挡说「你好大众，打开空调」「关闭空调」「打开前挡除雾」「后窗除霜」「空调风3档」「主驾座椅加热2挡」「方向盘加热2挡」「打开遮阳帘」；投屏前台说「下一首/上一首/暂停/继续播放」，切到汽水音乐再各说一次；看 /state 的 last_rule/last_action/last_result/ok 和实际车控效果。",
-        "停用/回滚：商店插件页停用，或 idboss stop voice-expand；卸载删除 /data/idboss/plugins/voice-expand 即可，本插件不在 /data 以外写任何东西，原厂语音保持原样。",
-        "红线：禁止 systemctl stop/restart vw-hmi、speech-cn、sds-cn；本插件不会碰它们；日志不写歌词正文，不抓屏。",
-        "说明：原厂语音可能仍自己播一句「暂不支持」的 TTS，这是原厂的，本插件只负责把动作执行，不改原厂播报文案；实车效果以每类实测为准。"
+        "适用：ID.4 CROZZ / 车机软件 3001；先装 IDBOSS ID4 底座，商店 8091 可用。",
+        "在线安装：http://<车机IP>:8091 → 上传插件包 → 选「IDBOSS-ID4-语音扩展包-0.3.5.tar.gz」安装 → 插件页启用；或在仓库同步后在线安装。",
+        "离线安装：先 /data/idboss/idboss stop voice-expand，备份旧目录后 tar -xzf IDBOSS-ID4-语音扩展包-0.3.5.tar.gz -C /data/idboss/plugins/（顶层已是 voice-expand/），再 /data/idboss/idboss start voice-expand 并 /data/idboss/idboss on voice-expand 恢复自启。",
+        "验收 1（只读）：curl -s http://127.0.0.1:47700/health；curl -s http://127.0.0.1:47700/state 确认 version=0.3.5、poll_ok=true 且间隔 1 秒两次查看 poll_count 持续增长（不再看 stream_ok）；/selftest 检查 sds/hud/window/media/audio/hvac/parking；日志 /data/idboss/state/voice-expand.log。",
+        "验收 2（不开口）：curl -s -X POST http://127.0.0.1:47700/simulate -d '{\"text\":\"打开前挡除雾\",\"execute\":false}' 只验匹配；execute 改 true 会真执行（先确认 P 挡）。",
+        "验收 3（真口令）：说「你好大众，下一首」「你好大众，打开遮阳帘」「你好大众，关闭360」「看左边」「看右边」；说后看 /state 的 last_heard、last_rule、last_result 与日志 [执行] 行，确认真实动作生效；原厂语音可能仍播自己的提示音，本插件不改原厂 TTS。",
+        "停用/回滚：商店插件页停用，或 /data/idboss/idboss stop voice-expand；本插件不在 /data 以外写文件，原厂语音保持原样。",
+        "红线：禁止 systemctl stop/restart vw-hmi、speech-cn、sds-cn；本插件不会碰它们；日志不写歌词正文，不抓屏。"
       ],
-      "risk": "仅 ID.4 CROZZ 3001 适用；需要 IDBOSS 底座已装、root 权限，不需要 ADB/Python。不杀原厂语音进程、不改原厂文件、不重启车机。0.3.0 的 WebSocket 订阅协议、alwaysOn 开启与恢复、SMI/安卓媒体接口此前已在 3001 实车单独验证可写/可订阅；0.3.0 整体安装后的 /health /state /selftest 与非语音执行已实测，真实开口连续多句切歌（alwaysOn 免唤醒聆听窗口内的识别与 51002 推送）及音乐实际切换需用户口述最终验收，不把接口 2xx 冒充实际切歌成功。未装 IDBOSS HUD 歌词插件时歌词口令会失败，不影响其他口令。",
+      "risk": "仅 ID.4 CROZZ 3001 适用；需 IDBOSS 底座已装、root 权限。不杀原厂语音进程、不改原厂文件、不重启车机。0.3.4 的 20055/20018 报文格式来自 3001 实车原样抓包并写入单元测试；整包安装后的动作效果以实车用户口述验收为准。 补充：0.3.5 纯手机蓝牙「上一首/下一首」已于 2027-01-01 实车用户口述验收通过（日志确认走原厂蓝牙 KIPC 通道执行成功且歌曲真实切换）；语音播报「抱歉，我还不会这项操作」为原厂语音自身的不支持提示，在不修改原厂文件/不拦截原厂语音的前提下无法消除，不影响实际切歌动作。",
       "status": "listed",
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/voice-expand/README.md",
       "verify": "tested_not_verified",
-      "whats_new": "问题：0.3.0 的语音包只能管车控和切歌，360 泊车影像还得手动拧旋钮或点屏；而且商店清单里语音包一直写着 0.3.0，车上实际已经装了 0.3.1，两边版本对不上，页面上看着像“没有更新”。解决了什么：0.3.1 新增 6 条 360 泊车影像口令——「打开360」「关闭360」「看左边」「看右边」「看前面」「看3D全景」，先激活 360 再切视角、并回读 parkingState 确认，严格整句匹配、闲聊提到这些词不会误触发，独立队列不占用切歌通道；0.3.0 的 WebSocket 实时订阅、alwaysOn 连续对话、媒体严格整句匹配全部保留，口令总数 45 条。本次更新了什么：版本升 0.3.1 另发新包（0.3.0 包保留不覆盖）；manifest、rules.json、run.sh 头注释、二进制内建版本四处统一为 0.3.1（发版前 scripts/check_version.sh 自检通过）；index.json 的 version/file_url/size/sha256 同步为本包；本插件不碰麦克风、不改原厂文件、不重启车机。",
-      "note": "0.3.1 在 3001 实车已安装并运行（/health 报 0.3.1、stream_ok=true）；6 条 360 口令的实车口述验收待车主确认；旧 0.3.0 包保留未覆盖。"
+      "whats_new": "问题：0.3.1 语音包在纯手机蓝牙音乐（A2DP、未投屏）下说「下一首/上一首」不切歌（走 androidcontrol/mflKeyEvents 返回 200 假成功，或 WebSocket 推送冻结漏口令），与车上新版进度脱节。解决了什么：0.3.5 非投屏切歌第一优先改走 btapp 原厂蓝牙 KIPC 1011 切歌通道（与 HMI 手动点屏指令一致，200ms 后补 1019 刷新详情），失败才回退；停用冻结的 WebSocket，改为 HTTP 40ms 直查 engine2dm 并按槽位变化+回声去重触发；已在实车口述「下一首/上一首」验证真实切歌通过。本次更新了什么：1) 版本升 0.3.5 另发新包 IDBOSS-ID4-语音扩展包-0.3.5.tar.gz（旧包保留不覆盖）；2) 保留 45 条规则、遮阳帘 motionState/targetValue 与 360 泊车口令；3) index.json 的 version/file_url/size/sha256/whats_new 同步本包并过 scripts/check_version.sh、scripts/check_packages.sh 自检；4) 不碰原厂文件、不重启车机。注：原厂语音仍会播报「不会这项操作」，动作已真实执行。",
+      "note": "0.3.5 与 3001 车机正在运行的文件逐字节一致（7 个文件 sha256 全部核对相同），纯蓝牙上一首/下一首已实车口述验收通过；原厂「不会这项操作」提示话术未消除（动作正常执行）；旧 0.3.1 安装包保留未覆盖。"
     }
   ],
-  "note": "IDBOSS ID4 公开市场清单：共 8 个插件（语音扩展包 voice-expand 升级 0.3.1：WebSocket 实时推送 + 连续对话 + 防闲聊误切歌；含「打转向自动360」turn360-blink 1.0.0；HUD 蓝牙歌词 0.1.6）。CarLife 全屏只留 V14 一版；HUD 歌词 2 个可同时启用。"
+  "note": "IDBOSS ID4 公开市场清单：共 8 个插件（语音扩展包 voice-expand 升级 0.3.5：纯手机蓝牙上一首/下一首走原厂 KIPC 通道实车验收通过，保留 45 条口令；打转向自动360 turn360-blink 升级 1.1.5：前部 bumperProtection 宽视野无距离线、反向转向立即重弹；HUD 蓝牙歌词 0.2.6）。CarLife 全屏只留 V14 一版。"
 }

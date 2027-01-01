@@ -11,8 +11,9 @@
 ## 默认行为
 
 1. **何时弹**：转向灯正在闪烁（兼容原厂 0.4s 亮 / 灭交替相位，用 1.2s 时间窗判定）、实时车速新鲜且 **≤14.0 km/h**、泊车当前 `notActive`、未处于退避/锁存。
-2. **弹什么**：左转向请求 `sideViewLeft`，右转向请求 `sideViewRight`（先 `POST /parking/viewSwitches/` 带现有 HMI 客户端引用，再 `POST systemStates {"parkingState":"activeNormal"}`，并回读确认真正进入激活态才算成功）。
-   - 说明：原厂 `views` 状态里 `vps` 常回显 `frontView / crossing`（视图管理器的合成映射），不代表侧向请求没生效——左转向已肉眼确认出画面；**右转向 `sideViewRight` 接口同链成功，右向具体出哪幅画面待实车肉眼复核**。
+2. **弹什么（1.1.5 实车确认当前默认）**：先 `POST systemStates {"parkingState":"activeNormal"}` 并回读激活，再 `POST /parking/viewSwitches/` 请求 `frontView` + `vpsMode=bumperProtection` + `vpsBirdView=2D_BirdView`（左右转向相同）。实车照片确认：右侧大屏为宽视野前部摄像头画面，左侧鸟瞰，**没有黄绿红距离线**。`config.json` 的 `left_view/right_view/left_vps_mode/right_vps_mode/view_bird` 支持热改；原厂模式里 `crossing` 视野宽但带原厂距离线，`parkBox` 不带线但视野偏窄，`parallelToRoad` 带线，`bumperProtection` 是实测“宽视野+不带线”的组合。
+   - **开关 360 后回 CarLife（边界说清楚）**：只读轮询 `displaymanagement`（`::1:49600`）的 `currentVisibleSurfaces`，在日志和 `/state` 里记录 `carlife_before_open` 与 `carlife_after_close`。插件不 attach HMI、不替别的插件写布局；收回 360 后若 CarLife 投屏面回到前台，CarLife 全屏插件自身的 `watch.sh` 会自动恢复铺满。
+   - 说明：原厂 `views` 状态里 `vps` 可能回显合成映射，不代表实际画面；以实车肉眼/照片为准，不拿 HTTP 200 冒充画面正确。
 3. **何时关**：转向灯停止闪烁满 **10 秒**（`close_delay`）才发一次 `notActive` 收回。
    - 为什么默认 10 秒而不是 5 秒：大众轻拨转向灯只闪约 3 下就自动停，5 秒会把刚弹出来的 360 又马上关掉。
    - 重试最多 3 次（间隔 3 秒），关不动就放弃本轮，绝不死循环发关闭。
