@@ -1,9 +1,9 @@
 #!/data/idboss/py311/bin/python3
 # -*- coding: utf-8 -*-
-# Bluetooth media lyric -> HUD (IDBOSS) v7.1
+# Bluetooth media lyric -> HUD (IDBOSS) v8.0
 # 10Hz fast window scan + 2Hz full fallback, wrap-safe, auto resync when timestamp drifts.
 # v7.1：真空闲升沿秒认 + 首句直显（最短时间上屏）+ 旧句状态比对，隔夜残留不外漏。
-import os, sys, time, json, socket, urllib.request
+import os, sys, re, time, json, socket, urllib.request
 
 HUD = 'http://127.0.0.1:8100/lyric'
 PIDFILE = '/tmp/bt_hud_lyric.pid'
@@ -17,16 +17,19 @@ FAST_ABOVE = 1024 * 1024
 PUSH_REFRESH = 0.8
 MAX_FWD_US = 600000000
 STALL_RESYNC = 4.0     # 一句词停 4 秒才重扫（原来 2.5 秒，重扫是双份全区扫，太费）
-IDLE_CLEAR = 3.0      # 非播放连续 3 秒才清 HUD（原来 1 秒，切歌空档一闪一灭）
+IDLE_CLEAR = 8.0      # v7.2：切歌空档/暂停状态抖动 3 秒就清会闪，放宽到 8 秒
 IDLE_RECLEAR = 60.0   # 空闲期间每 60 秒补清一次，防某次清理失败留残句
-STALL_CLEAR = 45.0    # 报 playing 但歌词时间戳 12 秒不动 = 假播放，清屏
+STALL_CLEAR = 75.0      # v7.7：一句词念 30 秒以上很常见（慢歌长句实测 40 秒），30 秒就擦会把正在唱的词擦掉
 PROBE_EVERY = 0.25    # 待确认时每 0.25 秒轻探一次（原来 1 秒，切歌后空白太久）
 PLAY_DEBOUNCE = 2.5   # 蓝牙报播放/暂停必须稳定这么久才认，防状态抖动导致歌词一闪一灭
-CONFIRM_LINES = 2     # 连上后必须看到歌词时间戳连续前进 2 次，才算真的在放歌
+CONFIRM_LINES = 1     # v7.3：一次真实推进就放行（原来要 2 次，实测开播白等 28~31 秒）
 CONFIRM_WINDOW = 20.0  # 两次前进必须在 5 秒内，否则重新计数（单条旧歌词永远过不了门）
 TRUST_IDLE = 2.0      # v7.1 真空闲坐实这么久后，一升沿直接认播放（不再等 2.5 秒去抖）
-FIRST_VERIFY = 4.0    # v7.1 首句直显后 4 秒时间戳没前进 = 旧句，撤下来进闸门
+FIRST_VERIFY = 4.0    # v7.3：无状态文件时首句兜底验收 4 秒（正常有状态走 state 比对，不走这条）
 STATE_FILE = '/data/local/hud/bt_hud_lyric.state'
+# v7.4：作词/作曲/编曲…这些是歌曲元信息，不是歌词，绝不能打到 HUD
+META_RE = re.compile(r'^(作词|作曲|编曲|制作人|制作|监制|出品|发行|演唱|原唱|词|曲|混音|录音|吉他|贝斯|鼓|和声|弦乐|母带|统筹|企划|策划|OP|SP)\s*[:：]')
+
 
 def log(msg):
     try:
@@ -190,7 +193,7 @@ def main():
     open(PIDFILE, 'w').write(str(os.getpid()))
     now0 = time.time()
     clear_ok = push_lyric('')
-    log('bt_hud_lyric v7.1 start (trust-idle+first-live+stale-state) pid=%d clear=%s' % (os.getpid(), clear_ok))
+    log('bt_hud_lyric v8.0 start (meta-never-push+gate-direct+idle-debounce+keepalive+stall-hold) pid=%d clear=%s' % (os.getpid(), clear_ok))
     pid = None
     region = None
     last_map_check = 0.0
@@ -198,6 +201,7 @@ def main():
     last_ts = -1
     last_title = ''
     last_sid = ''
+    last_meta_ts = -1
     last_post = 0.0
     last_change = 0.0
     last_full = 0.0
@@ -263,7 +267,7 @@ def main():
                 fast_back = p and (not stall_nagged) and (now - last_progress <= 3.0)
                 trust_up = bool(p) and idle_trust
                 if fast_back:
-                    playing = True; pending = None
+                    playing = True; pending = None; idle_since = 0.0
                     log('mediaBTAudio playing=True (抖动恢复，保留当前词)')
                 elif trust_up or (pending is not None and now - pending_since >= PLAY_DEBOUNCE):
                     pending = None
@@ -288,7 +292,14 @@ def main():
                         # 隔夜缓存随蓝牙补发的旧句与上次显示的一致，才判定为残留、清屏进闸门；
                         # 直显后 FIRST_VERIFY 秒内时间戳没前进，也同样撤下来（兜底）。
                         st_ts, st_sid, st_title = load_state()
-                        stale = bool(base) and st_ts >= 0 and base[0] == st_ts and (not st_sid or base[2] == st_sid)
+                        try:
+                            st_age = time.time() - os.path.getmtime(STATE_FILE)
+                        except Exception:
+                            st_age = 99999.0
+                        # v8.0：state 里存的就是「上次真正显示的那句」。只有它超过 10 分钟没更新（跨夜/长期没听）
+                        # 才算隔夜残留；几分钟内写的就是当前正在唱的这句，必须立刻上屏，
+                        # 否则一行词停住时要白等下一句才出字（实测空屏 30 秒以上）。
+                        stale = bool(base) and st_ts >= 0 and base[0] == st_ts and (not st_sid or base[2] == st_sid) and st_age > 600.0
                         if base and not stale:
                             last_ts = base[0]; last_addr = base[3]
                             last_title = base[1]; last_sid = base[2]
@@ -306,6 +317,8 @@ def main():
                                 clear_ok = False
                             log('live-first id=%s clear=%s' % (base[2], not clear_ok))
                         else:
+                            # v7.3：旧句一律不上屏（v7.2 让它先上屏，结果切歌/开播时把上一首的词挂在风挡上，
+                            # 被实车抓到）。这里直接清屏进闸门，闸门只等 1 次真实推进就放行，照样秒出词。
                             stall_nagged = True
                             confirm_count = 0
                             okc = push_lyric('')
@@ -355,6 +368,25 @@ def main():
                 elif confirm_count and now - last_progress > CONFIRM_WINDOW:
                     confirm_count = 0
                     log('gate-reset no-progress')
+                elif last_clear > 0 and now - last_clear >= 4.0:
+                    # v8.0 闸门兜底：进闸门后 4 秒还没有任何新句推进，而且 state 是新鲜的
+                    # （几分钟内刚写过）——说明刚才真在放歌，当前扫到的这句就是正在唱的词，
+                    # 直接上屏，不再白等下一句（实测启动后空等 14 秒才出词）。
+                    # 隔夜残留场景 state 很旧，不会走到这里，不会把昨天的词挂上去。
+                    try:
+                        st_age2 = time.time() - os.path.getmtime(STATE_FILE)
+                    except Exception:
+                        st_age2 = 99999.0
+                    pr2 = full_scan(pid, region, -1)
+                    if pr2 and pr2[1] and (not META_RE.match(pr2[1])) and st_age2 <= 600.0:
+                        last_ts = pr2[0]; last_addr = pr2[3]
+                        last_title = pr2[1]; last_sid = pr2[2]
+                        stall_nagged = False; last_change = now
+                        confirm_count = 0; last_progress = now; first_shown = 0.0
+                        if push_lyric(pr2[1]):
+                            last_post = now; clear_ok = False
+                            save_state(pr2[0], pr2[2], pr2[1])
+                        log('gate-direct id=%s age=%.0f' % (pr2[2], st_age2))
         if playing and pid and region and (not stall_nagged):
             if last_addr is None or now - last_full >= FULL_EVERY:
                 best = full_scan(pid, region, last_ts)
@@ -374,7 +406,24 @@ def main():
                     last_addr = addr
                     last_progress = now
                     stall_nagged = False
-                if best and title and (not stall_nagged) and (title != last_title or (sid and sid != last_sid)):
+                if best and title and META_RE.match(title):
+                    # v7.4：扫到的是「作曲：xx / 作词：xx」这类元信息（换歌或开头才出现），
+                    # 它不是歌词。把它当换歌信号：清掉上一首的残句，绝不把元信息打到风挡上。
+                    if ts != last_meta_ts:
+                        last_meta_ts = ts
+                        last_title = ''
+                        last_sid = sid
+                        last_change = now
+                        first_shown = 0.0
+                        okc = push_lyric('')
+                        if okc:
+                            clear_ok = True; last_clear = now
+                        save_state(ts, sid, '')
+                        log('meta-line clear id=%s ok=%s' % (sid, okc))
+                # v7.9：元信息行除了「首次出现时清屏」之外，还必须永远不许进上屏分支。
+                # 原先只靠 if ts != last_meta_ts 清一次，第二轮 ts 相同、last_title 已被置空，
+                # 于是掉进这个 elif 把「作曲：伍乐城」当歌词推上风挡（实测 09:14:50 抓到的）。
+                elif best and title and (not stall_nagged) and (not META_RE.match(title)) and (title != last_title or (sid and sid != last_sid)):
                     last_title = title
                     last_sid = sid
                     last_change = now
@@ -407,15 +456,23 @@ def main():
                             save_state(rts, rsid, rtitle)
                         elif now - last_err_log > 10:
                             log('push failed'); last_err_log = now
-            if last_title and now - last_post >= PUSH_REFRESH:
-                if push_lyric(last_title):
-                    last_post = now
-                elif now - last_err_log > 10:
-                    log('refresh failed'); last_err_log = now
+        # v7.7 心跳续刷：HUD daemon 实测收到歌词后约 10 秒不再收到刷新就自己清空
+        # （手动推一句后 t+9s 仍有字、t+12s 变空）。原来只在「播放中且不在闸门」时刷新，
+        # 播放状态一抖进闸门就停刷 → 10 秒后屏幕必灭，这是「一下有一下没有」的另一半。
+        # 现在只要屏上有词就无条件续刷，与播放状态、闸门状态无关。
+        if last_title and now - last_post >= PUSH_REFRESH:
+            if push_lyric(last_title):
+                last_post = now
+            elif now - last_err_log > 10:
+                log('refresh failed'); last_err_log = now
         # v6.3/v6.8：不播放就清 HUD（下车、断蓝牙、暂停后都不留上一首）
         # 清屏失败（daemon 还没拉起/重启）不会等 60 秒，每 0.5 秒重试直到成功
         if not playing:
-            due = (idle_since and now - idle_since >= IDLE_CLEAR) or (not clear_ok) or (now - last_clear >= IDLE_RECLEAR)
+            # v7.6 真凶修复：clear_ok 表示「屏上现在是空的」，一旦推了歌词它必然变 False。
+            # 原来把 (not clear_ok) 当成立即清屏的理由 → 只要在放歌，播放状态一抖到 pause
+            # 就当场擦屏，IDLE_CLEAR=8 秒去抖完全失效，这就是「一下有一下没有」。
+            # 改成只在「从来没成功清过屏」时才不等，其余一律按 IDLE_CLEAR / IDLE_RECLEAR。
+            due = (idle_since and now - idle_since >= IDLE_CLEAR) or (last_clear <= 0) or (now - last_clear >= IDLE_RECLEAR)
             if due and now - last_clear_try >= 0.5:
                 last_clear_try = now
                 okc = push_lyric('')
@@ -444,15 +501,25 @@ def main():
             log('first-stale clear ok=%s' % okc)
         # 报 playing 但歌词时间戳不动（隔夜假播放/暂停状态没复位）：清屏并退回闸门
         if playing and (not stall_nagged) and now - last_progress >= STALL_CLEAR:
-            okc = push_lyric('')
-            if okc:
-                clear_ok = True
-            last_title = ''; last_sid = ''
-            last_clear = now; last_clear_try = now
-            stall_nagged = True
-            confirm_count = 0
-            last_probe = now
-            log('stall-clear ok=%s' % okc)
+            # v7.8：判「停滞」前先看是不是同一首歌的同一句。同一首（sid 一致）里歌词区停着不动，
+            # 通常是这句还在唱 / 歌尾长句，擦掉会让屏幕长时间空着（实测「我一言难尽」停句 2.5 分钟
+            # 被擦，空屏 80 秒）。只有 sid 变了（换歌）或根本扫不到句，才清屏退回闸门。
+            cur = None
+            if pid and region:
+                cur = full_scan(pid, region, -1)
+            if cur and last_sid and cur[2] == last_sid:
+                last_progress = now; last_probe = now
+                log('stall-hold id=%s (同一首停句，保持显示)' % cur[2])
+            else:
+                okc = push_lyric('')
+                if okc:
+                    clear_ok = True
+                last_title = ''; last_sid = ''
+                last_clear = now; last_clear_try = now
+                stall_nagged = True
+                confirm_count = 0
+                last_probe = now
+                log('stall-clear ok=%s' % okc)
         time.sleep(LOOP)
 
 if __name__ == '__main__':
