@@ -69,12 +69,12 @@
       "id": "hud-bt-lyric",
       "name": "IDBOSS ID4 HUD 蓝牙歌词",
       "cat": "显示",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "type": "daemon",
       "min_fw": "3001",
-      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-HUD%E8%93%9D%E7%89%99%E6%AD%8C%E8%AF%8D-0.2.5.tar.gz",
-      "sha256": "8598192290819753444add2b2cc308d4ce2d0ce6ab0d99c421a3a6794fe900b9",
-      "size": 4816938,
+      "file_url": "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/packages/IDBOSS-ID4-HUD%E8%93%9D%E7%89%99%E6%AD%8C%E8%AF%8D-0.2.6.tar.gz",
+      "sha256": "c60a6b06ce33f5742e39ce3cd30ad41898139e2adffbc50d586d1539955fc88d",
+      "size": 4816868,
       "desc": "ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件①）：只管手机蓝牙连接/蓝牙媒体播放，把当前歌词逐句投到 AR-HUD；只管蓝牙，不抢 CarLife 的歌词。红绿灯倒计时已移除，不抓屏。0.2.5（v8.2）根治「用手机跟车机说话、接电话时歌词就没了，只有切歌才又出现」：蓝牙音乐被电话、语音助手、对讲抢麦时 mediaBTAudio 的 playStatus 从 playing 变 paused，旧版把它当停播，8 秒就擦屏，恢复后还要等下一句真实推进才重新出词。本版改为：暂停=保屏（当前句锁住并继续心跳续刷），只有音频源真 stopped/idle 满 20 秒（下车、断蓝牙）或长暂停满 5 分钟才清屏，恢复播放立刻续上。实测 24 次连续采样 SAME=24 / 空屏 0 / 元信息漏推 0，中间一次 idle 抖动屏幕照旧保持；dry-run 实测 paused ",
       "function": "为什么「一下有一下没有」：HUD daemon 自带 10 秒无刷新自动清空，而取词器只在「播放中且不在确认闸门」时才刷新；车机蓝牙播放状态会反复跳（实测 5 分钟 16 次），一跳就进闸门→停刷→屏幕 10 秒后灭，恢复后再白等下一句才出词。另有两处：进闸门后必须等新一句推进才放行，启动时白等 14~31 秒；元信息行（作曲/作词/编曲…）只清一次屏，第二轮被当歌词推上风挡。v8.0 改法：①心跳续刷与播放/闸门状态解耦，屏上有词就一直刷；②闸门 4 秒兜底直显当前句（仅 state 10 分钟内写过才启用）；③元信息行永不上屏；④同曲停句不擦屏（STALL_CLEAR 75 秒 + sid 相同即保持）；⑤播放抖动回落保留当前词，清屏改由 IDLE_CLEAR=8 秒判定。实测 30 次连续采样真词与 HUD 渲染 100% 同步、零空屏、零元信息漏推。",
       "guide": [
@@ -104,8 +104,8 @@
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/hud-bt-lyric/README.md",
       "verify": "tested_not_verified",
-      "whats_new": "0.2.5（v8.2）：说话/接电话歌词不再消失。暂停=保屏续刷，真停 20 秒/长暂停 5 分钟才清屏，恢复播放立刻续上。",
-      "note": "只替换 bt_hud_lyric.py 并自动重启，不重装本体、不重启车机。"
+      "whats_new": "0.2.6（v8.3）：换歌后不再只挂曲名。新增块内 f2 曲名比对（f1 等于曲名判为歌名不上屏，只发曲名的播放器 45 秒后兜底显示），元信息关键词扩到 作词/作曲/编曲人/校对/翻译/贡献者/滚动歌词/上传，元信息清屏后重置扫描基点修掉清屏后空窗 90 秒，首句直显/闸门兜底/重扫三个入口统一过滤。实测 20/20 同步、零空屏、零元信息上屏。",
+      "note": "只替换 bt_hud_lyric.py 并自动重启，不重装 HUD 本体、不重启车机"
     },
     {
       "id": "hud-carlife-lyric",

@@ -1,6 +1,6 @@
 #!/data/idboss/py311/bin/python3
 # -*- coding: utf-8 -*-
-# Bluetooth media lyric -> HUD (IDBOSS) v8.2
+# Bluetooth media lyric -> HUD (IDBOSS) v8.3
 # v8.2：暂停/通话/语音抢麦不再清屏（只有源真 stop 或长暂停才清），恢复播放立即续显示
 # 10Hz fast window scan + 2Hz full fallback, wrap-safe, auto resync when timestamp drifts.
 # v7.1：真空闲升沿秒认 + 首句直显（最短时间上屏）+ 旧句状态比对，隔夜残留不外漏。
@@ -29,6 +29,8 @@ CONFIRM_LINES = 1     # v7.3：一次真实推进就放行（原来要 2 次，�
 CONFIRM_WINDOW = 20.0  # 两次前进必须在 5 秒内，否则重新计数（单条旧歌词永远过不了门）
 TRUST_IDLE = 2.0      # v7.1 真空闲坐实这么久后，一升沿直接认播放（不再等 2.5 秒去抖）
 FIRST_VERIFY = 4.0    # v7.3：无状态文件时首句兜底验收 4 秒（正常有状态走 state 比对，不走这条）
+TITLE_ONLY_HOLD = 45.0  # v8.3：只扫到曲名/歌词头时最多忍 45 秒，超时才退让显示曲名，避免长期空屏
+META_ONLY = [0.0]      # v8.3：只有曲名/文件头的时间起点（模块级，供 lyric_text_ok 用）
 STATE_FILE = '/data/local/hud/bt_hud_lyric.state'
 # v8.2 排障开关：dry-run 不推屏不改状态，可离线验证暂停/停止判定（生产不设即原样）
 DRY = os.environ.get('BT_HUD_DRY') == '1'
@@ -38,7 +40,52 @@ if DRY:
     LOGFILE = '/data/local/hud/bt_hud_lyric_dry.log'
     STATE_FILE = '/data/local/hud/bt_hud_lyric_dry.state'
 # v7.4：作词/作曲/编曲…这些是歌曲元信息，不是歌词，绝不能打到 HUD
-META_RE = re.compile(r'^(作词|作曲|编曲|制作人|制作|监制|出品|发行|演唱|原唱|词|曲|混音|录音|吉他|贝斯|鼓|和声|弦乐|母带|统筹|企划|策划|OP|SP)\s*[:：]')
+META_RE = re.compile(r'^(作词|作曲|编曲人|编曲|制作人|制作|监制|出品|发行|演唱|原唱|词|曲|混音|录音|吉他|贝斯|鼓|和声|弦乐|母带|统筹|企划|策划|校对|翻译|贡献者|滚动歌词|歌词|上传|转码|OP|SP)\s*[:：]')
+META_WORDS = ('滚动歌词', '歌词贡献', '贡献者', '本歌词', 'lrc', 'http', '.com', '.cn', '@')  # v8.3：歌词文件尾巴这类整行垃圾
+def blk_text(pid, addr, idx):
+    # v8.3：按块起点重读第 idx 个字段（1=f1 当前行 2=f2 曲名—歌手）
+    try:
+        with open('/proc/%d/mem' % pid, 'rb', 0) as f:
+            f.seek(addr)
+            data = f.read(512)
+    except Exception:
+        return ''
+    j = 0
+    for n in range(8):
+        if j + 8 > len(data):
+            return ''
+        if data[j:j+2] != (n + 1).to_bytes(2, 'little') or data[j+2:j+4] != b'\x6a\x00':
+            return ''
+        ln = data[j+4]
+        if j + 5 + ln > len(data):
+            return ''
+        if n + 1 == idx:
+            return data[j+5:j+5+ln].decode('utf-8', 'ignore').strip('\x00 \r\n\t')
+        j = j + 5 + ln + 3
+    return ''
+
+def lyric_text_ok(pid, addr, text):
+    # v8.3 实车采集到的真相：蓝牙堆里每块 f1=当前行、f2=「曲名 — 歌手」。
+    # 换歌瞬间 f1 会被填成曲名本身（实测「兄弟抱一下」挂屏 90 秒没歌词），
+    # 歌词文件尾巴的「滚动歌词贡献者：xx」也会当歌词推上去。两者都不许上风挡。
+    t = (text or '').strip()
+    if not t:
+        return False
+    bad = bool(META_RE.match(t)) or any(w in t for w in META_WORDS)
+    if not bad:
+        t2 = blk_text(pid, addr, 2)
+        if t2:
+            name = re.split(r'\s*[—–~-]{1,2}\s*', t2)[0].strip()
+            nt = re.sub(r'[\s（）()\[\]【】「」]', '', t)
+            nn = re.sub(r'[\s（）()\[\]【】「」]', '', name)
+            if len(name) >= 2 and (nt == nn or (len(nt) >= 3 and nn.startswith(nt) and len(nn) - len(nt) <= 6)):
+                bad = True
+    if bad:
+        if not META_ONLY[0]:
+            META_ONLY[0] = time.time()
+        return bool(time.time() - META_ONLY[0] >= TITLE_ONLY_HOLD)
+    META_ONLY[0] = 0.0
+    return True
 
 
 def log(msg):
@@ -218,7 +265,7 @@ def main():
     open(PIDFILE, 'w').write(str(os.getpid()))
     now0 = time.time()
     clear_ok = push_lyric('')
-    log('bt_hud_lyric v8.2 start (pause-hold+stop-20s+pause-long-300s+keepalive+stall-hold) pid=%d clear=%s' % (os.getpid(), clear_ok))
+    log('bt_hud_lyric v8.3 start (pause-hold+stop-20s+pause-long-300s+keepalive+stall-hold+title-meta) pid=%d clear=%s' % (os.getpid(), clear_ok))
     pid = None
     region = None
     last_map_check = 0.0
@@ -326,7 +373,15 @@ def main():
                         # 才算隔夜残留；几分钟内写的就是当前正在唱的这句，必须立刻上屏，
                         # 否则一行词停住时要白等下一句才出字（实测空屏 30 秒以上）。
                         stale = bool(base) and st_ts >= 0 and base[0] == st_ts and (not st_sid or base[2] == st_sid) and st_age > 600.0
-                        if base and not stale:
+                        if base and not stale and (not lyric_text_ok(pid, base[3], base[1])):
+                            # v8.3：扫到的是曲名或歌词文件头，不是正在唱的歌词，绝不挂上风挡
+                            last_ts = base[0]; last_addr = base[3]
+                            last_title = ''; last_sid = ''
+                            stall_nagged = True; confirm_count = 0
+                            okc0 = push_lyric('')
+                            clear_ok = okc0; last_clear = now; last_clear_try = now
+                            log('title-meta skip id=%s' % base[2])
+                        elif base and not stale:
                             last_ts = base[0]; last_addr = base[3]
                             last_title = base[1]; last_sid = base[2]
                             stall_nagged = False
@@ -407,7 +462,7 @@ def main():
                     except Exception:
                         st_age2 = 99999.0
                     pr2 = full_scan(pid, region, -1)
-                    if pr2 and pr2[1] and (not META_RE.match(pr2[1])) and st_age2 <= 600.0:
+                    if pr2 and pr2[1] and (not META_RE.match(pr2[1])) and st_age2 <= 600.0 and lyric_text_ok(pid, pr2[3], pr2[1]):
                         last_ts = pr2[0]; last_addr = pr2[3]
                         last_title = pr2[1]; last_sid = pr2[2]
                         stall_nagged = False; last_change = now
@@ -447,12 +502,13 @@ def main():
                         okc = push_lyric('')
                         if okc:
                             clear_ok = True; last_clear = now
+                        last_ts = -1; last_addr = None
                         save_state(ts, sid, '')
                         log('meta-line clear id=%s ok=%s' % (sid, okc))
                 # v7.9：元信息行除了「首次出现时清屏」之外，还必须永远不许进上屏分支。
                 # 原先只靠 if ts != last_meta_ts 清一次，第二轮 ts 相同、last_title 已被置空，
                 # 于是掉进这个 elif 把「作曲：伍乐城」当歌词推上风挡（实测 09:14:50 抓到的）。
-                elif best and title and (not stall_nagged) and (not META_RE.match(title)) and (title != last_title or (sid and sid != last_sid)):
+                elif best and title and (not stall_nagged) and (not META_RE.match(title)) and lyric_text_ok(pid, addr, title) and (title != last_title or (sid and sid != last_sid)):
                     last_title = title
                     last_sid = sid
                     last_change = now
@@ -472,6 +528,9 @@ def main():
                     if nxt:
                         cand = nxt
                     rts, rtitle, rsid, raddr = cand
+                    if rtitle and (not lyric_text_ok(pid, raddr, rtitle)):
+                        last_ts = rts; last_addr = raddr
+                        rtitle = ''
                     if rtitle and (rtitle != last_title or (rsid and rsid != last_sid)):
                         last_ts = rts
                         last_addr = raddr
