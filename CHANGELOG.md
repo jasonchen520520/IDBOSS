@@ -1,3 +1,23 @@
+## 2027-01-01 底座 1.6.6 / 商店 2.3.0 / 底座更新 1.0.5：默认下载源迁到 Gitee raw，GitHub 兜底
+
+**问题**
+- 旧商店默认走 GitHub raw，国内车机网络常卡在「正在下载」；旧 `market.py` 不会跟 Gitee raw 的 302 跳转，直接把市场源换成 Gitee 会下载失败。
+- 旧 `store.py` 的界面更新地址写死 GitHub raw；`index.json` 每个插件的 `file_url` 都是绝对 GitHub 地址，换源要改整份清单。
+
+**解决了什么**
+- 商店默认市场源改为 `https://gitee.com/jasonchen520520/IDBOSS-ID4/raw/main`，失败自动按备用源切 GitHub raw；`http_get` 支持 301/302/303/307/308 跳转（Gitee raw 会 302 到 `raw.giteeusercontent.com`），跨域名跳转不带 token；`_POOL_LOCK` 改 `RLock` 避免跳转递归重入死锁。
+- 插件下载支持相对 `file_url`（`packages/...`），按主源/备用源依次拼地址下载，仍按 sha256 校验；界面更新也按同一顺序取 `/base/index.html`。
+- 老车机不用卸载重装整个底座，装一次「底座更新 1.0.5」替换 `store.py` / `market.py` / `web/index.html` 后，就在 8091 商店里正常同步、下载、更新、安装全部插件。
+
+**本次更新了什么**
+- `base/market.py`（默认 Gitee 主源 + GitHub 兜底、跳转跟进、RLock、相对路径下载）、`base/store.py`（商店 2.3.0、`DEFAULT_UI_URL`/`_ui_candidates`）、`base/index.html`（界面版本 `2027-01-01.1`，文案改 Gitee 主源/GitHub 兜底）、`base/catalog/plugins.tsv`。
+- 插件 `selfupdate` 升 `1.0.5`，新包 `packages/IDBOSS-ID4-底座更新-1.0.5.tar.gz`（39,662 B，sha256 `a2ca6f4aed5d183b81c5b9cb07f5e902338911bee003f0eab2f7b0b9b9469971`）。
+- 新底座 `packages/IDBOSS-ID4-1.6.6.zip`（75,724 B，sha256 `d5c1c3c80cc382b3e119fd04219d12e15140191f7031c29ff367f5ea0fee0272`），保留 1.6.5 全部文件并替换新版 `store.py`/`market.py`/`web/index.html`/`catalog/plugins.tsv` 与包内说明。
+- `index.json` 9 个插件下载地址改相对路径，`homepage` 改 Gitee，同步底座更新 1.0.5 条目与说明；`packages/CHECKSUMS.txt`、README、docs 同步。
+- GitHub 继续保留原仓库和兜底源，Gitee 仓库就绪后作为国内主源。
+
+**没做什么 / 还差什么**：Gitee 账号/仓库未就绪，暂未实际上传 Gitee，也还没做 Gitee 线上真实下载验证；待 Gitee 仓库推送后补测 `fetch_index` 与插件下载。
+
 ## 2026-12-31 插件 voice-expand 0.2.9：语音扩展包上架商店，修「下一首/上一首」不切歌
 
 **问题**

@@ -26,8 +26,13 @@ except ImportError:
     ssl = None
 
 # ---- 配置（写进 /data/idboss/store.conf，可被 store.conf 覆盖）----
-DEFAULT_MARKET_URL = "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main"
+# 国内主源：Gitee raw（公开文件 <10MB 可匿名直链；会 302 到 raw.giteeusercontent.com，由 http_get 跟进）
+DEFAULT_MARKET_URL = "https://gitee.com/jasonchen520520/IDBOSS-ID4/raw/main"
+# 兜底源：GitHub raw（旧仓库继续保留）；以后可把 GitCode 地址填到 MARKET_FALLBACK_URLS
+GITHUB_MARKET_URL = "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main"
+DEFAULT_MARKET_FALLBACKS = [GITHUB_MARKET_URL]
 # MARKET_URL = "http://<你的小后端>:8080"
+# MARKET_FALLBACK_URLS = "https://...,https://..."
 # MARKET_TOKEN = "CHANGE_ME_PRIVATE_TOKEN"
 # NET_POLICY = "wifi_first"   # wifi_first / wifi_only / cellular
 
@@ -36,17 +41,21 @@ GH_RAW = "raw.githubusercontent.com/"
 
 
 def url_candidates(url):
-    """给一个 GitHub raw 链接，返回按「实测可用」排序的候选地址。"""
+    """给一个下载地址，返回按「实测可用」排序的候选地址。
+    Gitee 直链保持原样（由 http_get 跟进 302）；GitHub raw 才加镜像。"""
     out = [url]
     if GH_RAW in url:
+        # 实测 fastly 在国内常慢到 15KB/s 且不断流（一次拖几分钟），放最后；
+        # gh-proxy / cdn.jsdelivr 先走，仍以原链兜底。
         out = ["https://gh-proxy.com/" + url, url]
         try:
             user, repo, br, path = url.split(GH_RAW, 1)[1].split("/", 3)
-            cand = [
-                "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
+            out = [
+                "https://gh-proxy.com/" + url,
                 "https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
+                url,
+                "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
             ]
-            out = cand + out
         except Exception:
             pass
     return out
@@ -56,8 +65,27 @@ def _conf(store, key, default=""):
     return store.conf_get(key, default)
 
 
+def market_urls(store):
+    """返回按优先级排好的清单/下载源：主源 -> store.conf 里的备用源 -> 默认 GitHub 兜底。
+    老配置里如果还写着 GitHub，也自动把新 Gitee 主源插到前面。"""
+    primary = _conf(store, "MARKET_URL", DEFAULT_MARKET_URL).rstrip("/")
+    if primary == GITHUB_MARKET_URL.rstrip("/") and DEFAULT_MARKET_URL.rstrip("/") != primary:
+        primary = DEFAULT_MARKET_URL.rstrip("/")
+    out = [primary] if primary else []
+    extra = _conf(store, "MARKET_FALLBACK_URLS", "")
+    for b in extra.split(",") if extra else []:
+        b = b.strip().rstrip("/")
+        if b and b not in out:
+            out.append(b)
+    for b in DEFAULT_MARKET_FALLBACKS:
+        b = b.rstrip("/")
+        if b and b not in out:
+            out.append(b)
+    return out
+
+
 def market_url(store):
-    return _conf(store, "MARKET_URL", DEFAULT_MARKET_URL).rstrip("/")
+    return market_urls(store)[0]
 
 
 def market_token(store):
@@ -66,7 +94,7 @@ def market_token(store):
 
 # ---------------- 连接池：同一台主机只握手一次，之后复用 ----------------
 _POOL = {}
-_POOL_LOCK = threading.Lock()
+_POOL_LOCK = threading.RLock()
 _CTX = None
 
 
@@ -98,13 +126,15 @@ def _open(scheme, host, port, timeout):
     return c
 
 
-def http_get(store, url, timeout=8):
-    """带 token 的 GET，复用长连接；连接坏了才重连一次（握手贵，绝不多握手）。"""
+def http_get(store, url, timeout=8, _hops=0, _with_token=True):
+    """带 token 的 GET，复用长连接；连接坏了才重连一次（握手贵，绝不多握手）。
+    支持跟进 301/302/303/307/308（Gitee raw 会 302 到 raw.giteeusercontent.com）。"""
     token = market_token(store)
     headers = {"User-Agent": "IDBOSS/" + str(getattr(store, "VERSION", "2.2.0"))}
-    if token:
+    if token and _with_token:
         headers["X-Token"] = token
-        url += ("&token=" if "?" in url else "?token=") + token
+        if "token=" not in url:
+            url += ("&token=" if "?" in url else "?token=") + token
     u = urlsplit(url)
     scheme = u.scheme or "https"
     host = u.hostname or ""
@@ -129,8 +159,21 @@ def http_get(store, url, timeout=8):
                         pass
                 c.request("GET", path, headers=headers)
                 r = c.getresponse()
-                body = r.read()
                 status = r.status
+                if status in (301, 302, 303, 307, 308):
+                    loc = r.getheader("Location") or ""
+                    try:
+                        r.read()
+                    except Exception:
+                        pass
+                    _drop(key)
+                    if loc and _hops < 5:
+                        if loc.startswith("/"):
+                            loc = scheme + "://" + host + loc
+                        # 跳转后的第三方域名不再带 token，避免泄漏
+                        return http_get(store, loc, timeout=timeout, _hops=_hops + 1, _with_token=False)
+                    raise HTTPError(url, status, "HTTP %d 跳转失败" % status, r.headers, None)
+                body = r.read()
                 if (r.getheader("Connection", "") or "").lower() == "close" or status != 200:
                     _drop(key)
                 if status != 200:
@@ -146,7 +189,6 @@ def http_get(store, url, timeout=8):
                     continue
                 raise
     raise last
-
 
 def warm(store):
     """开机后台预热：先把 CDN 与 GitHub 的连接握好，用户点同步时就不用现握手。"""
@@ -447,55 +489,55 @@ def _load_last(store):
 
 
 def _fetch_now(store, base, force=False):
-    """真正去网上取清单（内部用），返回 (plugins, err)。"""
+    """真正去网上取清单（内部用），返回 (plugins, err)。
+    按 market_urls 顺序：Gitee 主源 -> 配置备用源 -> GitHub 兜底；一个源拿到合法清单就停。"""
     last = ""
-    for b in index_bases(store, base, force):
-        url = b + "/index.json"
-        got = []
-        ref = b.rsplit("@", 1)[-1]
-        bust = ("?t=%d" % int(time.time())) if ref in ("main", "master") else ""
-        for cand in url_candidates(url):
+    bases = [base] + [x for x in market_urls(store) if x != base]
+    for one_base in bases:
+        for b in index_bases(store, one_base, force):
+            url = b + "/index.json"
+            got = []
+            ref = b.rsplit("@", 1)[-1]
+            bust = ("?t=%d" % int(time.time())) if ref in ("main", "master") else ""
+            for cand in url_candidates(url):
+                if got:
+                    break
+                for attempt in (1, 2):
+                    try:
+                        blob = http_get(store, cand + bust, timeout=5)
+                        data = json.loads(blob.decode("utf-8", "ignore"))
+                        pl = listed_only(data.get("plugins", []))
+                        if pl:
+                            upd = str((data.get("meta") or {}).get("updated", ""))
+                            got.append((upd, pl, cand))
+                            break
+                        last = "清单是空的"
+                        break
+                    except HTTPError as e:
+                        if e.code == 404:
+                            last = "版本标签还没在 CDN 生成（404 %s）" % cand.split("/")[2]
+                            break
+                        last = "联网失败：HTTP %s" % e.code
+                        if attempt == 1 and allow_cellular(store) and _has_wifi():
+                            continue
+                        break
+                    except Exception as e:
+                        last = "联网失败：%s" % e
+                        if attempt == 1 and allow_cellular(store) and _has_wifi():
+                            continue
+                        break
             if got:
-                break
-            for attempt in (1, 2):
-                try:
-                    blob = http_get(store, cand + bust, timeout=5)
-                    data = json.loads(blob.decode("utf-8", "ignore"))
-                    pl = listed_only(data.get("plugins", []))
-                    if pl:
-                        upd = str((data.get("meta") or {}).get("updated", ""))
-                        got.append((upd, pl, cand))
-                        break
-                    last = "清单是空的"
-                    break
-                except HTTPError as e:
-                    if e.code == 404:
-                        last = "版本标签还没在 CDN 生成（404 %s）" % cand.split("/")[2]
-                        break
-                    last = "联网失败：HTTP %s" % e.code
-                    if attempt == 1 and allow_cellular(store) and _has_wifi():
-                        continue
-                    break
-                except Exception as e:
-                    last = "联网失败：%s" % e
-                    if attempt == 1 and allow_cellular(store) and _has_wifi():
-                        continue
-                    break
-        if got:
-            if len(got) > 1:
-                got.sort(key=lambda x: x[0])
-                store.log("清单多线比对：%d 条线，取 updated=%s" % (len(got), got[-1][0] or "无"))
-            upd, pl, cand = got[-1]
-            if b != base:
-                store.log("清单走版本标签：%s" % b.split("/gh/")[-1])
-            if cand != url:
-                try:
-                    store.log("清单改走镜像：%s" % cand.split("/")[2])
-                except Exception:
-                    pass
-            return pl, ""
+                if len(got) > 1:
+                    got.sort(key=lambda x: x[0])
+                    store.log("清单多线比对：%d 条线，取 updated=%s" % (len(got), got[-1][0] or "无"))
+                upd, pl, cand = got[-1]
+                if one_base != base:
+                    try:
+                        store.log("清单改走备用源：%s" % one_base.split("/")[2])
+                    except Exception:
+                        pass
+                return pl, ""
     return [], last or "联网失败（检查热点/MARKET_URL/token）"
-
 
 def _bg_worker(store, ev, res, base, force=False):
     try:
@@ -557,37 +599,42 @@ def fetch_index(store, deadline=3.0, force=False):
 
 
 def download_and_install(store, plugin, on_log=None):
-    url = plugin.get("file_url", "")
-    if not url:
+    raw = plugin.get("file_url", "")
+    if not raw:
         return False, "清单里没有下载地址"
-    if not url.startswith("http"):
-        url = market_url(store).rstrip("/") + "/" + url.lstrip("/")
-    url = _pin_ref(store, url)
-    token = market_token(store)
-    if token and "?" not in url:
-        url += "?token=" + token
-    elif token:
-        url += "&token=" + token
+    # 相对地址：按主源、备用源依次展开；绝对地址：只走该地址（GitHub 会再展开镜像）
+    if raw.startswith("http"):
+        urls = [raw]
+    else:
+        rel = raw.lstrip("/")
+        urls = [b.rstrip("/") + "/" + rel for b in market_urls(store)]
+    if not urls:
+        urls = [raw]
     want = (plugin.get("sha256") or "").lower()
     blob, last, bad = None, "", ""
-    bust = ("&" if "?" in url else "?") + "v=" + (want[:8] or str(int(time.time())))
-    for cand in url_candidates(url):
-        try:
-            got = http_get(store, cand + bust, timeout=60)
-        except Exception as e:
-            last = "%s" % e
-            continue
-        if want:
-            if hashlib.sha256(got).hexdigest() != want:
+    used_url = urls[0]
+    for base_url in urls:
+        u = _pin_ref(store, base_url)
+        bust = ("&" if "?" in u else "?") + "v=" + (want[:8] or str(int(time.time())))
+        for cand in url_candidates(u):
+            try:
+                got = http_get(store, cand + bust, timeout=60)
+            except Exception as e:
+                last = "%s" % e
+                continue
+            if want and hashlib.sha256(got).hexdigest() != want:
                 bad = "缓存里是旧包"
                 continue
-        blob = got
-        break
+            blob = got
+            used_url = cand
+            break
+        if blob is not None:
+            break
     if blob is None:
-        return False, "下载失败（代理/镜像都不通：%s；%s）" % (last, bad)
+        return False, "下载失败（所有下载源/镜像都不通：%s；%s）" % (last, bad)
     K = os.path.join(store.D, "pkgs")
     store.makedirs(K)
-    fn = os.path.basename(url.split("?")[0]) or (plugin["id"] + ".tar.gz")
+    fn = os.path.basename(used_url.split("?")[0]) or (plugin["id"] + ".tar.gz")
     dst = os.path.join(K, fn)
     with open(dst, "wb") as f:
         f.write(blob)
@@ -596,7 +643,6 @@ def download_and_install(store, plugin, on_log=None):
         return False, msg
     report_install(store, plugin["id"])
     return True, msg
-
 
 def http_post(store, url, payload, timeout=10):
     """带 token 的 JSON POST（上报用，低频，单独开连接不影响取清单的池子）。"""

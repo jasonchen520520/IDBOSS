@@ -46,10 +46,10 @@ CONF = os.path.join(D, "store.conf")
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 PORT = int(os.environ.get("IDBOSS_PORT", "8091"))
-VERSION = "2.2.0"
-UI_URL = os.environ.get(
-    "IDBOSS_UI_URL",
-    "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/base/index.html")
+VERSION = "2.3.0"
+# 界面更新的地址也从市场源派生：默认 Gitee，失败自动切 GitHub 兜底；环境变量 IDBOSS_UI_URL 可单独覆盖
+DEFAULT_UI_URL = "https://gitee.com/jasonchen520520/IDBOSS-ID4/raw/main/base/index.html"
+UI_URL = os.environ.get("IDBOSS_UI_URL", "")
 
 
 # ---------------- 基础 ----------------
@@ -130,11 +130,31 @@ def _ui_get(url, timeout=25):
     return urlopen(req, timeout=timeout).read()
 
 
+def _ui_candidates():
+    """界面下载候选：未单独指定 IDBOSS_UI_URL 时，按市场源顺序拼 /base/index.html。"""
+    seeds = []
+    if UI_URL:
+        seeds = [UI_URL]
+    else:
+        try:
+            bases = MKT.market_urls(sys.modules[__name__]) if (MKT and hasattr(MKT, "market_urls")) else []
+        except Exception:
+            bases = []
+        seeds = [b.rstrip("/") + "/base/index.html" for b in bases] or [DEFAULT_UI_URL]
+    out = []
+    for u in seeds:
+        cands = MKT.url_candidates(u) if (MKT and hasattr(MKT, "url_candidates")) else [u]
+        for c in cands:
+            if c not in out:
+                out.append(c)
+    return out or [DEFAULT_UI_URL]
+
+
 def ui_check(timeout=8):
     """只比对版本，不下载不写盘：告诉界面「本机多少、远端多少、要不要更新」。"""
     loc = ui_local()
     out = {"local": loc.get("ver", ""), "remote": "", "updatable": False, "err": ""}
-    cands = MKT.url_candidates(UI_URL) if (MKT and hasattr(MKT, "url_candidates")) else [UI_URL]
+    cands = _ui_candidates()
     for u in cands:
         try:
             data = _ui_get(u, timeout=timeout)
@@ -152,25 +172,26 @@ def ui_check(timeout=8):
 
 def ui_update(force=False):
     loc = ui_local()
-    cands = MKT.url_candidates(UI_URL) if (MKT and hasattr(MKT, "url_candidates")) else [UI_URL]
+    cands = _ui_candidates()
     data, last = None, ""
+    first = cands[0] if cands else ""
     for u in cands:
         try:
             data = _ui_get(u)
-            if u != UI_URL:
-                log("界面改走镜像：%s" % u.split("/")[2])
+            if u != first:
+                log("界面改走备用源：%s" % u.split("/")[2])
             break
         except Exception as e:
             last = "%s" % e
     if data is None:
-        return {"ok": False, "msg": "拉不到新界面（GitHub 与镜像都不通）：%s" % last}
+        return {"ok": False, "msg": "拉不到新界面（所有下载源都不通）：%s" % last}
     if not data.startswith(b"<!doctype") or len(data) < 20000 or b"IDBOSS" not in data:
         return {"ok": False, "msg": "下载内容不对，已放弃（%d 字节）" % len(data)}
     rver = _ui_ver(data)
     if not rver:
         return {"ok": False, "msg": "远端页面没有版本号，已放弃（可能拿到缓存旧页）"}
     if loc["ver"] and rver < loc["ver"]:
-        return {"ok": False, "msg": "远端版本 %s 比本机 %s 旧（GitHub 缓存没刷新），过几分钟再试" % (rver, loc["ver"])}
+        return {"ok": False, "msg": "远端版本 %s 比本机 %s 旧（下载源缓存没刷新），过几分钟再试" % (rver, loc["ver"])}
     if rver == loc["ver"] and not force:
         return {"ok": True, "same": True, "ver": rver, "msg": "已是最新（%s）" % rver}
     try:
@@ -335,21 +356,29 @@ def _load_market_cache():
         pass
 
 
+DIAG = "/data/idboss/state/.mktdiag"
+
+
 def remote_plugins(force=False):
     """拉取远程 index.json 并缓存；失败返回旧缓存，不阻塞每次刷新。"""
     if MKT is None:
         return [], "market.py 缺失"
     now = time.time()
+    tcall = now
     with _MKT_LOCK:
         if not _MKT_CACHE["ts"] and not _MKT_CACHE["plugins"]:
             _load_market_cache()
         if not force and _MKT_CACHE["plugins"] and now - _MKT_CACHE["ts"] < 300:
+            if os.path.exists(DIAG):
+                log("市场命中缓存 force=%s" % force)
             return _MKT_CACHE["plugins"], _MKT_CACHE["err"]
         if not force and _MKT_CACHE["last_try"] and now - _MKT_CACHE["last_try"] < 25 and not _MKT_CACHE["plugins"]:
             return slice_plugins(_MKT_CACHE["plugins"]), _MKT_CACHE["err"]
         _MKT_CACHE["last_try"] = now
         try:
-            remote, err = MKT.fetch_index(sys.modules[__name__])
+            _tf = time.time()
+            remote, err = MKT.fetch_index(sys.modules[__name__], force=force)
+            log("商店同步 force=%s 取清单 %.2fs 整段 %.2fs" % (force, time.time()-_tf, time.time()-tcall))
         except Exception as e:
             remote, err = [], "拉取市场失败：%s" % e
         if remote and not err:
@@ -757,7 +786,7 @@ class H(BaseHTTPRequestHandler):
                 chk = ui_check()
             except Exception as e:
                 chk = {"err": "%s" % e}
-            return self._json({"ok": True, "local": ui_local(), "check": chk, "url": UI_URL})
+            return self._json({"ok": True, "local": ui_local(), "check": chk, "url": UI_URL or DEFAULT_UI_URL})
         if path in ("/", "/index.html"):
             idx = os.path.join(WEB, "index.html")
             if os.path.exists(idx):
@@ -898,6 +927,11 @@ class H(BaseHTTPRequestHandler):
 def main():
     for p in (K, S, P, C):
         makedirs(p)
+    try:
+        if MKT and hasattr(MKT, "warm"):
+            MKT.warm(sys.modules[__name__])
+    except Exception:
+        pass
     log("console %s 启动，端口 %d" % (VERSION, PORT))
     print("IDBOSS Console %s on %d" % (VERSION, PORT))
     ThreadingServer(("0.0.0.0", PORT), H).serve_forever()

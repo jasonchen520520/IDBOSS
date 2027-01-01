@@ -96,7 +96,7 @@ d=json.load(open(p,encoding='utf-8'))
 for it in d.get("plugins",[]):
     if it.get("id")=="voice-expand":
         it["version"]=ver
-        it["file_url"]="https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/"+url
+        it["file_url"]=url  # 相对 packages/ 路径，主源 Gitee / GitHub 自动解析
         it["size"]=size
         it["sha256"]=sha
         break

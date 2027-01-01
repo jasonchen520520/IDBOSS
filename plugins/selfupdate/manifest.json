@@ -2,13 +2,13 @@
   "schema_version": 1,
   "id": "selfupdate",
   "name": "IDBOSS ID4 底座更新",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "cat": "系统",
   "type": "script",
   "enabled": true,
   "autostart": true,
   "run": "sh /data/idboss/plugins/selfupdate/run.sh",
   "start_timeout_sec": 20,
-  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.4 修复自动补拉商店时误用系统 python2 导致 8091 短暂打不开的问题。",
+  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.5 商店默认下载源改 Gitee（失败自动切 GitHub 兜底），支持 Gitee raw 302 跳转。",
   "run_once": true
 }

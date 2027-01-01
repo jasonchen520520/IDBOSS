@@ -15,7 +15,7 @@
 | IDBOSS ID4 HUD 蓝牙歌词 | 0.1.4 | 只管手机蓝牙连接/播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；0.1.4 修「歌词一下有一 下没有」（上车门槛 5→20 秒、清屏线 12→45 秒）；0.1.3 修「下一句慢一拍」：取词 0.5→0.2 秒、取帧 0.5→0.125 秒，车上实测推一句词到玻璃 127~129 毫秒（改前 104~295 毫秒）；整首全程听感仍待车友确认 | [plugins/hud-bt-lyric/README.md](plugins/hud-bt-lyric/README.md) |
 | IDBOSS ID4 HUD CarLife歌词 | 0.1.3 | 只管 CarLife 连车机播放的歌词上原厂 AR-HUD | ID.4 CROZZ 3001/HCN1.1.153/AR-HUD；0.1.3 与蓝牙版同步提速：取帧 0.5→0.125 秒、看守升 v5.9，实测上屏 127~129 毫秒；CarLife 全程听感仍待确认 | [plugins/hud-carlife-lyric/README.md](plugins/hud-carlife-lyric/README.md) |
 | IDBOSS ID4 联网体检 | 1.0.0 | 只读拍清联网栈：iptables 全表与 ANDROID_ISOLATION 链、白名单候选文件、23002/23003 监听、常用域名连通性，不改任何规则 | ID.4 CROZZ 3001/HCN1.1.153；只读诊断件，待实车跑 | [plugins/net-doctor/README.md](plugins/net-doctor/README.md) |
-| IDBOSS ID4 底座更新 | 1.0.4 | 把 8091 商店换成带「↓ 更新」与更新中心的 2.2.0；界面、插件都能在车上点按钮更新/回滚 | 老底座不用 U 盘、不用 SSH 就能升；1.0.4 修 python2 导致 8091 短暂打不开 | [plugins/selfupdate/README.md](plugins/selfupdate/README.md) |
+| IDBOSS ID4 底座更新 | 1.0.5 | 把 8091 商店换成带「↓ 更新」与更新中心的 2.3.0；默认下载源 Gitee raw，失败自动切 GitHub 兜底；界面、插件都能在车上点按钮更新/回滚 | 老底座不用 U 盘、不用 SSH 就能升；1.0.5 支持 Gitee 302 跳转并改相对下载地址 | [plugins/selfupdate/README.md](plugins/selfupdate/README.md) |
 | IDBOSS ID4 打转向自动360 | 1.0.0 | 低速（≤14 km/h）打左/右转向灯自动弹原厂 360 侧向视图，停灯延时 10s 自动关；手动关后退避不抢开、速度锁存 ≤10 km/h 重武装；纯官方 REST + 只读转向信号 | ID.4 CROZZ 3001/HCN1.1.153；左转向实车 4/4 验证通过，零 Java attach / 零改布局 / 零重启车机；右向出图角度待肉眼复核 | [plugins/turn360-blink/README.md](plugins/turn360-blink/README.md) |
 | IDBOSS ID4 语音扩展包 | 0.3.0 | 39 条高频语音口令；0.3.0 改 WebSocket 实时推送防丢防慢、开启原厂 alwaysOn 连续对话免重喊唤醒词、严格整句匹配防闲聊误切 | ID.4 CROZZ 3001；实车 stream_ok=true、alwaysOn=on、自检通过、闲聊不误切；真实连续切歌待口述验收；零重启车机 | [plugins/voice-expand/README.md](plugins/voice-expand/README.md) |
 
@@ -38,14 +38,14 @@
 最短流程：
 
 ```text
-U 盘 FAT32 放 IDBOSS-ID4-1.6.5.zip 解压文件 + 自己的 id_ed25519.pub
+U 盘 FAT32 放 IDBOSS-ID4-1.6.6.zip 解压文件 + 自己的 id_ed25519.pub
 → 车机 P 挡通电插 U 盘/键盘，Ctrl+Alt+F1 进 root（用户 root，空密码）
 → sh /tmp/swdlusb/install
 → sh /tmp/swdlusb/addkey.sh
 → 看 U 盘根目录 安装结果.txt，重启车机
 → 连车机热点，ssh root@10.173.189.1 执行 idboss list
 → 浏览器 http://10.173.189.1:8091 → 仓库 → 同步目录 → 在线安装 → 按 README 验收后启用
-→ **老车机在线升级**：同步目录里装「IDBOSS ID4 底座更新」（现 1.0.4 / 商店 2.2.0）→ 点一次「重启」→ 刷新页面，顶栏出现「↓ 更新」；更新中心会写清「当前界面 / 最新」，插件每行都写「本次更新 …」，界面和插件都在车上点按钮更新
+→ **老车机在线升级**：同步目录里装「IDBOSS ID4 底座更新」（现 1.0.5 / 商店 2.3.0，默认 Gitee 主源）→ 点一次「重启」→ 刷新页面，顶栏出现「↓ 更新」；更新中心会写清「当前界面 / 最新」，插件每行都写「本次更新 …」，界面和插件都在车上点按钮更新
 ```
 
 **红线：**
@@ -73,7 +73,7 @@ U 盘 FAT32 放 IDBOSS-ID4-1.6.5.zip 解压文件 + 自己的 id_ed25519.pub
 |---|---|
 | `plugins/` | 7 个保留插件目录；每个目录内 README 写清 root/SSH/ADB 前置、脚本、安装、验收、回滚、避坑 |
 | `posts/` | 整车各设备/功能深度分析帖子与总目录 |
-| `packages/` | `IDBOSS-ID4-1.6.5.zip` 底座、7 个商店包、`CHECKSUMS.txt`、`README.md` |
+| `packages/` | `IDBOSS-ID4-1.6.6.zip` 底座、9 个商店包、`CHECKSUMS.txt`、`README.md` |
 | `docs/车友安装指南.md` | 底座安装/SSH/验收/回滚 + 6 个插件总览 |
 | `docs/已上架插件操作流程.md` | 6 个插件操作流程总览（链接到各插件 README） |
 | `docs/插件清单.md`、`docs/插件能不能用总表.md` | 保留插件清单、验证状态 |

@@ -1,3 +1,5 @@
+> **最新（2027-01-01）**：底座 `IDBOSS-ID4-1.6.6.zip`（75,724 B，sha256 `d5c1c3c80cc382b3e119fd04219d12e15140191f7031c29ff367f5ea0fee0272`）；商店 2.3.0 / 界面 `2027-01-01.1`；默认下载源 Gitee raw、GitHub 兜底。底座更新 `IDBOSS-ID4-底座更新-1.0.5.tar.gz`（39,662 B，sha256 `a2ca6f4aed5d183b81c5b9cb07f5e902338911bee003f0eab2f7b0b9b9469971`）。老车机先装 1.0.5 即可切 Gitee，不用卸载重装。
+
 # 安装包下载区
 
 只保留 **IDBOSS ID4 底座 1 个（当前 1.6.4） + 插件 7 个（商店包）**。HUD 歌词的完整源码不再单发「完整源码包」，直接看 `plugins/hud-bt-lyric` 与 `plugins/hud-carlife-lyric` 目录。旧版/有 bug 的 CarLife 全屏包（V2.2 / V2.8 / 上游 0.1.2）已全部删除，不再提供下载。
@@ -17,7 +19,8 @@
 | 文件 | 大小 | 用途 |
 |---|---|---|
 | [IDBOSS-ID4-打转向自动360-1.0.0.tar.gz](IDBOSS-ID4-打转向自动360-1.0.0.tar.gz) | IDBOSS ID4 打转向自动360 | **1.0.0（当前版）** | 19,103 B | 左转向 0~14 km/h 实车 4/4 弹出，高速 81 km/h 零误弹；停灯 10s 自动关；速度锁存 ≤10 km/h 重武装；零 Java attach、零改布局、零重启车机/服务；右向具体出图待肉眼复核 | `6444ca137c24cdb88408c7c7510c6a7393fca2d9e007ff70c4427c3ad8c98670` |
-| [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | 34,346 B | **当前版**：修复底座更新后补拉商店误用系统 python2、导致 8091 短暂打不开的问题；内容是这版更新包自己带的 `store.py`/`index.html`/`market.py`（1.5 的商店修复不在这个包里，修商店请用最新底座包或重装底座）。装法：8091 →「同步目录」→「在线安装」，装完 3 秒自动跑一次并重启商店，30 秒后刷新页面即可。 |
+| [IDBOSS-ID4-底座更新-1.0.5.tar.gz](IDBOSS-ID4-底座更新-1.0.5.tar.gz) | 39,662 B | **当前版**：默认下载源切 Gitee raw，失败自动切 GitHub 兜底；支持 Gitee raw 302 跳转；插件下载地址改相对路径；商店 2.3.0 / 界面 2027-01-01.1。装法：8091 →「同步目录」→「在线安装」，或手机下载本包后在 8091「上传插件包」离线装；装完约 3 秒自动跑一次并重启商店，不用卸载整个底座、不用重启车机。 |
+| [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | 34,346 B | 旧版（保留历史）：修 python2 导致 8091 打不开；新装请用 1.0.5。 |
 
 覆盖前自动备份 `index.html.bak-时间戳`、`store.py.bak-时间戳`；本机版本不比本包旧时自动跳过，不会把新界面打回旧版。只换这两个文件，不碰原厂组件。
 
@@ -34,7 +37,8 @@
 | [IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz](IDBOSS-ID4-HUD-CarLife歌词-0.1.3.tar.gz) | IDBOSS ID4 HUD CarLife歌词 | 0.1.3 | 4,808,764 B | 0.1.3 与蓝牙版同步提速：取帧 0.5→0.125 秒、看守 v5.9，实测上屏 127~129 毫秒；install.sh 改换 inode 覆盖；仅 3001/HCN1.1.153/AR-HUD；不需 Python3.11 | `039e2eacebdd005db87e06d34819b3ed7e2f3ce52a481347c2f0df681ac38088` |
 | [IDBOSS-ID4-天气常驻卡片-1.0.4.tar.gz](IDBOSS-ID4-天气常驻卡片-1.0.4.tar.gz) | IDBOSS ID4 天气常驻卡片 | **1.0.4（当前版）** | 14,839 B | v10：开机只盯安卓入口（1 秒重试、curl 超时 2 秒）；计时改 `/proc/uptime`、日志带 `[up=Xs]` 可量真实出数秒数；保鲜每秒比内容、变了就回桌面；修 `boot` 把 flock 遗传给 `watch`（boot 死后新 boot 起不来）；看护 30 秒→5 秒 | `0a4ebdb7fa7acf6841a0e469e201cad43e4f169b3210c8f5ecf3eb779863d1a3` |
 | [IDBOSS-ID4-联网体检-1.0.0.tar.gz](IDBOSS-ID4-联网体检-1.0.0.tar.gz) | IDBOSS ID4 联网体检 | 1.0.0 | 4,035 B | ⚠️ 只读诊断件，未实车跑过；不改任何规则 | `0dfac4def9bf6a91ac27900b1332a739eda188606abe26ee8fbc2588d49c35cf` |
-| [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | IDBOSS ID4 底座更新 | **1.0.4（当前版）** | 34,346 B | 商店里的第 6 个插件：界面/插件都能在车上点按钮更新；修 python2 导致 8091 打不开 | `20005d084bdde68088fa6d396be2995145e87c1584af119e5c3dfc987a54cda4` |
+| [IDBOSS-ID4-底座更新-1.0.5.tar.gz](IDBOSS-ID4-底座更新-1.0.5.tar.gz) | IDBOSS ID4 底座更新 | **1.0.5（当前版）** | 39,662 B | 默认 Gitee 主源/GitHub 兜底，支持 302 跳转，相对地址下载，商店 2.3.0 | `a2ca6f4aed5d183b81c5b9cb07f5e902338911bee003f0eab2f7b0b9b9469971` |
+| [IDBOSS-ID4-底座更新-1.0.4.tar.gz](IDBOSS-ID4-底座更新-1.0.4.tar.gz) | IDBOSS ID4 底座更新 | 1.0.4（旧版） | 34,346 B | 修 python2 导致 8091 打不开 | `20005d084bdde68088fa6d396be2995145e87c1584af119e5c3dfc987a54cda4` |
 
 **安装前提（前 5 个一样）：** 需要 root 权限 + root SSH；**都不需要 ADB**；先装 `IDBOSS-ID4-1.6.4.zip` 底座（天气卡片也可按 README 纯 SSH 手动装）；HUD 两个歌词插件首次必须由 root SSH 在驻车 P 挡执行插件目录 `install.sh` 装 HUD 注入本体；蓝牙歌词还要先装 `/data/idboss/py311/bin/python3`。
 **「底座更新」插件不一样：** 在 8091 商店里点「在线安装」就行，不用另开 SSH；它是拿来把商店和插件都在车上点按钮更新的。

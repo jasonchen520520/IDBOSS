@@ -4,7 +4,7 @@ weather-card-keepalive	IDBOSS ID4 天气常驻卡片	车机系统	1.0.4	script	�
 hud-bt-lyric	IDBOSS ID4 HUD 蓝牙歌词	显示	0.2.7	daemon	ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件①）：只管手机蓝牙连接/蓝牙媒体播放，把当前歌词逐句投到 AR-HUD；不抢 CarLife 的歌词，不抓屏。0.2.7（v9.1）根治「歌还在放、歌词不跟着走」「说完话恢复播放歌词不接上」：取词程序原来只在蓝牙进程内存末尾 6MB 里找歌词块，实测这块落在距末尾 7.7MB 处，永远扫不到，屏上就停在上一句或空着；另有 f2 只剩歌手名的歌（实测 Beyond / 素秋予安 / YHK Sound）被整首当成歌名按住，一首歌一句词都不出。本版扫描窗口提到 40MB、撤掉误拦、换歌与暂停恢复时重置扫描基点。实测 24 次采样逐句 20/20 一致。	
 hud-carlife-lyric	IDBOSS ID4 HUD CarLife歌词	显示	0.1.4	daemon	ID.4 CROZZ 3001 原厂 AR-HUD 歌词（独立插件②）：只管 CarLife 连接车机播放歌曲，把当前歌词投到 AR-HUD；只管 CarLife，不管手机蓝牙媒体。红绿灯倒计时已移除，不抓屏。0.1.3：与蓝牙版同步提速——HUD 取帧节流 0.5→0.125 秒、看守升 v5.9、注入库换 0.125 秒版。	
 net-doctor	IDBOSS ID4 联网体检	诊断	1.0.0	script	只读体检：网卡/路由/DNS、iptables 全表（含 ANDROID_ISOLATION_* 隔离链）、nft、白名单候选文件、23002/23003 监听、常用域名连通性，一次打包成证据。不改任何规则。	
-selfupdate	IDBOSS ID4 底座更新	系统	1.0.4	script	装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.4 修复自动补拉商店时误用系统 python2 导致 8091 短暂打不开的问题。	
+selfupdate	IDBOSS ID4 底座更新	系统	1.0.5	script	装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.5 默认下载源改 Gitee（失败自动切 GitHub 兜底），支持 Gitee raw 302 跳转。	
 turn360-blink	IDBOSS ID4 打转向自动360	车机功能	1.1.5	daemon	1.1.5 前部视野改用原厂 bumperProtection（前保险杠）视角：视野宽且不再叠加黄绿红距离线，实车确认；保留前部视角左右鸟瞰+前摄像头完整出图，1.1.4 连续反向转向立即重弹逻辑不变。	
 idlight-turn	IDBOSS ID4 转向灯联动ID.Light	车机功能	1.0.3	daemon	只打转向灯、没开导航时，复用原厂 SmartLight 导航转向用途：左转灯带往左打、右转往右打；转向灯亮着期间持续循环播放，原厂一次队列项播完自动续播，转向灯熄灭后取消本插件自己的队列项，不干预原厂氛围灯随外部光线自动开关逻辑。队列里已有原厂导航或其它请求时不抢（导航优先）；双闪默认不触发；不改原厂文件、不重启车机/HMI/服务。	
 voice-expand	IDBOSS ID4 语音扩展包	语音	0.3.5	daemon	ID.4 CROZZ 3001 原厂语音扩展：0.3.5 根治纯手机蓝牙 A2DP 下「上一首/下一首」失效（旧版走 androidcontrol/mflKeyEvents 只回 200 假成功不切歌），非投屏场景第一优先改走 btapp 原厂 KIPC 1011 切歌指令（与 HMI 手动点屏逐字节一致，200ms 后补 1019 刷新详情），失败才回退安卓/投屏键；保留 0.3.4 的 HTTP 40ms 直查 engine2dm、45 条规则、遮阳帘 motionState/targetValue 与 360 口令，切歌独立队列异步执行，不重启车机。	

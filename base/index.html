@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1a29">
-<meta name="idboss-ui" content="2026-12-29.3">
+<meta name="idboss-ui" content="2027-01-01.1">
 <title>IDBOSS · 车机插件中心</title>
 <style>
 :root{
@@ -469,7 +469,7 @@ body:after{opacity:.13;background-image:linear-gradient(90deg,rgba(150,220,255,.
       <div id="page-repo" class="hide">
         <div class="eyebrow">Marketplace</div>
         <h2 class="h2">商店<em id="repoCount" class="cntline"></em></h2>
-        <p class="lede">从 GitHub 同步目录后在线安装；车机没外网时用 U 盘或上传插件包。</p>
+        <p class="lede">从 Gitee 同步目录后在线安装（失败自动切 GitHub 兜底）；车机没外网时用 U 盘或上传插件包。</p>
         <div class="card synccard" style="margin-top:22px">
           <div class="kv"><div class="k">目录版本</div><div class="v" id="catver">—</div></div>
           <div class="kv"><div class="k">上次同步</div><div class="v" id="synctime">—</div></div>
@@ -902,7 +902,7 @@ function refreshUpd(){
   }).catch(function(){});
 }
 function doUiUpdate(){
-  uMsg("正在从 GitHub 拉新界面（约 55 KB）…");
+  uMsg("正在从下载源拉新界面（约 62 KB）…");
   api("/api/uiupdate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({force:0})})
   .then(function(d){
     uMsg(d.msg||"完成");

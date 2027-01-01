@@ -249,22 +249,22 @@ test -e /lge/app_ro/network/firewall_rules.IPv4 && echo ICAS3_OK
 | USB 有线键盘 | 必须有线；2.4G 无线键盘经常认不到 |
 | Type-C 转 USB-A 母口 / USB 扩展器 | 车机只有一个数据口，**U 盘和键盘要同时插**；建议带 USB-A 母口的 Type-C 一转多 Hub |
 | 笔记本/手机 | 生成 SSH 密钥、连车机热点、打开 8091 商店 |
-| 底座安装包 | 本仓库 [`packages/IDBOSS-ID4-1.6.5.zip`](../packages/IDBOSS-ID4-1.6.5.zip) |
+| 底座安装包 | 本仓库 [`packages/IDBOSS-ID4-1.6.6.zip`](../packages/IDBOSS-ID4-1.6.6.zip) |
 | 自己的 SSH 公钥 | 笔记本生成，放 U 盘根目录，文件名 `id_ed25519.pub` |
 | 可选：图标插件包 | `idboss-store-icon-1.0.0.tar.gz`，只影响桌面图标入口；没有它先只用网页商店 |
 
-底座包校验值在 [`packages/CHECKSUMS.txt`](../packages/CHECKSUMS.txt)，当前 `IDBOSS-ID4-1.6.5.zip` 的 SHA-256：
+底座包校验值在 [`packages/CHECKSUMS.txt`](../packages/CHECKSUMS.txt)，当前 `IDBOSS-ID4-1.6.6.zip` 的 SHA-256：
 
 ```text
-f62b3fa401eef9e72fa16d9d59ba36232b3f2f8e3b471bfb363f37722cb3c828  IDBOSS-ID4-1.6.5.zip
+d5c1c3c80cc382b3e119fd04219d12e15140191f7031c29ff367f5ea0fee0272  IDBOSS-ID4-1.6.6.zip
 ```
 
 电脑上下载后先核对：
 
 ```sh
-sha256sum IDBOSS-ID4-1.6.5.zip
+sha256sum IDBOSS-ID4-1.6.6.zip
 # 或 Windows PowerShell：
-Get-FileHash .\IDBOSS-ID4-1.6.5.zip -Algorithm SHA256
+Get-FileHash .\IDBOSS-ID4-1.6.6.zip -Algorithm SHA256
 ```
 
 ### 2.3 生成 SSH 密钥并制作 U 盘
@@ -278,7 +278,7 @@ ssh-keygen -t ed25519 -C "id4-car" -f ~/.ssh/id4_ed25519 -N ""
 - 私钥 `id4_ed25519` 留在电脑，不要外发。
 - 公钥 `id4_ed25519.pub` 复制到 U 盘根目录，文件名叫 `id_ed25519.pub`（`addkey.sh` 会找 `id_ed25519.pub` 或 `*.pub`）。
 
-把 `IDBOSS-ID4-1.6.5.zip` 解压后，把**里面的文件和文件夹直接放 U 盘根目录**，不要套一层 `IDBOSS-ID4-1.6.5/` 文件夹。U 盘根目录至少应有：
+把 `IDBOSS-ID4-1.6.6.zip` 解压后，把**里面的文件和文件夹直接放 U 盘根目录**，不要套一层 `IDBOSS-ID4-1.6.5/` 文件夹。U 盘根目录至少应有：
 
 ```text
 U盘根目录/
@@ -393,7 +393,7 @@ curl -s -o /dev/null -w 'store=%{http_code}\n' http://127.0.0.1:8091/
 
 ### 2.8 给新装的底座补上桌面「IDBOSS」图标（可选）
 
-底座 `1.6.5` 不包含 `idboss-store-icon` 图标插件；装完后桌面不会有 IDBOSS 图标，这是正常的。要让原厂应用网格出现图标：
+底座 `1.6.6` 不包含 `idboss-store-icon` 图标插件；装完后桌面不会有 IDBOSS 图标，这是正常的。要让原厂应用网格出现图标：
 
 1. 准备图标插件包 `idboss-store-icon-1.0.0.tar.gz`（同固件已恢复好的车机 `/data/idboss/pkgs/` 里有备份，或向维护者索取；不要拿安卓 0.4.x 新版 UI 测试包冒充）。
 2. 把包传到车机 `/data/idboss/pkgs/`：
