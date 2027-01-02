@@ -572,28 +572,8 @@ def repo_latest_version(store, user, repo, ttl=300, allow_gh=False):
 
 
 def _pin_ref(store, url):
-    """把 main 地址钉成具体 commit sha/版本：jsDelivr 对 @main 有约 12 小时缓存，发版后容易下到旧包。"""
-    try:
-        if GH_RAW in url:
-            user, repo, br, path = url.split(GH_RAW, 1)[1].split("/", 3)
-            if br in ("main", "master"):
-                sha = repo_latest_ref(store, user, repo, ttl=0, allow_gh=False)
-                if sha and len(sha) >= 40:
-                    return url.replace(GH_RAW + user + "/" + repo + "/" + br + "/",
-                                       GH_RAW + user + "/" + repo + "/" + sha + "/", 1)
-        gh = _parse_gh(url)
-        if gh and gh[2] in ("main", "master"):
-            user, repo, ref = gh
-            sha = repo_latest_ref(store, user, repo, ttl=0, allow_gh=False)
-            if sha and len(sha) >= 6:
-                old = "/gh/%s/%s@%s/" % (user, repo, ref)
-                if old in url:
-                    return url.replace(old, "/gh/%s/%s@%s/" % (user, repo, sha), 1)
-    except Exception:
-        pass
+    """不再钉旧版本标签：CDN 标签接口有延迟，会把新包地址钉到上一个版本导致 404；直接走 main + 查询串破缓存。"""
     return url
-
-
 def index_bases(store, base, force=False):
     """清单地址候选：先最新版本标签，再 @main；只问 jsDelivr 数据接口，不阻塞等 GitHub API。"""
     out = [base]
@@ -621,7 +601,7 @@ def index_bases(store, base, force=False):
 
 # ---------------- 取清单：多线并发 + 内置快照兜底 ----------------
 # 本次发布写入清单 meta.updated 的最早可接受时间：防止 CDN @main 旧缓存把目录“同步回旧版”
-MIN_INDEX_UPDATED = "2027-01-02T12:35:00+08:00"
+MIN_INDEX_UPDATED = "2027-01-02T13:26:36+08:00"
 _LAST = {"plugins": [], "ts": 0, "updated": ""}
 _LAST_LOCK = threading.Lock()
 _BG = {"ev": None, "res": None}

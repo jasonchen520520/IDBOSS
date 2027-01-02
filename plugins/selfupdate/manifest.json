@@ -2,13 +2,13 @@
   "schema_version": 1,
   "id": "selfupdate",
   "name": "IDBOSS ID4 底座更新",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "cat": "系统",
   "type": "script",
   "enabled": true,
   "autostart": true,
   "run": "sh /data/idboss/plugins/selfupdate/run.sh",
   "start_timeout_sec": 20,
-  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.9 下载前先并发探测各镜像首包，自动选最快线路下载，慢线/断线立即换下一条，不再一条条等 60 秒。",
+  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.10 下载前并发探测镜像首包自动选最快线路，去掉旧标签钉死避免新包下到 404，慢线/断线立即换线。",
   "run_once": true
 }
