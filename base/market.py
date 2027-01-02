@@ -43,29 +43,113 @@ GH_RAW = "raw.githubusercontent.com/"
 
 
 def url_candidates(url):
-    """给一个下载地址，返回按「实测可用」排序的候选地址。
-    Gitee 直链保持原样（由 http_get 跟进 302）；GitHub raw 才加镜像。"""
+    """给一个下载地址，返回多线路候选（cdn/fastly/gcore/gh-proxy/ghproxy/GitHub）。"""
     out = [url]
+    gh = None
     if "cdn.jsdelivr.net/gh/" in url:
-        out = [url, url.replace("cdn.jsdelivr.net", "fastly.jsdelivr.net")]
-        g = url.replace("cdn.jsdelivr.net", "gcore.jsdelivr.net")
-        if g not in out:
-            out.append(g)
-        return out
+        gh = url.split("cdn.jsdelivr.net/gh/", 1)[1]
+    elif "fastly.jsdelivr.net/gh/" in url:
+        gh = url.split("fastly.jsdelivr.net/gh/", 1)[1]
+    elif "gcore.jsdelivr.net/gh/" in url:
+        gh = url.split("gcore.jsdelivr.net/gh/", 1)[1]
+    if gh and "@" in gh.split("/", 2)[1]:
+        user, rest = gh.split("/", 1)
+        repo, rest2 = rest.split("@", 1)
+        if "/" in rest2:
+            ref, path = rest2.split("/", 1)
+            raw = "https://raw.githubusercontent.com/%s/%s/%s/%s" % (user, repo, ref, path)
+            out = [
+                "https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+                "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+                "https://gcore.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+                "https://gh-proxy.com/" + raw,
+                "https://ghproxy.net/" + raw,
+                raw,
+            ]
+            return out
     if GH_RAW in url:
-        # 实测 fastly 在国内常慢到 15KB/s 且不断流（一次拖几分钟），放最后；
-        # gh-proxy / cdn.jsdelivr 先走，仍以原链兜底。
-        out = ["https://gh-proxy.com/" + url, url]
         try:
             user, repo, br, path = url.split(GH_RAW, 1)[1].split("/", 3)
             out = [
                 "https://gh-proxy.com/" + url,
+                "https://ghproxy.net/" + url,
                 "https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
-                url,
                 "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
+                "https://gcore.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
+                url,
             ]
         except Exception:
-            pass
+            out = ["https://gh-proxy.com/" + url, "https://ghproxy.net/" + url, url]
+    return out
+
+
+def _probe_fastest(store, urls, timeout=4.0):
+    """并发探测各线路首包，按响应快慢排序；只读响应头就断开，不拉整包。"""
+    if len(urls) <= 1:
+        return list(urls)
+    q = queue.Queue()
+    def worker(u):
+        t0 = time.time()
+        try:
+            us = urlsplit(u)
+            scheme = us.scheme or "https"
+            host = us.hostname or ""
+            port = us.port
+            path = us.path or "/"
+            if us.query:
+                path += "?" + us.query
+            try:
+                path = quote(path, safe="/%:@!$&'()*+,;=-._~?")
+            except Exception:
+                pass
+            c = _open(scheme, host, port, timeout)
+            try:
+                c.request("GET", path, headers={"User-Agent": "IDBOSS/" + str(getattr(store, "VERSION", "2.3.4")), "Range": "bytes=0-0"})
+                r = c.getresponse()
+                ok = r.status in (200, 206)
+                try:
+                    r.read(64)
+                except Exception:
+                    pass
+                r.close()
+                q.put((time.time() - t0 if ok else 1e9, u))
+            finally:
+                try:
+                    c.close()
+                except Exception:
+                    pass
+        except Exception:
+            q.put((1e9, u))
+    for u in urls:
+        t = threading.Thread(target=worker, args=(u,))
+        t.daemon = True
+        t.start()
+    res = []
+    first_at = 0
+    end = time.time() + timeout + 0.5
+    while len(res) < len(urls):
+        now = time.time()
+        rem = end - now
+        if rem <= 0:
+            break
+        if first_at and now - first_at >= 0.35:
+            break
+        try:
+            res.append(q.get(timeout=min(0.2, rem)))
+            if not first_at:
+                first_at = time.time()
+        except queue.Empty:
+            continue
+    res.sort()
+    seen = set()
+    out = []
+    for _, u in res:
+        if u not in seen:
+            seen.add(u)
+            out.append(u)
+    for u in urls:
+        if u not in seen:
+            out.append(u)
     return out
 
 
@@ -774,7 +858,7 @@ def download_and_install(store, plugin, on_log=None):
     raw = plugin.get("file_url", "")
     if not raw:
         return False, "清单里没有下载地址"
-    # 相对地址：按主源、备用源依次展开；绝对地址：只走该地址（GitHub 会再展开镜像）
+    # 相对地址：按主源、备用源依次展开；绝对地址：只走该地址
     if raw.startswith("http"):
         urls = [raw]
     else:
@@ -783,25 +867,29 @@ def download_and_install(store, plugin, on_log=None):
     if not urls:
         urls = [raw]
     want = (plugin.get("sha256") or "").lower()
-    blob, last, bad = None, "", ""
-    used_url = urls[0]
+    all_cands = []
     for base_url in urls:
         u = _pin_ref(store, base_url)
         bust = ("&" if "?" in u else "?") + "v=" + (want[:8] or str(int(time.time())))
         for cand in url_candidates(u):
-            try:
-                got = http_get(store, cand + bust, timeout=60)
-            except Exception as e:
-                last = "%s" % e
-                continue
-            if want and hashlib.sha256(got).hexdigest() != want:
-                bad = "缓存里是旧包"
-                continue
-            blob = got
-            used_url = cand
-            break
-        if blob is not None:
-            break
+            cand = cand + bust
+            if cand not in all_cands:
+                all_cands.append(cand)
+    # 先并发探速，再按最快线路依次下；第一条慢/断不会把 60 秒耗死，马上换下一条
+    ordered = _probe_fastest(store, all_cands, timeout=4.0)
+    blob, last, bad, used_url = None, "", "", ordered[0] if ordered else ""
+    for cand in ordered:
+        try:
+            got = http_get_direct(store, cand, timeout=45)
+        except Exception as e:
+            last = "%s" % e
+            continue
+        if want and hashlib.sha256(got).hexdigest() != want:
+            bad = "缓存里是旧包"
+            continue
+        blob = got
+        used_url = cand
+        break
     if blob is None:
         return False, "下载失败（所有下载源/镜像都不通：%s；%s）" % (last, bad)
     K = os.path.join(store.D, "pkgs")
