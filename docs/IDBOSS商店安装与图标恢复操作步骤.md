@@ -249,22 +249,22 @@ test -e /lge/app_ro/network/firewall_rules.IPv4 && echo ICAS3_OK
 | USB 有线键盘 | 必须有线；2.4G 无线键盘经常认不到 |
 | Type-C 转 USB-A 母口 / USB 扩展器 | 车机只有一个数据口，**U 盘和键盘要同时插**；建议带 USB-A 母口的 Type-C 一转多 Hub |
 | 笔记本/手机 | 生成 SSH 密钥、连车机热点、打开 8091 商店 |
-| 底座安装包 | 本仓库 [`packages/IDBOSS-ID4-1.6.17.zip`](../packages/IDBOSS-ID4-1.6.17.zip) |
+| 底座安装包 | 本仓库 [`packages/IDBOSS-ID4-1.6.18.zip`](../packages/IDBOSS-ID4-1.6.18.zip) |
 | 自己的 SSH 公钥 | 笔记本生成，放 U 盘根目录，文件名 `id_ed25519.pub` |
 | 可选：图标插件包 | `idboss-store-icon-1.0.0.tar.gz`，只影响桌面图标入口；没有它先只用网页商店 |
 
-底座包校验值在 [`packages/CHECKSUMS.txt`](../packages/CHECKSUMS.txt)，当前 `IDBOSS-ID4-1.6.17.zip` 的 SHA-256：
+底座包校验值在 [`packages/CHECKSUMS.txt`](../packages/CHECKSUMS.txt)，当前 `IDBOSS-ID4-1.6.18.zip` 的 SHA-256：
 
 ```text
-9a768e09dd83fe28ed2617e5101656c52766d79525ce616f3b3fdbe3e1c4f4fb  IDBOSS-ID4-1.6.17.zip
+fb0ed7fde9bb6c58eaf767e27712f1f940f67fdd9df0939522ab17e3444f6849  IDBOSS-ID4-1.6.18.zip
 ```
 
 电脑上下载后先核对：
 
 ```sh
-sha256sum IDBOSS-ID4-1.6.17.zip
+sha256sum IDBOSS-ID4-1.6.18.zip
 # 或 Windows PowerShell：
-Get-FileHash .\IDBOSS-ID4-1.6.17.zip -Algorithm SHA256
+Get-FileHash .\IDBOSS-ID4-1.6.18.zip -Algorithm SHA256
 ```
 
 ### 2.3 生成 SSH 密钥并制作 U 盘
@@ -278,7 +278,7 @@ ssh-keygen -t ed25519 -C "id4-car" -f ~/.ssh/id4_ed25519 -N ""
 - 私钥 `id4_ed25519` 留在电脑，不要外发。
 - 公钥 `id4_ed25519.pub` 复制到 U 盘根目录，文件名叫 `id_ed25519.pub`（`addkey.sh` 会找 `id_ed25519.pub` 或 `*.pub`）。
 
-把 `IDBOSS-ID4-1.6.17.zip` 解压后，把**里面的文件和文件夹直接放 U 盘根目录**，不要套一层 `IDBOSS-ID4-1.6.5/` 文件夹。U 盘根目录至少应有：
+把 `IDBOSS-ID4-1.6.18.zip` 解压后，把**里面的文件和文件夹直接放 U 盘根目录**，不要套一层 `IDBOSS-ID4-1.6.5/` 文件夹。U 盘根目录至少应有：
 
 ```text
 U盘根目录/

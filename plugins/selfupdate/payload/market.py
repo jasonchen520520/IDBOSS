@@ -669,7 +669,7 @@ def index_bases(store, base, force=False):
 
 # ---------------- 取清单：多线并发 + 内置快照兜底 ----------------
 # 本次发布写入清单 meta.updated 的最早可接受时间：防止 CDN @main 旧缓存把目录“同步回旧版”
-MIN_INDEX_UPDATED = "2027-01-02T13:42:15+08:00"
+MIN_INDEX_UPDATED = "2027-01-02T13:43:07+08:00"
 _LAST = {"plugins": [], "ts": 0, "updated": ""}
 _LAST_LOCK = threading.Lock()
 _BG = {"ev": None, "res": None}
@@ -804,7 +804,7 @@ def _race_index(store, urls, timeout=15, floor=""):
         rem = end - now
         if rem <= 0:
             break
-        if best is not None and (not floor or best[0] >= floor):
+        if best is not None:
             wait = min(rem, max(0.05, first_at + 0.9 - now))
             if wait <= 0.05:
                 break

@@ -2,13 +2,13 @@
   "schema_version": 1,
   "id": "selfupdate",
   "name": "IDBOSS ID4 底座更新",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "cat": "系统",
   "type": "script",
   "enabled": true,
   "autostart": true,
   "run": "sh /data/idboss/plugins/selfupdate/run.sh",
   "start_timeout_sec": 20,
-  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.15 底座和商店更新固定走国内最快镜像 jsdmirror，去掉其它下载源选项。",
+  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.16 固定走国内最快镜像 jsdmirror；清单源有缓存时立即用内置最新目录，不再等缓存刷新。",
   "run_once": true
 }
