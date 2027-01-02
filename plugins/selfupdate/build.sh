@@ -7,6 +7,7 @@ mkdir -p payload
 cp "$R/base/store.py" payload/store.py
 cp "$R/base/index.html" payload/index.html
 cp "$R/base/market.py" payload/market.py
+cp "$R/base/index_snapshot.json" payload/index_snapshot.json
 V=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json | head -1)
 tar czf "$R/packages/IDBOSS-ID4-底座更新-$V.tar.gz" -C .. selfupdate
 sha256sum "$R/packages/IDBOSS-ID4-底座更新-$V.tar.gz"

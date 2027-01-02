@@ -2,9 +2,9 @@
  "meta": {
   "schema": "3.0",
   "repo": "jasonchen520520/IDBOSS-ID4",
-  "updated": "2027-01-02T11:57:25+08:00",
+  "updated": "2027-01-02T12:35:00+08:00",
   "token_required": false,
-  "note": "IDBOSS ID4 公开市场清单（主源 jsDelivr 加速，GitHub/fastly 兜底；下载地址为相对路径）：9 个插件，名称统一 IDBOSS ID4 前缀；底座更新 1.0.7（商店 2.3.2 / 界面 2027-01-02.1）。"
+  "note": "IDBOSS ID4 公开市场清单（多线并发：jsDelivr cdn/fastly/gcore + gh-proxy + GitHub 兜底；下载地址为相对路径）：9 个插件，名称统一 IDBOSS ID4 前缀；底座更新 1.0.8（商店 2.3.3 / 界面 2027-01-02.2）。"
  },
  "plugins": [
   {
@@ -173,20 +173,20 @@
    "id": "selfupdate",
    "name": "IDBOSS ID4 底座更新",
    "cat": "系统",
-   "version": "1.0.7",
+   "version": "1.0.8",
    "type": "script",
    "min_fw": "3001",
-   "file_url": "packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.7.tar.gz",
-   "sha256": "2a472a44b08c1e972480e140488c02417b44d46c296ae04880aaeb50125edde9",
-   "size": 41040,
-   "desc": "装一次，把商店换成可通过「更新中心」在车上点按钮更新界面和插件的版本。1.0.7 修同步目录卡住：不再先等 GitHub API，jsDelivr 每源 4 秒快速切换，目录版本显示远程更新时间。",
-   "function": "把 base 里的 index.html、store.py、market.py 覆盖到 /data/idboss（各留 .bak-时间戳），杀掉商店进程并自动拉起。商店 2.3.2 默认从 jsDelivr 拉清单和安装包，每源 4 秒快速切换 GitHub/fastly/gh-proxy；目录版本显示远程清单更新时间；下载仍按 sha256 校验。",
+   "file_url": "packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.8.tar.gz",
+   "sha256": "d701db39bae79390aa7f4791888136856a3038af4f7381e26e7474708c6e90e5",
+   "size": 59364,
+   "desc": "装一次，把商店换成可通过「更新中心」在车上点按钮更新界面和插件的版本。1.0.8 同步目录多线并发抢速，慢热点等 15 秒，全不通自动用内置目录快照兜底。",
+   "function": "把 base 里的 index.html、store.py、market.py、index_snapshot.json 覆盖到 /data/idboss（旧文件各留 .bak-时间戳），杀掉商店进程并自动拉起。商店 2.3.3 同步目录并发请求 jsDelivr cdn/fastly/gcore、gh-proxy、GitHub raw，取最新清单；下载仍按 sha256 校验。",
    "guide": [
     "1. 车机通电、连手机热点，进 8091 商店",
-    "2. 点「同步目录」→ 找到「IDBOSS ID4 底座更新」→ 在线安装/更新到 1.0.7；旧源下不动时用手机从 GitHub 仓库下载本包，在 8091「上传插件包」安装",
+    "2. 点「同步目录」→ 找到「IDBOSS ID4 底座更新」→ 在线安装/更新到 1.0.8；旧版在线下不动时用手机下载本包，在 8091「上传插件包」安装",
     "3. 装完约 3 秒自动跑一次并重启商店（无需卸载整个底座、无需重启车机）",
-    "4. 等 10~30 秒刷新页面，顶部出现「↓ 更新」；更新中心界面版本应为 2027-01-02.1，商店版本 2.3.2",
-    "5. 以后点「同步目录」会直接走 jsDelivr 快速源，失败自动切 fastly/GitHub/gh-proxy；同步成功后「目录版本」显示远程更新时间"
+    "4. 等 10~30 秒刷新页面，顶部出现「↓ 更新」；更新中心界面版本应为 2027-01-02.2，商店版本 2.3.3",
+    "5. 以后点「同步目录」多条线路同时抢，几秒内出目录；慢热点后台继续，页面自动刷新，不用重复点"
    ],
    "risk": "只换 web/index.html、store.py、market.py，不碰原厂组件；覆盖前自动备份；界面版本守卫防回退，不重启车机。老车机必须先装本包一次才切到 jsDelivr；装前仍走旧源。",
    "status": "listed",
@@ -194,8 +194,8 @@
    "download_count": 0,
    "install_count": 0,
    "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/selfupdate/README.md",
-   "whats_new": "问题：1.0.6 升完底座后点「同步目录」还是卡住/0 个可装/上次同步未同步；取清单前先等 GitHub API，国内网络常被拖住，每连接 20 秒超时还重试两次；「目录版本」显示的是本地离线目录日期，同步成功也不变。解决了什么：同步不再等 GitHub API，jsDelivr 数据接口 3 秒快查版本，每个清单地址最多 4 秒不重试，失败立刻切 fastly/GitHub/gh-proxy；手动同步强制新开请求，修掉超时后状态卡住；目录版本改显示远程更新时间。本次更新了什么：商店 2.3.2 + 界面 2027-01-02.1；market.py 取清单与版本查询快切；store.py 返回并缓存 market_updated；index.html 目录版本/上次同步显示真实同步结果。",
-   "note": "老车机不用卸载重装，在线安装或上传本包一次即可；装完点「同步目录」应显示 8 个可装/可更新插件，目录版本随远程清单更新。"
+   "whats_new": "问题：1.0.7 车友仍提示“网络慢”：清单还是串行逐源试、每源只等 4 秒，车机热点 TLS 握手慢时全超时，列表还是空的。解决了什么：同步目录改多线并发抢（cdn/fastly/gcore.jsdelivr + gh-proxy + raw.githubusercontent 同时请求），每线最多等 15 秒，谁先回先收并取最新时间；界面 10 秒没回就后台继续并自动轮询刷新；内置 index_snapshot.json 目录快照，所有外网不通也能显示 9 个插件，不再 0 个可装。本次更新了什么：商店 2.3.3 + 界面 2027-01-02.2；market.py 新增并发抢清单与快照兜底、gcore 镜像；store/界面配套；底座更新 1.0.8。",
+   "note": "老车机不用卸载重装，在线安装或上传本包一次即可；装完点「同步目录」几条线路同时抢，慢热点也会在后台完成后自动显示目录。"
   },
   {
    "id": "turn360-blink",

@@ -27,6 +27,9 @@ if [ -f "$HERE/payload/market.py" ]; then
   cp -f "$HERE/payload/market.py" "$D/market.py" && say "换新 market.py（带镜像换道）"
   chmod 644 "$D/market.py" 2>/dev/null
 fi
+if [ -f "$HERE/payload/index_snapshot.json" ]; then
+  cp -f "$HERE/payload/index_snapshot.json" "$D/index_snapshot.json" && say "放内置目录快照 $(wc -c <"$D/index_snapshot.json") 字节"
+fi
 chmod 644 "$D/web/index.html" "$D/store.py" 2>/dev/null
 
 # 让商店进程换成新代码：杀掉，加载器 30 秒内自动拉起

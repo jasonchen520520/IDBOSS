@@ -11,7 +11,7 @@
 #   于是「同步」耗时随机飙到 16~40 秒。现改为：连接池复用 + 开机后台预热 + 取清单后台线程
 #   带截止时间（有缓存立即返回，绝不把界面卡住），并把 sha 引用缓存落盘，避免每次问 GitHub。
 # ==========================================================
-import os, json, time, hashlib, threading, http.client
+import os, json, time, hashlib, threading, http.client, queue
 
 try:
     from urllib.parse import urlsplit, quote
@@ -47,7 +47,11 @@ def url_candidates(url):
     Gitee 直链保持原样（由 http_get 跟进 302）；GitHub raw 才加镜像。"""
     out = [url]
     if "cdn.jsdelivr.net/gh/" in url:
-        return [url, url.replace("cdn.jsdelivr.net", "fastly.jsdelivr.net")]
+        out = [url, url.replace("cdn.jsdelivr.net", "fastly.jsdelivr.net")]
+        g = url.replace("cdn.jsdelivr.net", "gcore.jsdelivr.net")
+        if g not in out:
+            out.append(g)
+        return out
     if GH_RAW in url:
         # 实测 fastly 在国内常慢到 15KB/s 且不断流（一次拖几分钟），放最后；
         # gh-proxy / cdn.jsdelivr 先走，仍以原链兜底。
@@ -201,6 +205,47 @@ def http_get(store, url, timeout=8, _hops=0, _with_token=True, retries=1):
                     continue
                 raise
     raise last
+
+def http_get_direct(store, url, timeout=12, _hops=0):
+    """不进连接池的直连 GET（用于多线并发抢清单，互不阻塞、不占池锁）。"""
+    headers = {"User-Agent": "IDBOSS/" + str(getattr(store, "VERSION", "2.3.3"))}
+    u = urlsplit(url)
+    scheme = u.scheme or "https"
+    host = u.hostname or ""
+    port = u.port
+    path = u.path or "/"
+    if u.query:
+        path += "?" + u.query
+    try:
+        path = quote(path, safe="/%:@!$&'()*+,;=-._~?")
+    except Exception:
+        pass
+    c = _open(scheme, host, port, timeout)
+    try:
+        c.request("GET", path, headers=headers)
+        r = c.getresponse()
+        status = r.status
+        if status in (301, 302, 303, 307, 308):
+            loc = r.getheader("Location") or ""
+            try:
+                r.read()
+            except Exception:
+                pass
+            if loc and _hops < 5:
+                if loc.startswith("/"):
+                    loc = scheme + "://" + host + loc
+                return http_get_direct(store, loc, timeout=timeout, _hops=_hops + 1)
+            raise HTTPError(url, status, "HTTP %d 跳转失败" % status, r.headers, None)
+        body = r.read()
+        if status != 200:
+            raise HTTPError(url, status, "HTTP %d" % status, r.headers, None)
+        return body
+    finally:
+        try:
+            c.close()
+        except Exception:
+            pass
+
 
 def warm(store):
     """开机后台预热：先把 CDN 与 GitHub 的连接握好，用户点同步时就不用现握手。"""
@@ -490,14 +535,15 @@ def index_bases(store, base, force=False):
     return out
 
 
-# ---------------- 取清单：后台线程 + 截止时间 ----------------
+# ---------------- 取清单：多线并发 + 内置快照兜底 ----------------
+# 本次发布写入清单 meta.updated 的最早可接受时间：防止 CDN @main 旧缓存把目录“同步回旧版”
+MIN_INDEX_UPDATED = "2027-01-02T12:35:00+08:00"
 _LAST = {"plugins": [], "ts": 0, "updated": ""}
 _LAST_LOCK = threading.Lock()
 _BG = {"ev": None, "res": None}
 
 
 def last_updated():
-    """远程清单的 meta.updated（供商店显示“目录版本”）。"""
     with _LAST_LOCK:
         return str(_LAST.get("updated") or "")
 
@@ -518,44 +564,142 @@ def _load_last(store):
         pass
 
 
+def _cached_ref(store, user, repo):
+    """只读内存/落盘缓存里的版本标签，不发任何网络请求。"""
+    r, _ = _ref_disk_get(store, user + "/" + repo)
+    if r:
+        return r
+    c = _VER_CACHE.get("ref:" + user + "/" + repo)
+    return c[1] if c and c[1] else ""
+
+
+def _snapshot(store):
+    """内置目录快照（随底座更新包一起装），所有网络源都慢/不通时托管底。"""
+    for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), "index_snapshot.json"),
+              os.path.join(getattr(store, "D", "/data/idboss"), "index_snapshot.json")):
+        try:
+            d = json.load(open(p))
+            pl = listed_only(d.get("plugins", []))
+            if pl:
+                return pl, str((d.get("meta") or {}).get("updated", ""))
+        except Exception:
+            pass
+    return [], ""
+
+
+def _index_candidates(store, base, force=False):
+    """列出所有清单候选地址：jsDelivr 三节点 + fastly/gcore + gh-proxy + GitHub raw + 缓存标签。"""
+    urls = []
+    seen = set()
+
+    def add(u):
+        if u and u not in seen:
+            seen.add(u)
+            urls.append(u)
+
+    for one_base in [base] + [x for x in market_urls(store) if x != base]:
+        one_base = one_base.rstrip("/")
+        variants = []
+        gh = _parse_gh(one_base)
+        if gh and gh[2] in ("main", "master"):
+            user, repo, ref = gh
+            cached = _cached_ref(store, user, repo)
+            if cached:
+                for x in ("v" + cached.lstrip("vV"), cached):
+                    if "/gh/" in one_base:
+                        variants.append(one_base.replace("@%s" % ref, "@%s" % x))
+                    elif GH_RAW in one_base:
+                        variants.append(one_base.replace(GH_RAW + user + "/" + repo + "/" + ref + "/",
+                                                       GH_RAW + user + "/" + repo + "/" + x + "/"))
+            variants.append(one_base)
+        else:
+            variants.append(one_base)
+        for vb in variants:
+            vb = vb.rstrip("/")
+            if vb.endswith("/index.json"):
+                u = vb
+            else:
+                u = vb + "/index.json"
+            bust = ""
+            if "@main" in vb or "/main" in vb:
+                bust = ("?t=%d" % int(time.time()))
+            elif "@master" in vb or "/master" in vb:
+                bust = ("?t=%d" % int(time.time()))
+            for cand in url_candidates(u):
+                add(cand + (bust if "@main" in vb or "/main" in vb or "@master" in vb or "/master" in vb else ""))
+    return urls
+
+
+def _race_index(store, urls, timeout=15, floor=""):
+    """所有镜像并发 GET，谁先回就先收；再等最多 0.9 秒收齐其它线，取 meta.updated 最新的那份。"""
+    q = queue.Queue()
+
+    def worker(u):
+        try:
+            blob = http_get_direct(store, u, timeout=timeout)
+            data = json.loads(blob.decode("utf-8", "ignore"))
+            pl = listed_only(data.get("plugins", []))
+            if pl:
+                q.put((str((data.get("meta") or {}).get("updated", "")), pl, u))
+        except Exception:
+            pass
+
+    for u in urls:
+        t = threading.Thread(target=worker, args=(u,))
+        t.daemon = True
+        t.start()
+    best = None
+    first_at = 0
+    end = time.time() + timeout
+    while time.time() < end:
+        now = time.time()
+        rem = end - now
+        if rem <= 0:
+            break
+        if best is not None and (not floor or best[0] >= floor):
+            wait = min(rem, max(0.05, first_at + 0.9 - now))
+            if wait <= 0.05:
+                break
+        else:
+            wait = min(0.2, rem)
+        try:
+            item = q.get(timeout=wait)
+            if best is None:
+                first_at = time.time()
+            if best is None or item[0] > best[0]:
+                best = item
+        except queue.Empty:
+            continue
+    return best
+
+
 def _fetch_now(store, base, force=False):
     """真正去网上取清单（内部用），返回 (plugins, err, updated)。
-    顺序：jsDelivr 主源（最新标签/主分支）→ fastly → GitHub 兜底/gh-proxy。
-    每个地址最多等 4 秒且不重试，任何死源都不会把“同步目录”拖到几十秒。"""
-    last = ""
-    bases = [base] + [x for x in market_urls(store) if x != base]
-    seen = set()
-    for one_base in bases:
-        for b in index_bases(store, one_base, force):
-            url = b + "/index.json"
-            ref = b.rsplit("@", 1)[-1]
-            bust = ("?t=%d" % int(time.time())) if ref in ("main", "master") else ""
-            for cand in url_candidates(url):
-                full = cand + bust
-                if full in seen:
-                    continue
-                seen.add(full)
-                try:
-                    blob = http_get(store, full, timeout=4, retries=0)
-                    data = json.loads(blob.decode("utf-8", "ignore"))
-                    pl = listed_only(data.get("plugins", []))
-                    if pl:
-                        upd = str((data.get("meta") or {}).get("updated", ""))
-                        if one_base != base:
-                            try:
-                                store.log("清单改走备用源：%s" % one_base.split("/")[2])
-                            except Exception:
-                                pass
-                        return pl, "", upd
-                    last = "清单是空的"
-                except HTTPError as e:
-                    if e.code == 404:
-                        last = "版本标签还没在 CDN 生成（404 %s）" % (cand.split("/")[2] if len(cand.split("/")) > 2 else cand)
-                    else:
-                        last = "联网失败：HTTP %s" % e.code
-                except Exception as e:
-                    last = "联网失败：%s" % e
-    return [], last or "联网失败（检查热点/MARKET_URL/token）", ""
+    多线并发：cdn/fastly/gcore.jsdelivr + gh-proxy + raw.githubusercontent；
+    每个连接最多等 15 秒（够慢热点握手），不再串行等 GitHub API/数据接口；
+    全部网络都不通时退回随包内置的 index_snapshot.json。"""
+    urls = _index_candidates(store, base, force)
+    with _LAST_LOCK:
+        floor = max(MIN_INDEX_UPDATED, str(_LAST.get("updated") or ""))
+    best = _race_index(store, urls, timeout=15, floor=floor)
+    snap_pl, snap_upd = _snapshot(store)
+    if best:
+        upd, pl, used = best
+        if snap_pl and snap_upd and snap_upd > upd:
+            # 内置快照比 CDN 旧缓存还新，用快照
+            try:
+                store.log("清单命中旧缓存 %s，改用内置快照 %s" % (upd, snap_upd))
+            except Exception:
+                pass
+            return snap_pl, "", snap_upd
+        return pl, "", upd
+    if snap_pl:
+        try:
+            store.log("所有网络源超时，改用内置目录快照 %s" % snap_upd)
+        except Exception:
+            pass
+        return snap_pl, "", snap_upd
+    return [], "联网失败（热点/网络都不通）", ""
 
 
 def _bg_worker(store, ev, res, base, force=False):
@@ -564,14 +708,18 @@ def _bg_worker(store, ev, res, base, force=False):
         res["pl"], res["err"], res["upd"] = pl, err, upd
         if pl and not err:
             with _LAST_LOCK:
-                _LAST["plugins"] = pl
-                _LAST["ts"] = time.time()
-                _LAST["updated"] = upd
+                old = str(_LAST.get("updated") or "")
+                if not old or not upd or upd >= old:
+                    _LAST["plugins"] = pl
+                    _LAST["ts"] = time.time()
+                    _LAST["updated"] = upd or old
             try:
                 p = os.path.join(_state_dir(store), "market_cache.json")
                 tmp = p + ".tmp"
+                with _LAST_LOCK:
+                    obj = {"ts": _LAST["ts"], "updated": _LAST["updated"], "plugins": _LAST["plugins"]}
                 with open(tmp, "w") as f:
-                    json.dump({"ts": time.time(), "updated": upd, "plugins": pl}, f, ensure_ascii=False)
+                    json.dump(obj, f, ensure_ascii=False)
                 os.rename(tmp, p)
             except Exception:
                 pass
@@ -592,11 +740,6 @@ def fetch_index(store, deadline=3.0, force=False):
         return [], "未配置 MARKET_URL"
     _load_last(store)
     if force:
-        # 手动「同步目录」必须拿最新：清掉引用缓存，别让 15 分钟 TTL 挡住刚发的版本
-        try:
-            _VER_CACHE.clear()
-        except Exception:
-            pass
         deadline = max(deadline, 10.0)
     with _LAST_LOCK:
         ev = _BG["ev"]
@@ -614,7 +757,7 @@ def fetch_index(store, deadline=3.0, force=False):
             cache = list(_LAST["plugins"])
         if cache:
             return cache, "后台同步中（网络慢，稍后自动拿到最新）"
-        return [], "网络慢，正在后台重试（稍后再点一次同步目录）"
+        return [], "正在后台多线同步，请稍等几秒"
     with _LAST_LOCK:
         if _BG["ev"] is ev:
             _BG["ev"] = None

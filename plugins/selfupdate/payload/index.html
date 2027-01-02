@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1a29">
-<meta name="idboss-ui" content="2027-01-02.1">
+<meta name="idboss-ui" content="2027-01-02.2">
 <title>IDBOSS · 车机插件中心</title>
 <style>
 :root{
@@ -682,7 +682,7 @@ function demoState(){
   };
 }
 function load(){
-  api("/api/state").then(function(d){
+  return api("/api/state").then(function(d){
     if(!d.ok)return;
     ST.demo=false;
     ST.plugins=(d.plugins||[]).map(function(p){p.dir=p.dir||p.id;return p});
@@ -935,10 +935,22 @@ function marketInstall(id){
   .then(function(d){toast(d.msg||(d.ok?"安装完成":"失败"));setTimeout(load,1500)})
   .catch(function(e){if(e.message!=="pin")toast("安装请求失败")});
 }
+function pollSync(n){
+  if(n<=0)return;
+  setTimeout(function(){
+    load().then(function(){
+      if(ST.sync&&ST.mktupd){toast("目录已同步");}
+      else pollSync(n-1);
+    });
+  },1500);
+}
 function syncCatalog(){
   toast("正在同步市场…");
-  api("/api/market",{method:"POST"}).then(function(d){toast(d.msg||"市场已同步");load()})
-  .catch(function(e){if(e.message!=="pin")toast("同步失败")});
+  api("/api/market",{method:"POST"}).then(function(d){
+    toast(d.msg||"市场已同步");
+    load();
+    if(d.ok&&!(d.sync_time&&d.market_updated)){pollSync(10);}
+  }).catch(function(e){if(e.message!=="pin")toast("同步失败")});
 }
 function upload(el){
   var f=el.files[0];if(!f)return;
