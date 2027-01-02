@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1a29">
-<meta name="idboss-ui" content="2027-01-01.2">
+<meta name="idboss-ui" content="2027-01-02.1">
 <title>IDBOSS · 车机插件中心</title>
 <style>
 :root{
@@ -687,7 +687,7 @@ function load(){
     ST.demo=false;
     ST.plugins=(d.plugins||[]).map(function(p){p.dir=p.dir||p.id;return p});
     ST.available=(d.available||[]).filter(function(p){return p.status==="verified"||p.status==="listed"});
-    ST.net=d.net||"";ST.sys=d.system||{};ST.ports=d.ports||{};ST.catver=d.catalog_version||"";ST.sync=d.sync_time||"";ST.ver=d.version||"";
+    ST.net=d.net||"";ST.sys=d.system||{};ST.ports=d.ports||{};ST.catver=d.catalog_version||"";ST.mktupd=d.market_updated||"";ST.sync=d.sync_time||"";ST.ver=d.version||"";
     applyState();
   }).catch(function(e){
     if(e.message==="pin")return;
@@ -713,7 +713,7 @@ function applyState(){
   $("netPillTxt").textContent=ST.demo?"演示数据":(ST.net==="wifi"?"WiFi 联网":ST.net==="cellular"?"蜂窝联网":"未联网");
   $("lede").textContent=ST.demo?"当前没连上车机，下面展示的是示例数据；连上车机后自动换成真实状态。":
     "运行时注入，不写原厂固件；插件是独立进程，停用即回原厂。所有数据只留在车机本地。";
-  $("catver").textContent=ST.catver||"—";
+  $("catver").textContent=(ST.mktupd?ST.mktupd.replace("T"," ").slice(0,16):(ST.catver||"—"));
   $("synctime").textContent=ST.sync||"未同步";
   $("syncShort").textContent=ST.sync?("同步 "+ST.sync):"—";
   var up=ST.plugins.filter(function(p){return p.updatable}).length;

@@ -46,7 +46,7 @@ CONF = os.path.join(D, "store.conf")
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 PORT = int(os.environ.get("IDBOSS_PORT", "8091"))
-VERSION = "2.3.1"
+VERSION = "2.3.2"
 # 界面更新的地址也从市场源派生：默认 jsDelivr 加速，失败自动切 GitHub/fastly 兜底；环境变量 IDBOSS_UI_URL 可单独覆盖
 DEFAULT_UI_URL = "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main/base/index.html"
 UI_URL = os.environ.get("IDBOSS_UI_URL", "")
@@ -341,7 +341,7 @@ def scan_plugins():
 
 # ---------------- 远程市场（IDBoss 仓库） ----------------
 _MKT_LOCK = threading.Lock()
-_MKT_CACHE = {"ts": 0, "last_try": 0, "plugins": [], "err": ""}
+_MKT_CACHE = {"ts": 0, "last_try": 0, "plugins": [], "err": "", "updated": ""}
 _MKT_CACHE_FILE = os.path.join(S, "market_cache.json")
 
 
@@ -352,6 +352,7 @@ def _load_market_cache():
             _MKT_CACHE["plugins"] = d["plugins"]
             _MKT_CACHE["ts"] = float(d.get("ts") or 0)
             _MKT_CACHE["err"] = ""
+            _MKT_CACHE["updated"] = str(d.get("updated") or "")
     except Exception:
         pass
 
@@ -386,8 +387,12 @@ def remote_plugins(force=False):
             _MKT_CACHE["ts"] = now
             _MKT_CACHE["err"] = ""
             try:
+                _MKT_CACHE["updated"] = MKT.last_updated() or _MKT_CACHE.get("updated", "")
+            except Exception:
+                pass
+            try:
                 with open(_MKT_CACHE_FILE, "w") as f:
-                    json.dump({"ts": now, "plugins": remote}, f, ensure_ascii=False)
+                    json.dump({"ts": now, "updated": _MKT_CACHE.get("updated", ""), "plugins": remote}, f, ensure_ascii=False)
             except Exception:
                 pass
             return remote, ""
@@ -802,6 +807,7 @@ class H(BaseHTTPRequestHandler):
                 "ok": True, "version": VERSION,
                 "system": sysinfo(), "ports": ports(),
                 "catalog_version": cver,
+                "market_updated": (MKT.last_updated() if MKT else ""),
                 "sync_time": conf_get("LAST_SYNC", ""),
                 "plugins": merged,
                 "available": available,
@@ -869,6 +875,7 @@ class H(BaseHTTPRequestHandler):
             merged, available = MKT.merge_remote(pl, remote) if MKT else (pl, [])
             msg = ("市场已同步：%d 个可装" % len(available)) if not rerr else ("本地已刷新；" + rerr)
             return self._json({"ok": True, "msg": msg, "catalog_version": cver,
+                               "market_updated": (MKT.last_updated() if MKT else ""),
                                "plugins": merged, "available": available})
         if path == "/api/market":
             remote, err = remote_plugins(True)

@@ -133,9 +133,10 @@ def _open(scheme, host, port, timeout):
     return c
 
 
-def http_get(store, url, timeout=8, _hops=0, _with_token=True):
-    """带 token 的 GET，复用长连接；连接坏了才重连一次（握手贵，绝不多握手）。
-    支持跟进 301/302/303/307/308（Gitee raw 会 302 到 raw.giteeusercontent.com）。"""
+def http_get(store, url, timeout=8, _hops=0, _with_token=True, retries=1):
+    """带 token 的 GET，复用长连接；默认失败重连一次。
+    retries=0 时给“同步目录”快速失败用：每个源最多等 timeout 秒，绝不被一个死源拖几十秒。
+    支持跟进 301/302/303/307/308（CDN/镜像会 302 跳转）。"""
     token = market_token(store)
     headers = {"User-Agent": "IDBOSS/" + str(getattr(store, "VERSION", "2.2.0"))}
     if token and _with_token:
@@ -155,13 +156,13 @@ def http_get(store, url, timeout=8, _hops=0, _with_token=True):
         pass
     key = (scheme, host, port)
     last = None
-    for attempt in (0, 1):
+    for attempt in range(retries + 1):
         with _POOL_LOCK:
             try:
                 c = _POOL.get(key)
                 if c is None:
-                    # 新建连接给足握手时间，别在半路掐断重来
-                    c = _open(scheme, host, port, max(timeout, 20))
+                    # 连接/握手超时直接按 timeout 算，失败就让上层换源，不在这里死等
+                    c = _open(scheme, host, port, timeout)
                     _POOL[key] = c
                 if c.sock is not None:
                     try:
@@ -182,7 +183,7 @@ def http_get(store, url, timeout=8, _hops=0, _with_token=True):
                         if loc.startswith("/"):
                             loc = scheme + "://" + host + loc
                         # 跳转后的第三方域名不再带 token，避免泄漏
-                        return http_get(store, loc, timeout=timeout, _hops=_hops + 1, _with_token=False)
+                        return http_get(store, loc, timeout=timeout, _hops=_hops + 1, _with_token=False, retries=retries)
                     raise HTTPError(url, status, "HTTP %d 跳转失败" % status, r.headers, None)
                 body = r.read()
                 if (r.getheader("Connection", "") or "").lower() == "close" or status != 200:
@@ -195,8 +196,8 @@ def http_get(store, url, timeout=8, _hops=0, _with_token=True):
             except Exception as e:
                 _drop(key)
                 last = e
-                if attempt == 0:
-                    time.sleep(0.2)
+                if attempt < retries:
+                    time.sleep(0.15)
                     continue
                 raise
     raise last
@@ -314,14 +315,14 @@ def _parse_gh(base):
 
 def _gh_tag_names(store, user, repo):
     api = "https://api.github.com/repos/%s/%s/tags?per_page=50" % (user, repo)
-    blob = http_get(store, api, timeout=6)
+    blob = http_get(store, api, timeout=4, retries=0)
     d = json.loads(blob.decode("utf-8", "ignore"))
     return _ver_names([x.get("name") for x in d if isinstance(x, dict)])
 
 
 def _jsd_ver_names(store, user, repo):
     api = "https://data.jsdelivr.com/v1/packages/gh/%s/%s" % (user, repo)
-    blob = http_get(store, api, timeout=4)
+    blob = http_get(store, api, timeout=3, retries=0)
     d = json.loads(blob.decode("utf-8", "ignore"))
     return _ver_names([v.get("version") for v in (d.get("versions") or []) if isinstance(v, dict)])
 
@@ -330,8 +331,8 @@ def _gh_head_sha(store, user, repo):
     """main 最新提交 sha：拿 commit sha 当清单地址，jsDelivr 对 sha 可即时取到最新且不被 12 小时缓存拖住。"""
     api = "https://api.github.com/repos/%s/%s/commits/main" % (user, repo)
     try:
-        blob = http_get(store, api, timeout=8)
-    except HTTPError:
+        blob = http_get(store, api, timeout=4, retries=0)
+    except Exception:
         return ""
     d = json.loads(blob.decode("utf-8", "ignore"))
     sha = str(d.get("sha") or "")
@@ -381,25 +382,27 @@ def _ref_disk_put(store, key, ref):
         pass
 
 
-def repo_latest_ref(store, user, repo, ttl=900):
-    """清单 ref：优先 main 最新 commit sha（内存+落盘缓存），拿不到退回最大版本标签。"""
+def repo_latest_ref(store, user, repo, ttl=900, allow_gh=False):
+    """清单 ref：优先落盘/内存缓存；没有就只问 jsDelivr 数据接口拿最新版本标签（3 秒超时）。
+    allow_gh=False 时绝不问 api.github.com，避免国内网络被 GitHub API 拖死整个同步。"""
     key = "ref:" + user + "/" + repo
     now = time.time()
     c = _VER_CACHE.get(key)
-    if c and (now - c[0]) < ttl:
+    if c and c[1] and (now - c[0]) < ttl:
         return c[1]
     r, ts = _ref_disk_get(store, user + "/" + repo)
     if r and (now - ts) < ttl:
         _VER_CACHE[key] = (ts, r)
         return r
     ref = ""
-    try:
-        ref = _gh_head_sha(store, user, repo)
-    except Exception:
-        ref = ""
+    if allow_gh:
+        try:
+            ref = _gh_head_sha(store, user, repo)
+        except Exception:
+            ref = ""
     if not ref:
         try:
-            ver = repo_latest_version(store, user, repo, ttl=0 if force else 300)
+            ver = repo_latest_version(store, user, repo, ttl=0 if ttl == 0 else 300, allow_gh=allow_gh)
             if ver:
                 ref = "v" + ver.lstrip("vV")
         except Exception:
@@ -412,15 +415,16 @@ def repo_latest_ref(store, user, repo, ttl=900):
     return ref
 
 
-def repo_latest_version(store, user, repo, ttl=300):
-    """要仓库最新版本号：GitHub 标签 + jsDelivr 数据接口两路取较新者；都失败就用上次结果。"""
+def repo_latest_version(store, user, repo, ttl=300, allow_gh=False):
+    """要仓库最新版本号：先问 jsDelivr 数据接口（快），拿不到再（可选）问 GitHub 标签；都失败用上次结果。"""
     key = user + "/" + repo
     now = time.time()
     c = _VER_CACHE.get(key)
     if c and (now - c[0]) < ttl:
         return c[1]
     cands = []
-    for fn in (_gh_tag_names, _jsd_ver_names):
+    fns = [_jsd_ver_names] + ([_gh_tag_names] if allow_gh else [])
+    for fn in fns:
         try:
             got = fn(store, user, repo)
         except Exception:
@@ -444,14 +448,14 @@ def _pin_ref(store, url):
         if GH_RAW in url:
             user, repo, br, path = url.split(GH_RAW, 1)[1].split("/", 3)
             if br in ("main", "master"):
-                sha = repo_latest_ref(store, user, repo, ttl=0)
+                sha = repo_latest_ref(store, user, repo, ttl=0, allow_gh=False)
                 if sha and len(sha) >= 40:
                     return url.replace(GH_RAW + user + "/" + repo + "/" + br + "/",
                                        GH_RAW + user + "/" + repo + "/" + sha + "/", 1)
         gh = _parse_gh(url)
         if gh and gh[2] in ("main", "master"):
             user, repo, ref = gh
-            sha = repo_latest_ref(store, user, repo, ttl=0)
+            sha = repo_latest_ref(store, user, repo, ttl=0, allow_gh=False)
             if sha and len(sha) >= 6:
                 old = "/gh/%s/%s@%s/" % (user, repo, ref)
                 if old in url:
@@ -462,7 +466,7 @@ def _pin_ref(store, url):
 
 
 def index_bases(store, base, force=False):
-    """清单地址候选：main 最新 commit sha 优先，最大版本标签次之，@main 兜底。"""
+    """清单地址候选：先最新版本标签，再 @main；只问 jsDelivr 数据接口，不阻塞等 GitHub API。"""
     out = [base]
     try:
         gh = _parse_gh(base)
@@ -470,15 +474,15 @@ def index_bases(store, base, force=False):
             user, repo, ref = gh
             head = base[: -(len(ref))]
             cands = []
-            r = repo_latest_ref(store, user, repo, ttl=0 if force else 900)
-            if r:
-                cands.append(head + r)
-            ver = repo_latest_version(store, user, repo)
+            ver = repo_latest_version(store, user, repo, ttl=0 if force else 300, allow_gh=False)
             if ver:
                 v = ver.lstrip("vV")
                 for x in ("v" + v, v):
                     if (head + x) not in cands:
                         cands.append(head + x)
+            r = repo_latest_ref(store, user, repo, ttl=0 if force else 900, allow_gh=False)
+            if r and (head + r) not in cands:
+                cands.append(head + r)
             if cands:
                 out = cands + [base]
     except Exception:
@@ -487,9 +491,15 @@ def index_bases(store, base, force=False):
 
 
 # ---------------- 取清单：后台线程 + 截止时间 ----------------
-_LAST = {"plugins": [], "ts": 0}
+_LAST = {"plugins": [], "ts": 0, "updated": ""}
 _LAST_LOCK = threading.Lock()
 _BG = {"ev": None, "res": None}
+
+
+def last_updated():
+    """远程清单的 meta.updated（供商店显示“目录版本”）。"""
+    with _LAST_LOCK:
+        return str(_LAST.get("updated") or "")
 
 
 def _load_last(store):
@@ -503,69 +513,68 @@ def _load_last(store):
             with _LAST_LOCK:
                 _LAST["plugins"] = d["plugins"]
                 _LAST["ts"] = float(d.get("ts") or 0)
+                _LAST["updated"] = str(d.get("updated") or "")
     except Exception:
         pass
 
 
 def _fetch_now(store, base, force=False):
-    """真正去网上取清单（内部用），返回 (plugins, err)。
-    按 market_urls 顺序：jsDelivr 主源 -> 配置备用源 -> GitHub/fastly 兜底；一个源拿到合法清单就停。"""
+    """真正去网上取清单（内部用），返回 (plugins, err, updated)。
+    顺序：jsDelivr 主源（最新标签/主分支）→ fastly → GitHub 兜底/gh-proxy。
+    每个地址最多等 4 秒且不重试，任何死源都不会把“同步目录”拖到几十秒。"""
     last = ""
     bases = [base] + [x for x in market_urls(store) if x != base]
+    seen = set()
     for one_base in bases:
         for b in index_bases(store, one_base, force):
             url = b + "/index.json"
-            got = []
             ref = b.rsplit("@", 1)[-1]
             bust = ("?t=%d" % int(time.time())) if ref in ("main", "master") else ""
             for cand in url_candidates(url):
-                if got:
-                    break
-                for attempt in (1, 2):
-                    try:
-                        blob = http_get(store, cand + bust, timeout=5)
-                        data = json.loads(blob.decode("utf-8", "ignore"))
-                        pl = listed_only(data.get("plugins", []))
-                        if pl:
-                            upd = str((data.get("meta") or {}).get("updated", ""))
-                            got.append((upd, pl, cand))
-                            break
-                        last = "清单是空的"
-                        break
-                    except HTTPError as e:
-                        if e.code == 404:
-                            last = "版本标签还没在 CDN 生成（404 %s）" % cand.split("/")[2]
-                            break
+                full = cand + bust
+                if full in seen:
+                    continue
+                seen.add(full)
+                try:
+                    blob = http_get(store, full, timeout=4, retries=0)
+                    data = json.loads(blob.decode("utf-8", "ignore"))
+                    pl = listed_only(data.get("plugins", []))
+                    if pl:
+                        upd = str((data.get("meta") or {}).get("updated", ""))
+                        if one_base != base:
+                            try:
+                                store.log("清单改走备用源：%s" % one_base.split("/")[2])
+                            except Exception:
+                                pass
+                        return pl, "", upd
+                    last = "清单是空的"
+                except HTTPError as e:
+                    if e.code == 404:
+                        last = "版本标签还没在 CDN 生成（404 %s）" % (cand.split("/")[2] if len(cand.split("/")) > 2 else cand)
+                    else:
                         last = "联网失败：HTTP %s" % e.code
-                        if attempt == 1 and allow_cellular(store) and _has_wifi():
-                            continue
-                        break
-                    except Exception as e:
-                        last = "联网失败：%s" % e
-                        if attempt == 1 and allow_cellular(store) and _has_wifi():
-                            continue
-                        break
-            if got:
-                if len(got) > 1:
-                    got.sort(key=lambda x: x[0])
-                    store.log("清单多线比对：%d 条线，取 updated=%s" % (len(got), got[-1][0] or "无"))
-                upd, pl, cand = got[-1]
-                if one_base != base:
-                    try:
-                        store.log("清单改走备用源：%s" % one_base.split("/")[2])
-                    except Exception:
-                        pass
-                return pl, ""
-    return [], last or "联网失败（检查热点/MARKET_URL/token）"
+                except Exception as e:
+                    last = "联网失败：%s" % e
+    return [], last or "联网失败（检查热点/MARKET_URL/token）", ""
+
 
 def _bg_worker(store, ev, res, base, force=False):
     try:
-        pl, err = _fetch_now(store, base, force)
-        res["pl"], res["err"] = pl, err
+        pl, err, upd = _fetch_now(store, base, force)
+        res["pl"], res["err"], res["upd"] = pl, err, upd
         if pl and not err:
             with _LAST_LOCK:
                 _LAST["plugins"] = pl
                 _LAST["ts"] = time.time()
+                _LAST["updated"] = upd
+            try:
+                p = os.path.join(_state_dir(store), "market_cache.json")
+                tmp = p + ".tmp"
+                with open(tmp, "w") as f:
+                    json.dump({"ts": time.time(), "updated": upd, "plugins": pl}, f, ensure_ascii=False)
+                os.rename(tmp, p)
+            except Exception:
+                pass
     except Exception as e:
         res["pl"], res["err"] = [], "拉取市场失败：%s" % e
     finally:
@@ -577,7 +586,7 @@ def _bg_worker(store, ev, res, base, force=False):
 
 def fetch_index(store, deadline=3.0, force=False):
     """取远程清单：有缓存就最多等 deadline 秒，超时先返回缓存、后台继续；
-    没有缓存（比如刚开机）才多等一会儿。UI 绝不会被慢连接卡几十秒。"""
+    没有缓存（比如刚开机）才多等一会儿。force=True 一定另起新线程拿最新，绝不复用旧请求。"""
     base = market_url(store)
     if not base:
         return [], "未配置 MARKET_URL"
@@ -588,11 +597,11 @@ def fetch_index(store, deadline=3.0, force=False):
             _VER_CACHE.clear()
         except Exception:
             pass
-        deadline = max(deadline, 8.0)
+        deadline = max(deadline, 10.0)
     with _LAST_LOCK:
         ev = _BG["ev"]
         res = _BG["res"]
-        if ev is None:
+        if force or ev is None or ev.is_set():
             res = {}
             ev = threading.Event()
             _BG["ev"], _BG["res"] = ev, res
@@ -604,11 +613,12 @@ def fetch_index(store, deadline=3.0, force=False):
         with _LAST_LOCK:
             cache = list(_LAST["plugins"])
         if cache:
-            return cache, "后台同步中（网络握手慢，稍后自动拿到最新）"
-        return [], "网络握手慢，正在后台重试"
+            return cache, "后台同步中（网络慢，稍后自动拿到最新）"
+        return [], "网络慢，正在后台重试（稍后再点一次同步目录）"
     with _LAST_LOCK:
-        _BG["ev"] = None
-        _BG["res"] = None
+        if _BG["ev"] is ev:
+            _BG["ev"] = None
+            _BG["res"] = None
     pl, err = res.get("pl") or [], res.get("err") or ""
     if not pl:
         with _LAST_LOCK:

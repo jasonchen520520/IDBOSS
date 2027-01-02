@@ -2,13 +2,13 @@
   "schema_version": 1,
   "id": "selfupdate",
   "name": "IDBOSS ID4 底座更新",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "cat": "系统",
   "type": "script",
   "enabled": true,
   "autostart": true,
   "run": "sh /data/idboss/plugins/selfupdate/run.sh",
   "start_timeout_sec": 20,
-  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.6 默认下载源改 jsDelivr 加速（失败自动切 GitHub/fastly 兜底），支持服务器跳转，修复中文文件名下载。",
+  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.7 修「同步目录」卡住：不再先等 GitHub API，jsDelivr 清单/下载每源 4 秒快速切换，目录版本显示远程更新时间。",
   "run_once": true
 }
