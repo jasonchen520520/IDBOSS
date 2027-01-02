@@ -2,13 +2,13 @@
   "schema_version": 1,
   "id": "selfupdate",
   "name": "IDBOSS ID4 底座更新",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "cat": "系统",
   "type": "script",
   "enabled": true,
   "autostart": true,
   "run": "sh /data/idboss/plugins/selfupdate/run.sh",
   "start_timeout_sec": 20,
-  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.13 更新中心可自选三个下载源：国内镜像①（默认最快）、jsDelivr②、GitHub官方③，每个源都钉到当前版本标签，发版后立刻拿到新目录。",
+  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.14 更新中心可自选三个下载源：国内镜像①（默认最快）、jsDelivr②、GitHub官方③；目录清单每次从最新提交取，避免 CDN 旧缓存。",
   "run_once": true
 }

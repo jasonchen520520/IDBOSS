@@ -669,7 +669,7 @@ def index_bases(store, base, force=False):
 
 # ---------------- 取清单：多线并发 + 内置快照兜底 ----------------
 # 本次发布写入清单 meta.updated 的最早可接受时间：防止 CDN @main 旧缓存把目录“同步回旧版”
-MIN_INDEX_UPDATED = "2027-01-02T13:38:38+08:00"
+MIN_INDEX_UPDATED = "2027-01-02T13:39:54+08:00"
 _LAST = {"plugins": [], "ts": 0, "updated": ""}
 _LAST_LOCK = threading.Lock()
 _BG = {"ev": None, "res": None}
@@ -773,6 +773,8 @@ def _index_candidates(store, base, force=False):
                 bust = ("?t=%d" % int(time.time()))
             for cand in source_candidates(store, u):
                 add(cand + (bust if "@main" in vb or "/main" in vb or "@master" in vb or "/master" in vb else ""))
+    # 清单很小：无论选哪个源，都并一条 GitHub raw main 的新鲜清单，避免国内 CDN 的 @main 缓存旧目录
+    add("https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main/index.json?t=%d" % int(time.time()))
     return urls
 
 
