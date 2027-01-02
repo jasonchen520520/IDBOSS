@@ -28,11 +28,12 @@ except ImportError:
 
 # ---- 配置（写进 /data/idboss/store.conf，可被 store.conf 覆盖）----
 # 国内主源：jsDelivr（免费 CDN，直接加速 GitHub 公开仓库；无需账号/域名）
-DEFAULT_MARKET_URL = "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main"
+DEFAULT_MARKET_URL = "https://cdn.jsdmirror.com/gh/jasonchen520520/IDBOSS-ID4@main"
 # 兜底源：GitHub raw 与 fastly jsDelivr；以后可把其他地址填到 MARKET_FALLBACK_URLS
 GITHUB_MARKET_URL = "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main"
 FASTLY_MARKET_URL = "https://fastly.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main"
-DEFAULT_MARKET_FALLBACKS = [GITHUB_MARKET_URL, FASTLY_MARKET_URL]
+CN_MARKET_URL = "https://jsdelivr.pai233.top/gh/jasonchen520520/IDBOSS-ID4@main"
+DEFAULT_MARKET_FALLBACKS = [CN_MARKET_URL, "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main", FASTLY_MARKET_URL, GITHUB_MARKET_URL]
 # MARKET_URL = "http://<你的小后端>:8080"
 # MARKET_FALLBACK_URLS = "https://...,https://..."
 # MARKET_TOKEN = "CHANGE_ME_PRIVATE_TOKEN"
@@ -43,22 +44,28 @@ GH_RAW = "raw.githubusercontent.com/"
 
 
 def url_candidates(url):
-    """给一个下载地址，返回多线路候选（cdn/fastly/gcore/gh-proxy/ghproxy/GitHub）。"""
+    """给一个下载地址，返回多线路候选：国内 jsDelivr 镜像 + jsDelivr 三节点 + gh-proxy/ghproxy + GitHub。"""
     out = [url]
     gh = None
-    if "cdn.jsdelivr.net/gh/" in url:
-        gh = url.split("cdn.jsdelivr.net/gh/", 1)[1]
-    elif "fastly.jsdelivr.net/gh/" in url:
-        gh = url.split("fastly.jsdelivr.net/gh/", 1)[1]
-    elif "gcore.jsdelivr.net/gh/" in url:
-        gh = url.split("gcore.jsdelivr.net/gh/", 1)[1]
+    try:
+        us = urlsplit(url)
+        host = (us.hostname or "").lower()
+        path = us.path or ""
+        jsd_hosts = ("cdn.jsdmirror.com", "jsdelivr.pai233.top", "jsd.onmicrosoft.cn",
+                     "cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net")
+        if host in jsd_hosts and "/gh/" in path:
+            gh = path.split("/gh/", 1)[1]
+    except Exception:
+        gh = None
     if gh and "@" in gh.split("/", 2)[1]:
         user, rest = gh.split("/", 1)
         repo, rest2 = rest.split("@", 1)
         if "/" in rest2:
             ref, path = rest2.split("/", 1)
             raw = "https://raw.githubusercontent.com/%s/%s/%s/%s" % (user, repo, ref, path)
-            out = [
+            return [
+                "https://cdn.jsdmirror.com/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+                "https://jsdelivr.pai233.top/gh/%s/%s@%s/%s" % (user, repo, ref, path),
                 "https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
                 "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
                 "https://gcore.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
@@ -66,11 +73,12 @@ def url_candidates(url):
                 "https://ghproxy.net/" + raw,
                 raw,
             ]
-            return out
     if GH_RAW in url:
         try:
             user, repo, br, path = url.split(GH_RAW, 1)[1].split("/", 3)
             out = [
+                "https://cdn.jsdmirror.com/gh/%s/%s@%s/%s" % (user, repo, br, path),
+                "https://jsdelivr.pai233.top/gh/%s/%s@%s/%s" % (user, repo, br, path),
                 "https://gh-proxy.com/" + url,
                 "https://ghproxy.net/" + url,
                 "https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, br, path),
@@ -162,6 +170,8 @@ def market_urls(store):
     老配置里如果还写着 GitHub，也自动把新 Gitee 主源插到前面。"""
     primary = _conf(store, "MARKET_URL", DEFAULT_MARKET_URL).rstrip("/")
     old = (GITHUB_MARKET_URL.rstrip("/"),
+           "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main",
+           "https://fastly.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main",
            "https://gitee.com/jasonchen520520/IDBOSS-ID4/raw/main",
            "https://gitee.com/chen520538/idboss-id4/raw/main")
     if primary in old and DEFAULT_MARKET_URL.rstrip("/") != primary:
@@ -601,7 +611,7 @@ def index_bases(store, base, force=False):
 
 # ---------------- 取清单：多线并发 + 内置快照兜底 ----------------
 # 本次发布写入清单 meta.updated 的最早可接受时间：防止 CDN @main 旧缓存把目录“同步回旧版”
-MIN_INDEX_UPDATED = "2027-01-02T13:26:36+08:00"
+MIN_INDEX_UPDATED = "2027-01-02T13:34:23+08:00"
 _LAST = {"plugins": [], "ts": 0, "updated": ""}
 _LAST_LOCK = threading.Lock()
 _BG = {"ev": None, "res": None}
