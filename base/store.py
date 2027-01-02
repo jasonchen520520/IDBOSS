@@ -46,7 +46,7 @@ CONF = os.path.join(D, "store.conf")
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 PORT = int(os.environ.get("IDBOSS_PORT", "8091"))
-VERSION = "2.3.6"
+VERSION = "2.3.7"
 # 界面更新的地址也从市场源派生：默认 jsDelivr 加速，失败自动切 GitHub/fastly 兜底；环境变量 IDBOSS_UI_URL 可单独覆盖
 DEFAULT_UI_URL = "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main/base/index.html"
 UI_URL = os.environ.get("IDBOSS_UI_URL", "")
@@ -797,6 +797,12 @@ class H(BaseHTTPRequestHandler):
             if os.path.exists(idx):
                 return self._send(open(idx, "rb").read(), "text/html; charset=utf-8")
             return self._send("<h1>IDBOSS</h1><p>web/index.html 缺失</p>", "text/html; charset=utf-8")
+        if path == "/api/sources":
+            if not self._auth():
+                return self._json({"ok": False, "need_pin": True}, 401)
+            cur = MKT.source_key(sys.modules[__name__]) if MKT else "cn"
+            lst = MKT.source_list() if MKT else []
+            return self._json({"ok": True, "current": cur, "sources": lst})
         if path == "/api/state":
             if not self._auth():
                 return self._json({"ok": False, "need_pin": True}, 401)
@@ -868,6 +874,25 @@ class H(BaseHTTPRequestHandler):
             if act == "uninstall":
                 return self._json({"ok": True, "msg": uninstall(pid)})
             return self._json({"ok": False, "msg": "未知动作"})
+        if path == "/api/source":
+            try:
+                d = json.loads(body.decode("utf-8"))
+            except Exception:
+                d = {}
+            key = str(d.get("key") or "")
+            valid = [x[0] for x in getattr(MKT, "SOURCE_PRESETS", [])] if MKT else []
+            if key not in valid:
+                return self._json({"ok": False, "msg": "没有这个下载源"})
+            conf_set("MARKET_SOURCE", key)
+            conf_set("MARKET_URL", "")
+            conf_set("MARKET_FALLBACK_URLS", "")
+            try:
+                if MKT and hasattr(MKT, "_reset_cache"):
+                    MKT._reset_cache()
+            except Exception:
+                pass
+            nm = next((x[1] for x in MKT.SOURCE_PRESETS if x[0] == key), key) if MKT else key
+            return self._json({"ok": True, "key": key, "msg": "下载源已切换为：" + nm})
         if path == "/api/sync":
             conf_set("LAST_SYNC", time.strftime("%Y-%m-%d %H:%M:%S"))
             pl, cver = scan_plugins()

@@ -2,13 +2,13 @@
   "schema_version": 1,
   "id": "selfupdate",
   "name": "IDBOSS ID4 底座更新",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "cat": "系统",
   "type": "script",
   "enabled": true,
   "autostart": true,
   "run": "sh /data/idboss/plugins/selfupdate/run.sh",
   "start_timeout_sec": 20,
-  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.11 默认下载源换成国内 jsDelivr 镜像站 jsdmirror/pai233，下载前并发探速自动选最快线路，慢线/断线立即换线。",
+  "desc": "装一次，把商店换成本地能点的「更新中心」：界面、插件都在车上点按钮更新。1.0.12 更新中心里可自选三个下载源：国内镜像①（默认最快）、jsDelivr②、GitHub官方③，选哪个就只走哪个。",
   "run_once": true
 }

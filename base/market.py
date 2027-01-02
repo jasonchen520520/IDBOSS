@@ -91,6 +91,76 @@ def url_candidates(url):
     return out
 
 
+SOURCE_PRESETS = [
+    ("cn", "国内镜像①（最快·默认）", "https://cdn.jsdmirror.com/gh/jasonchen520520/IDBOSS-ID4@main"),
+    ("jsd", "jsDelivr 镜像②（海外）", "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main"),
+    ("github", "GitHub 官方③（较慢）", "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main"),
+]
+
+
+def source_key(store):
+    k = _conf(store, "MARKET_SOURCE", "cn")
+    for key, _, _ in SOURCE_PRESETS:
+        if key == k:
+            return key
+    return "cn"
+
+
+def source_url(store):
+    k = source_key(store)
+    for key, _, url in SOURCE_PRESETS:
+        if key == k:
+            return url
+    return SOURCE_PRESETS[0][2]
+
+
+def source_list():
+    return [{"key": k, "name": n, "url": u} for k, n, u in SOURCE_PRESETS]
+
+
+def _gh_parts(url):
+    try:
+        us = urlsplit(url)
+        host = (us.hostname or "").lower()
+        path = us.path or ""
+        if GH_RAW in url:
+            user, repo, br, rest = url.split(GH_RAW, 1)[1].split("/", 3)
+            return user, repo, br, rest
+        if host in ("cdn.jsdmirror.com", "jsdelivr.pai233.top", "jsd.onmicrosoft.cn",
+                    "cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net") and "/gh/" in path:
+            gh = path.split("/gh/", 1)[1]
+            user, rest = gh.split("/", 1)
+            repo, rest2 = rest.split("@", 1)
+            ref, rest3 = rest2.split("/", 1)
+            return user, repo, ref, rest3
+    except Exception:
+        pass
+    return None
+
+
+def source_candidates(store, url):
+    """按用户选择的下载源只展开该源自己的线路，不偷偷换到别家。"""
+    k = source_key(store)
+    parts = _gh_parts(url)
+    if not parts:
+        return [url]
+    user, repo, ref, path = parts
+    raw = "https://raw.githubusercontent.com/%s/%s/%s/%s" % (user, repo, ref, path)
+    if k == "github":
+        return [raw]
+    if k == "jsd":
+        return [
+            "https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+            "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+            "https://gcore.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+        ]
+    # 国内镜像：两个国内节点互为备用
+    return [
+        "https://cdn.jsdmirror.com/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+        "https://jsdelivr.pai233.top/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+    ]
+
+
 def _probe_fastest(store, urls, timeout=4.0):
     """并发探测各线路首包，按响应快慢排序；只读响应头就断开，不拉整包。"""
     if len(urls) <= 1:
@@ -166,31 +236,19 @@ def _conf(store, key, default=""):
 
 
 def market_urls(store):
-    """返回按优先级排好的清单/下载源：主源 -> store.conf 里的备用源 -> 默认 GitHub 兜底。
-    老配置里如果还写着 GitHub，也自动把新 Gitee 主源插到前面。"""
-    primary = _conf(store, "MARKET_URL", DEFAULT_MARKET_URL).rstrip("/")
-    old = (GITHUB_MARKET_URL.rstrip("/"),
-           "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main",
-           "https://fastly.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main",
-           "https://gitee.com/jasonchen520520/IDBOSS-ID4/raw/main",
-           "https://gitee.com/chen520538/idboss-id4/raw/main")
-    if primary in old and DEFAULT_MARKET_URL.rstrip("/") != primary:
-        primary = DEFAULT_MARKET_URL.rstrip("/")
-    out = [primary] if primary else []
+    """当前选择的下载源；选哪个就只走哪个源，不自动混其它平台。"""
+    out = [source_url(store)]
     extra = _conf(store, "MARKET_FALLBACK_URLS", "")
-    for b in extra.split(",") if extra else []:
-        b = b.strip().rstrip("/")
-        if b and b not in out:
-            out.append(b)
-    for b in DEFAULT_MARKET_FALLBACKS:
-        b = b.rstrip("/")
-        if b and b not in out:
-            out.append(b)
+    if extra and source_key(store) == "custom":
+        for b in extra.split(","):
+            b = b.strip().rstrip("/")
+            if b and b not in out:
+                out.append(b)
     return out
 
 
 def market_url(store):
-    return market_urls(store)[0]
+    return source_url(store)
 
 
 def market_token(store):
@@ -611,10 +669,24 @@ def index_bases(store, base, force=False):
 
 # ---------------- 取清单：多线并发 + 内置快照兜底 ----------------
 # 本次发布写入清单 meta.updated 的最早可接受时间：防止 CDN @main 旧缓存把目录“同步回旧版”
-MIN_INDEX_UPDATED = "2027-01-02T13:34:23+08:00"
+MIN_INDEX_UPDATED = "2027-01-02T13:37:11+08:00"
 _LAST = {"plugins": [], "ts": 0, "updated": ""}
 _LAST_LOCK = threading.Lock()
 _BG = {"ev": None, "res": None}
+
+
+def _reset_cache():
+    """切换下载源后清掉旧清单缓存，下次同步强制重新拉。"""
+    try:
+        with _LAST_LOCK:
+            _LAST["plugins"] = []
+            _LAST["ts"] = 0
+            _LAST["updated"] = ""
+            _BG["ev"] = None
+            _BG["res"] = None
+        _VER_CACHE.clear()
+    except Exception:
+        pass
 
 
 def last_updated():
@@ -699,7 +771,7 @@ def _index_candidates(store, base, force=False):
                 bust = ("?t=%d" % int(time.time()))
             elif "@master" in vb or "/master" in vb:
                 bust = ("?t=%d" % int(time.time()))
-            for cand in url_candidates(u):
+            for cand in source_candidates(store, u):
                 add(cand + (bust if "@main" in vb or "/main" in vb or "@master" in vb or "/master" in vb else ""))
     return urls
 
@@ -861,7 +933,7 @@ def download_and_install(store, plugin, on_log=None):
     for base_url in urls:
         u = _pin_ref(store, base_url)
         bust = ("&" if "?" in u else "?") + "v=" + (want[:8] or str(int(time.time())))
-        for cand in url_candidates(u):
+        for cand in source_candidates(store, u):
             cand = cand + bust
             if cand not in all_cands:
                 all_cands.append(cand)

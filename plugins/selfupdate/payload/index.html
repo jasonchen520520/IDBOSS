@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1a29">
-<meta name="idboss-ui" content="2027-01-02.5">
+<meta name="idboss-ui" content="2027-01-02.6">
 <title>IDBOSS · 车机插件中心</title>
 <style>
 :root{
@@ -558,6 +558,10 @@ body:after{opacity:.13;background-image:linear-gradient(90deg,rgba(150,220,255,.
       <div class="iconbtn" onclick="closeUpd()">✕</div>
     </div>
     <div class="urow">
+      <div class="uk"><b>下载源</b><span id="uSrc">读取中…</span></div>
+      <div class="ubtns" id="uSrcBtns"></div>
+    </div>
+    <div class="urow">
       <div class="uk"><b>商店界面</b><span id="uUi">当前版本 —</span></div>
       <div class="ubtns"><div class="btn pri" id="uBtnUi" onclick="doUiUpdate()">更新界面</div><div class="btn" onclick="doUiRestore()">恢复上一版</div></div>
     </div>
@@ -879,7 +883,24 @@ function act(dir,how){
 /* ---------- 更新中心 ---------- */
 function uMsg(t){var e=$("uLog");if(e)e.textContent=t}
 function uiVerDoc(){var m=document.querySelector('meta[name="idboss-ui"]');return m?m.content:""}
-function openUpd(){$("upd").classList.add("on");refreshUpd()}
+function openUpd(){$("upd").classList.add("on");refreshUpd();refreshSources()}
+function refreshSources(){
+  api("/api/sources").then(function(d){
+    if(!d||!d.ok)return;
+    var cur=d.current||"cn",el=$("uSrc"),box=$("uSrcBtns");
+    var c=(d.sources||[]).filter(function(x){return x.key===cur})[0];
+    if(el)el.textContent="当前："+(c?c.name:"国内镜像①（最快·默认）");
+    if(box)box.innerHTML=(d.sources||[]).map(function(x){
+      return '<div class="btn'+(x.key===cur?' pri':'')+'" onclick="doSource(\''+x.key+'\')">'+esc(x.name)+'</div>';
+    }).join("");
+  }).catch(function(){});
+}
+function doSource(k){
+  toast("切换下载源…");
+  api("/api/source",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:k})})
+  .then(function(d){toast(d.msg||"已切换");refreshSources();load();})
+  .catch(function(e){if(e.message!=="pin")toast("切换失败")});
+}
 function closeUpd(){$("upd").classList.remove("on")}
 function updList(){return (ST.available||[]).filter(function(p){return p.updatable})}
 function refreshUpd(){

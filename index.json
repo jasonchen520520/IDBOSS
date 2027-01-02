@@ -2,9 +2,9 @@
   "meta": {
     "schema": "3.0",
     "repo": "jasonchen520520/IDBOSS-ID4",
-    "updated": "2027-01-02T13:34:23+08:00",
+    "updated": "2027-01-02T13:37:11+08:00",
     "token_required": false,
-    "note": "IDBOSS ID4 公开市场清单（默认国内 jsDelivr 镜像 jsdmirror.com + pai233，同步多线并发 cdn/fastly/gcore + gh-proxy + ghproxy + GitHub；安装包下载前并发探速自动选最快线路）：9 个插件，名称统一 IDBOSS ID4 前缀；底座更新 1.0.11（商店 2.3.6 / 界面 2027-01-02.5）。"
+    "note": "IDBOSS ID4 公开市场清单（更新中心可自选三个下载源：国内镜像① jsdmirror/pai233 默认最快、jsDelivr ②、GitHub 官方③，选哪个只走哪个；默认国内镜像内部探速选最快线路）：9 个插件，名称统一 IDBOSS ID4 前缀；底座更新 1.0.12（商店 2.3.7 / 界面 2027-01-02.6）。"
   },
   "plugins": [
     {
@@ -173,20 +173,20 @@
       "id": "selfupdate",
       "name": "IDBOSS ID4 底座更新",
       "cat": "系统",
-      "version": "1.0.11",
+      "version": "1.0.12",
       "type": "script",
       "min_fw": "3001",
-      "file_url": "packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.11.tar.gz",
-      "sha256": "814e0e77a2c773cef4175bb9607bf95b816b824dd7e3b054a2f362f61170606f",
-      "size": 60296,
-      "desc": "装一次，把商店换成可通过「更新中心」在车上点按钮更新界面和插件的版本。1.0.11 默认源换成国内镜像站 jsdmirror/pai233，下载前并发探速自动选最快线路，慢线/断线立即换线。",
-      "function": "把 base 里的 index.html、store.py、market.py、index_snapshot.json 覆盖到 /data/idboss（旧文件各留 .bak-时间戳），杀掉商店进程并自动拉起。商店 2.3.6 默认从国内镜像站取清单和包，下载前并发探速选最快线路并按 sha256 校验。",
+      "file_url": "packages/IDBOSS-ID4-%E5%BA%95%E5%BA%A7%E6%9B%B4%E6%96%B0-1.0.12.tar.gz",
+      "sha256": "f1494c61a2dd1521048e1b8f04b406ab27e14af79bfb4f24680152a53c44d5be",
+      "size": 61199,
+      "desc": "装一次，把商店换成可通过「更新中心」在车上点按钮更新界面和插件的版本。1.0.12 更新中心里可自选三个下载源：国内镜像①（默认最快）、jsDelivr②、GitHub官方③，选哪个就只走哪个。",
+      "function": "把 base 里的 index.html、store.py、market.py、index_snapshot.json 覆盖到 /data/idboss（旧文件各留 .bak-时间戳），杀掉商店进程并自动拉起。商店 2.3.7 新增下载源选择接口与更新中心按钮，下载按 sha256 校验。",
       "guide": [
         "1. 车机通电、连手机热点，进 8091 商店",
-        "2. 点「同步目录」→ 找到「IDBOSS ID4 底座更新」→ 在线安装/更新到 1.0.11；旧版在线下不动时用手机下载本包，在 8091「上传插件包」安装",
+        "2. 点「同步目录」→ 找到「IDBOSS ID4 底座更新」→ 在线安装/更新到 1.0.12；旧版在线下不动时用手机下载本包，在 8091「上传插件包」安装",
         "3. 装完约 3 秒自动跑一次并重启商店（无需卸载整个底座、无需重启车机）",
-        "4. 等 10~30 秒刷新页面，顶部出现「↓ 更新」；更新中心界面版本应为 2027-01-02.5，商店版本 2.3.6",
-        "5. 以后下载底座和插件，默认走国内镜像 jsdmirror/pai233，并自动选最快线路"
+        "4. 等 10~30 秒刷新页面，顶部出现「↓ 更新」；更新中心界面版本应为 2027-01-02.6，商店版本 2.3.7",
+        "5. 更新中心里可在三个下载源之间切换：国内镜像①默认最快、jsDelivr②备用、GitHub官方③最慢"
       ],
       "risk": "只换 web/index.html、store.py、market.py，不碰原厂组件；覆盖前自动备份；界面版本守卫防回退，不重启车机。老车机必须先装本包一次才切到 jsDelivr；装前仍走旧源。",
       "status": "listed",
@@ -194,7 +194,7 @@
       "download_count": 0,
       "install_count": 0,
       "homepage": "https://github.com/jasonchen520520/IDBOSS-ID4/blob/main/plugins/selfupdate/README.md",
-      "whats_new": "问题：默认下载源还是海外 CDN，车机热点下速度慢。解决了什么：新增国内 jsDelivr 镜像站 cdn.jsdmirror.com、jsdelivr.pai233.top 作为默认下载源，同时保留 jsDelivr 三节点与 gh-proxy 兜底；下载前并发探速自动选最快线路，失败立即换线，不再依赖单条海外线路。本次更新了什么：商店 2.3.6 + 界面 2027-01-02.5；market.py 默认源换国内镜像并扩充探速候选；底座更新 1.0.11。",
+      "whats_new": "问题：车友想自己选下载仓库，出问题时能手动换源。解决了什么：更新中心新增「下载源」一栏，提供三个选项：国内镜像①（默认·最快）、jsDelivr镜像②、GitHub官方③；选了哪个就只走哪个源，不再自动混用；国内镜像①内部仍会两个国内节点探速选最快。本次更新了什么：商店 2.3.7 + 界面 2027-01-02.6；store.py 新增 /api/sources、/api/source；market.py 新增三源预设与按源展开；底座更新 1.0.12。",
       "note": "老车机不用卸载重装，在线安装或上传本包一次即可；装完点「同步目录」几条线路同时抢，慢热点也会在后台完成后自动显示目录。"
     },
     {
