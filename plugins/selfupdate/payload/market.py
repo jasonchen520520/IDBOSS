@@ -92,9 +92,7 @@ def url_candidates(url):
 
 
 SOURCE_PRESETS = [
-    ("cn", "国内镜像①（最快·默认）", "https://cdn.jsdmirror.com/gh/jasonchen520520/IDBOSS-ID4@main"),
-    ("jsd", "jsDelivr 镜像②（海外）", "https://cdn.jsdelivr.net/gh/jasonchen520520/IDBOSS-ID4@main"),
-    ("github", "GitHub 官方③（较慢）", "https://raw.githubusercontent.com/jasonchen520520/IDBOSS-ID4/main"),
+    ("cn", "国内镜像（最快·默认）", "https://cdn.jsdmirror.com/gh/jasonchen520520/IDBOSS-ID4@main"),
 ]
 
 
@@ -154,10 +152,12 @@ def source_candidates(store, url):
             "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
             "https://gcore.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
         ]
-    # 国内镜像：两个国内节点互为备用
+    # 国内镜像：jsdmirror 国内节点优先，jsDelivr 节点仅做自动兜底
     return [
         "https://cdn.jsdmirror.com/gh/%s/%s@%s/%s" % (user, repo, ref, path),
-        "https://jsdelivr.pai233.top/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+        "https://cdn.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+        "https://fastly.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
+        "https://gcore.jsdelivr.net/gh/%s/%s@%s/%s" % (user, repo, ref, path),
     ]
 
 
@@ -669,7 +669,7 @@ def index_bases(store, base, force=False):
 
 # ---------------- 取清单：多线并发 + 内置快照兜底 ----------------
 # 本次发布写入清单 meta.updated 的最早可接受时间：防止 CDN @main 旧缓存把目录“同步回旧版”
-MIN_INDEX_UPDATED = "2027-01-02T13:39:54+08:00"
+MIN_INDEX_UPDATED = "2027-01-02T13:42:15+08:00"
 _LAST = {"plugins": [], "ts": 0, "updated": ""}
 _LAST_LOCK = threading.Lock()
 _BG = {"ev": None, "res": None}

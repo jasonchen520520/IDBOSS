@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1a29">
-<meta name="idboss-ui" content="2027-01-02.8">
+<meta name="idboss-ui" content="2027-01-02.9">
 <title>IDBOSS · 车机插件中心</title>
 <style>
 :root{
@@ -890,9 +890,9 @@ function refreshSources(){
     var cur=d.current||"cn",el=$("uSrc"),box=$("uSrcBtns");
     var c=(d.sources||[]).filter(function(x){return x.key===cur})[0];
     if(el)el.textContent="当前："+(c?c.name:"国内镜像①（最快·默认）");
-    if(box)box.innerHTML=(d.sources||[]).map(function(x){
+    if(box)box.innerHTML=((d.sources||[]).length>1)?(d.sources||[]).map(function(x){
       return '<div class="btn'+(x.key===cur?' pri':'')+'" onclick="doSource(\''+x.key+'\')">'+esc(x.name)+'</div>';
-    }).join("");
+    }).join(""):"";
   }).catch(function(){});
 }
 function doSource(k){
